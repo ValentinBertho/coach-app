@@ -90,4 +90,8 @@ public class WorkoutTemplate extends BaseEntity {
     /** JSON sérialisé de la structure DARI Lab (échauffement/corps/retour, blocs en fourchettes). */
     @Column(name = "structure_json", columnDefinition = "text")
     private String structureJson;
+
+    /** Couleur choisie par le coach (« #RRGGBB ») ; nulle = couleur du type de séance. */
+    @Column(name = "color", length = 7)
+    private String color;
 }

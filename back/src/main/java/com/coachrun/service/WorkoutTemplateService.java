@@ -53,6 +53,7 @@ public class WorkoutTemplateService {
         WorkoutTemplate t = new WorkoutTemplate();
         t.setClub(clubRepository.getReferenceById(clubId));
         apply(t, request);
+        t.setColor(normalizeColor(request.color()));
         return toResponse(templateRepository.save(t));
     }
 
@@ -61,6 +62,21 @@ public class WorkoutTemplateService {
         WorkoutTemplate t = require(clubId, id);
         apply(t, request);
         return toResponse(t);
+    }
+
+    /**
+     * Couleur par défaut des séances posées depuis ce modèle. Les séances déjà planifiées gardent
+     * la leur : elles ont pu être recolorées une à une.
+     */
+    @Transactional
+    public WorkoutTemplateResponse setColor(UUID clubId, UUID id, String color) {
+        WorkoutTemplate t = require(clubId, id);
+        t.setColor(normalizeColor(color));
+        return toResponse(t);
+    }
+
+    private static String normalizeColor(String color) {
+        return color == null || color.isBlank() ? null : color.toLowerCase();
     }
 
     /** Épingle / dé-épingle un modèle (favori), pour le remonter dans le panneau de bibliothèque. */
@@ -91,6 +107,7 @@ public class WorkoutTemplateService {
         copy.setStepsJson(source.getStepsJson());
         copy.setStructureJson(source.getStructureJson());
         copy.setCategory(source.getCategory());
+        copy.setColor(source.getColor());
         return toResponse(templateRepository.save(copy));
     }
 

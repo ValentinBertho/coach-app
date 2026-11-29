@@ -52,6 +52,11 @@ export class WorkoutTemplateService {
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base()}/${id}`);
   }
+  /** Couleur par défaut des séances posées depuis ce modèle ; `null` = couleur du type. */
+  setColor(id: string, color: string | null): Observable<WorkoutTemplate> {
+    return this.http.patch<WorkoutTemplate>(`${this.base()}/${id}/color`, { color });
+  }
+
   /** Épingle / dé-épingle un modèle (favori). */
   setFavorite(id: string, favorite: boolean): Observable<WorkoutTemplate> {
     return this.http.patch<WorkoutTemplate>(`${this.base()}/${id}/favorite`, { favorite });

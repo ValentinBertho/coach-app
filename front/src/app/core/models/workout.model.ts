@@ -95,6 +95,8 @@ export interface Workout {
   steps: WorkoutStep[];
   /** Posée par l'athlète lui-même : « ajoutée par moi » chez lui, « ajoutée par l'athlète » chez le coach. */
   createdByAthlete?: boolean;
+  /** Couleur choisie par le coach (« #RRGGBB ») ; nulle = couleur du type. */
+  color?: string | null;
 }
 
 export interface WorkoutStepRequest {

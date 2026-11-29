@@ -33,7 +33,13 @@ public record WorkoutTemplateRequest(
          */
         @Min(1) @jakarta.validation.constraints.Max(10) Integer targetRpe,
         UUID categoryId,
-        @Valid List<WorkoutStepRequest> steps) {
+        @Valid List<WorkoutStepRequest> steps,
+        /**
+         * Couleur des cartes posées depuis ce modèle (« #RRGGBB »), lue à la création seulement.
+         * Les autres écrans renvoient le modèle entier sans elle (renommer, ranger) : la lire à
+         * chaque mise à jour l'effacerait. Elle se change par PATCH …/color.
+         */
+        @jakarta.validation.constraints.Pattern(regexp = "^#[0-9a-fA-F]{6}$") String color) {
 
     public List<WorkoutStepRequest> steps() {
         return steps == null ? List.of() : steps;

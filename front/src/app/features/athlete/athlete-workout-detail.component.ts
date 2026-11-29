@@ -1,3 +1,4 @@
+import { workoutColor } from '../../core/utils/session-color';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -829,7 +830,7 @@ export class AthleteWorkoutDetailComponent implements OnInit {
 
   protected typeColor(): string {
     const w = this.workout();
-    return w ? WORKOUT_TYPE_META[w.type].color : 'var(--primary)';
+    return w ? workoutColor(w) : 'var(--primary)';
   }
 
   protected typeIcon(): string {

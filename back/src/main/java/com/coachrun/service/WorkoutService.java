@@ -393,6 +393,14 @@ public class WorkoutService {
         return WorkoutResponse.from(workout);
     }
 
+    /** Couleur choisie par le coach pour cette séance ; {@code null} rend la couleur du type. */
+    @Transactional
+    public WorkoutResponse recolor(UUID clubId, UUID athleteId, UUID workoutId, String color) {
+        Workout workout = require(clubId, athleteId, workoutId);
+        workout.setColor(color == null || color.isBlank() ? null : color.toLowerCase());
+        return WorkoutResponse.from(workout);
+    }
+
     /**
      * Consignes d'une séance planifiée pour son athlète : notes libres et effort attendu.
      *
@@ -598,6 +606,7 @@ public class WorkoutService {
             copy.setTargetDistanceM(scale(w.getTargetDistanceM(), multiplier));
             copy.setTargetDurationS(scale(w.getTargetDurationS(), multiplier));
             copy.setSourceTemplateId(w.getSourceTemplateId());
+            copy.setColor(w.getColor());
             // Le snapshot/cibles ne sont recopiés qu'à l'identique (multiplier 1.0) : une mise à
             // l'échelle invaliderait les cibles figées calculées.
             if (multiplier == 1.0) {
@@ -654,6 +663,7 @@ public class WorkoutService {
         workout.setSessionSnapshot(data.snapshotJson());
         workout.setCalculatedPaces(data.calculatedJson());
         workout.setPlannedLoadUa(data.plannedLoadUa());
+        workout.setColor(data.color());
 
         workout = workoutRepository.save(workout);
         log.info("Séance prescrite {} depuis modèle {} (athlète={})",
@@ -704,6 +714,7 @@ public class WorkoutService {
         copy.setTargetDistanceM(w.getTargetDistanceM());
         copy.setTargetDurationS(w.getTargetDurationS());
         copy.setSourceTemplateId(w.getSourceTemplateId());
+            copy.setColor(w.getColor());
         copy.setSessionSnapshot(w.getSessionSnapshot());
         copy.setCalculatedPaces(w.getCalculatedPaces());
         for (WorkoutStep s : w.getSteps()) {
@@ -927,7 +938,7 @@ public class WorkoutService {
         boolean unreadable = snapshot == null && StringUtils.hasText(w.getSessionSnapshot());
         SessionStructure safe = snapshot == null ? SessionStructure.empty() : snapshot;
         return new WorkoutPrescriptionResponse(w.getTitle(), w.getNotes(), w.getTargetRpe(), safe, calculated,
-                resolveDrills(safe, w.getClub().getId()), unreadable);
+                resolveDrills(safe, w.getClub().getId()), unreadable, w.getColor());
     }
 
     /** Résout les éducatifs (gammes) référencés par les blocs du snapshot, scopés au club. */

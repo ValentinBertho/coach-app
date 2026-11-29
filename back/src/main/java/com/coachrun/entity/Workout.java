@@ -233,4 +233,8 @@ public class Workout extends BaseEntity {
             this.steps.add(step);
         }
     }
+
+    /** Couleur choisie par le coach (« #RRGGBB ») ; nulle = couleur du type de séance. */
+    @Column(name = "color", length = 7)
+    private String color;
 }

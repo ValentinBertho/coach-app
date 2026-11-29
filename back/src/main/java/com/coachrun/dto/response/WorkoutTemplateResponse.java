@@ -20,7 +20,8 @@ public record WorkoutTemplateResponse(
         String categoryName,
         boolean favorite,
         int useCount,
-        List<WorkoutStepRequest> steps) {
+        List<WorkoutStepRequest> steps,
+        String color) {
 
     public static WorkoutTemplateResponse of(WorkoutTemplate t, List<WorkoutStepRequest> steps) {
         SessionCategory cat = t.getCategory();
@@ -29,6 +30,6 @@ public record WorkoutTemplateResponse(
                 t.getTargetDistanceM(), t.getTargetDurationS(),
                 cat == null ? null : cat.getId(),
                 cat == null ? null : cat.getName(),
-                t.isFavorite(), t.getUseCount(), steps);
+                t.isFavorite(), t.getUseCount(), steps, t.getColor());
     }
 }

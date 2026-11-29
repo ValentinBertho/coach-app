@@ -49,6 +49,11 @@ export class WorkoutService {
    * Renomme la séance. Volontairement distinct de `update()` : le PUT complet réécrit la séance,
    * et s'en servir pour un simple libellé exposerait la prescription figée à être écrasée.
    */
+  /** Couleur de la séance au calendrier ; `null` rend la couleur de son type. */
+  recolor(athleteId: string, workoutId: string, color: string | null): Observable<Workout> {
+    return this.http.patch<Workout>(`${this.base(athleteId)}/${workoutId}/color`, { color });
+  }
+
   rename(athleteId: string, workoutId: string, title: string): Observable<Workout> {
     return this.http.patch<Workout>(`${this.base(athleteId)}/${workoutId}/title`, { title });
   }

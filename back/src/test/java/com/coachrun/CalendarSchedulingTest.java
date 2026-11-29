@@ -144,4 +144,62 @@ class CalendarSchedulingTest {
                         .header("Authorization", athleteBearer))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void sessionColorFollowsTheTemplateThenCanBeChangedPerSession() throws Exception {
+        // Le modèle porte une couleur : la séance posée depuis lui la reprend.
+        String templateId = objectMapper.readTree(mvc.perform(post("/clubs/{c}/workout-templates", clubId)
+                        .header("Authorization", coachBearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Côtes\",\"type\":\"INTERVALS\",\"title\":\"Côtes\",\"color\":\"#8b5cf6\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("id").asText();
+        JsonNode scheduled = objectMapper.readTree(mvc.perform(
+                        post("/clubs/{c}/athletes/{a}/workout-templates/{t}/schedule", clubId, athleteId, templateId)
+                                .header("Authorization", coachBearer).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"date\":\"2026-06-26\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        assertThat(scheduled.get("color").asText()).isEqualTo("#8b5cf6");
+        String workoutId = scheduled.get("id").asText();
+
+        // Changer la couleur du modèle ne repeint pas la séance déjà posée…
+        JsonNode tpl = objectMapper.readTree(mvc.perform(patch("/clubs/{c}/workout-templates/{t}/color", clubId, templateId)
+                        .header("Authorization", coachBearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"color\":\"#10b981\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(tpl.get("color").asText()).isEqualTo("#10b981");
+        // … et renommer le modèle (PUT complet, sans couleur) ne l'efface pas.
+        JsonNode renamed = objectMapper.readTree(mvc.perform(put("/clubs/{c}/workout-templates/{t}", clubId, templateId)
+                        .header("Authorization", coachBearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Côtes longues\",\"type\":\"INTERVALS\",\"title\":\"Côtes\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(renamed.get("color").asText()).isEqualTo("#10b981");
+
+        // Puis le coach la change pour cette séance seulement…
+        JsonNode recolored = objectMapper.readTree(mvc.perform(
+                        patch("/clubs/{c}/athletes/{a}/workouts/{w}/color", clubId, athleteId, workoutId)
+                                .header("Authorization", coachBearer).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"color\":\"#F59E0B\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(recolored.get("color").asText()).isEqualTo("#f59e0b");
+
+        // … une valeur qui n'est pas une couleur est refusée…
+        mvc.perform(patch("/clubs/{c}/athletes/{a}/workouts/{w}/color", clubId, athleteId, workoutId)
+                        .header("Authorization", coachBearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"color\":\"red; background:url(x)\"}"))
+                .andExpect(status().isBadRequest());
+
+        // … et null rend la couleur du type.
+        JsonNode reset = objectMapper.readTree(mvc.perform(
+                        patch("/clubs/{c}/athletes/{a}/workouts/{w}/color", clubId, athleteId, workoutId)
+                                .header("Authorization", coachBearer).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"color\":null}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(reset.get("color").isNull()).isTrue();
+
+        // L'athlète ne peut pas recolorer les séances de son coach.
+        mvc.perform(patch("/clubs/{c}/athletes/{a}/workouts/{w}/color", clubId, athleteId, workoutId)
+                        .header("Authorization", athleteBearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"color\":\"#000000\"}"))
+                .andExpect(status().isForbidden());
+    }
 }

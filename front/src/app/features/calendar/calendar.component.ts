@@ -50,6 +50,8 @@ import {
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { WorkoutService } from '../../core/services/workout.service';
+import { workoutColor } from '../../core/utils/session-color';
+import { ColorSwatchesComponent } from '../../shared/components/color-swatches/color-swatches.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { HelpHintComponent } from '../help/help-hint.component';
 import { RaceService } from '../../core/services/race.service';
@@ -238,6 +240,7 @@ function toIso(d: Date): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, 
     FormsModule,
+    ColorSwatchesComponent,
     RouterLink,
     DragDropModule,
     DatePipe,
@@ -3665,6 +3668,29 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
   closeContextMenu(): void {
     this.ctxMenu.set(null);
+  }
+
+  /** Couleur d'une carte : celle choisie par le coach, sinon celle du type. */
+  cardColor(w: Workout): string {
+    return workoutColor(w);
+  }
+
+  /** Recolore la séance du menu ; `null` rend la couleur du type. Optimiste, comme le renommage. */
+  ctxRecolor(color: string | null): void {
+    const m = this.ctxMenu();
+    if (!m) return;
+    const w = m.workout;
+    const before = w.color ?? null;
+    const apply = (c: string | null) =>
+      this.workouts.update((l) => l.map((x) => (x.id === w.id ? { ...x, color: c } : x)));
+    apply(color);
+    this.ctxMenu.set({ ...m, workout: { ...w, color } });
+    this.workoutService.recolor(w.athleteId, w.id, color).subscribe({
+      error: () => {
+        apply(before);
+        this.toast.error('Couleur non enregistrée.');
+      },
+    });
   }
 
   ctxOpen(): void {

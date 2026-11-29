@@ -186,6 +186,7 @@ public class PlanBuilderService {
             copy.setTargetDistanceM(scale(w.getTargetDistanceM(), week.volumeFactor()));
             copy.setTargetDurationS(scale(w.getTargetDurationS(), week.volumeFactor()));
             copy.setSourceTemplateId(w.getSourceTemplateId());
+            copy.setColor(w.getColor());
             if (week.volumeFactor() == 1.0) {
                 copy.setSessionSnapshot(w.getSessionSnapshot());
                 copy.setCalculatedPaces(w.getCalculatedPaces());
