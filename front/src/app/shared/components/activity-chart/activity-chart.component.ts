@@ -13,7 +13,10 @@ import {
 import {
   ActivityStream,
   ActivityStreamPoint,
+  TimeInZone,
+  ZoneBand,
 } from '../../../core/models/activity.model';
+import { ZoneColoring, bandIndexFor, zoneColor } from './activity-chart-zones';
 import { ActivityService } from '../../../core/services/activity.service';
 import { AthletePortalService } from '../../../core/services/athlete-portal.service';
 import { formatPace } from '../../../core/utils/pace';
@@ -25,6 +28,14 @@ interface Series {
   path: string;
   min: number;
   max: number;
+  /** Points tracés (coordonnées du viewBox + valeur brute), pour le découpage par zone. */
+  pts: { x: number; y: number; v: number; gap: boolean }[];
+}
+
+/** Un tronçon de courbe d'une seule couleur de zone. */
+interface ZoneSegment {
+  d: string;
+  color: string;
 }
 
 /** Repère d'abscisse (une graduation kilométrique). */
@@ -111,6 +122,28 @@ const PAD_B = 18;
           </div>
         </div>
 
+        <!-- Couleurs de zone : une seule courbe à la fois, sinon deux tracés multicolores se
+             croisent et on ne sait plus lequel est l'allure. L'autre reste en gris, en repère. -->
+        @if (coloringChoices().length) {
+          <div class="ch-zones">
+            <span class="ch-zones__lb">Couleurs de zone</span>
+            <div class="ch-zones__seg" role="group" aria-label="Colorer la courbe selon les zones">
+              @for (c of coloringChoices(); track c.value) {
+                <button type="button" [class.on]="coloring() === c.value"
+                        [attr.aria-pressed]="coloring() === c.value"
+                        (click)="coloring.set(c.value)">{{ c.label }}</button>
+              }
+            </div>
+            @if (activeBands().length) {
+              <span class="ch-zones__keys">
+                @for (z of activeBands(); track z.band.zoneId) {
+                  <span class="ch-zones__key"><i [style.background]="color(z.band, z.index)"></i>{{ z.band.zoneName }}</span>
+                }
+              </span>
+            }
+          </div>
+        }
+
         <svg
           #svg
           [attr.viewBox]="'0 0 ' + viewW + ' ' + viewH"
@@ -146,11 +179,24 @@ const PAD_B = 18;
             [attr.y2]="viewH - padB"
           />
 
+          <!-- La courbe colorée est tracée en dernier, par-dessus le repère gris. -->
           @if (showPace() && pace(); as p) {
-            <path class="ch-line ch-line--pace" [attr.d]="p.path" />
+            @if (coloring() === 'PACE' && paceSegments().length) {
+              @for (sg of paceSegments(); track $index) {
+                <path class="ch-line ch-line--zoned" [attr.d]="sg.d" [style.stroke]="sg.color" />
+              }
+            } @else {
+              <path class="ch-line ch-line--pace" [class.ch-line--muted]="coloring() === 'HR'" [attr.d]="p.path" />
+            }
           }
           @if (showHr() && hr(); as h) {
-            <path class="ch-line ch-line--hr" [attr.d]="h.path" />
+            @if (coloring() === 'HR' && hrSegments().length) {
+              @for (sg of hrSegments(); track $index) {
+                <path class="ch-line ch-line--zoned" [attr.d]="sg.d" [style.stroke]="sg.color" />
+              }
+            } @else {
+              <path class="ch-line ch-line--hr" [class.ch-line--muted]="coloring() === 'PACE'" [attr.d]="h.path" />
+            }
           }
 
           <!-- Portion sélectionnée : un voile plutôt qu'un cadre, pour que la courbe reste
@@ -319,6 +365,64 @@ const PAD_B = 18;
       }
       .ch-line--pace {
         stroke: var(--primary);
+      }
+      .ch-line--zoned {
+        stroke-width: 2.5;
+      }
+      /* La courbe qui n'est pas colorée reste visible, en retrait : c'est un repère. */
+      .ch-line--muted {
+        stroke: var(--ink-4);
+        stroke-width: 1.5;
+        opacity: 0.7;
+      }
+      .ch-zones {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        flex-wrap: wrap;
+        font-size: var(--text-xs);
+      }
+      .ch-zones__lb {
+        color: var(--ink-3);
+        font-weight: 600;
+      }
+      .ch-zones__seg {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: var(--radius-full);
+        background: var(--paper-sunk);
+      }
+      .ch-zones__seg button {
+        border: 0;
+        background: none;
+        padding: 2px var(--sp-2);
+        border-radius: var(--radius-full);
+        font: inherit;
+        font-weight: 700;
+        color: var(--ink-2);
+        cursor: pointer;
+      }
+      .ch-zones__seg button.on {
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px var(--hairline);
+      }
+      .ch-zones__keys {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: var(--sp-2);
+        color: var(--ink-2);
+      }
+      .ch-zones__key {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .ch-zones__key i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
       }
 
       /* pan-y : le brossage est horizontal, le défilement de la page reste vertical. Sans cela,
@@ -548,6 +652,7 @@ export class ActivityChartComponent {
 
   private fetch(athleteId: string | null, activityId: string): void {
     this.loading.set(true);
+    this.fetchZones(athleteId, activityId);
     const request = athleteId
       ? this.activityService.stream(athleteId, activityId)
       : this.portal.activityStream(activityId);
@@ -561,6 +666,94 @@ export class ActivityChartComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  // --- Couleurs de zone ---------------------------------------------------------------------
+
+  /** Bornes de zones de l'athlète, par métrique (« HR », « PACE »). Vide si non renseignées. */
+  readonly zoneBands = signal<Record<string, ZoneBand[]>>({});
+  /** Courbe colorée selon les zones. Choisie à l'arrivée des zones : l'allure d'abord. */
+  readonly coloring = signal<ZoneColoring>('NONE');
+
+  private fetchZones(athleteId: string | null, activityId: string): void {
+    this.zoneBands.set({});
+    this.coloring.set('NONE');
+    const request = athleteId
+      ? this.activityService.timeInZone(athleteId, activityId)
+      : this.portal.activityTimeInZone(activityId);
+    request.subscribe({
+      next: (tiz: TimeInZone) => {
+        const byMetric: Record<string, ZoneBand[]> = {};
+        for (const sc of tiz.scales ?? []) {
+          if (sc.bands?.length) byMetric[sc.metricCode] = sc.bands;
+        }
+        this.zoneBands.set(byMetric);
+        // L'allure est ce que le coach prescrit le plus : c'est elle qu'on colore d'abord.
+        this.coloring.set(byMetric['PACE'] ? 'PACE' : byMetric['HR'] ? 'HR' : 'NONE');
+      },
+      // Sans zones, la courbe garde ses deux couleurs fixes : rien à signaler.
+      error: () => this.zoneBands.set({}),
+    });
+  }
+
+  /** Choix proposés : seulement les métriques dont l'athlète a des zones, et la série tracée. */
+  readonly coloringChoices = computed<{ value: ZoneColoring; label: string }[]>(() => {
+    const z = this.zoneBands();
+    const out: { value: ZoneColoring; label: string }[] = [];
+    if (z['PACE'] && this.pace()) out.push({ value: 'PACE', label: 'Allure' });
+    if (z['HR'] && this.hr()) out.push({ value: 'HR', label: 'FC' });
+    if (out.length) out.push({ value: 'NONE', label: 'Aucune' });
+    return out;
+  });
+
+  /**
+   * Légende : seulement les zones que la courbe traverse, dans l'ordre du modèle. Un modèle
+   * d'allure compte souvent une douzaine de zones (allures de course comprises) : toutes les
+   * lister noierait les trois ou quatre qui disent quelque chose de cette sortie.
+   */
+  readonly activeBands = computed<{ band: ZoneBand; index: number }[]>(() => {
+    const c = this.coloring();
+    if (c === 'NONE') return [];
+    const bands = this.zoneBands()[c] ?? [];
+    const series = c === 'PACE' ? this.pace() : this.hr();
+    if (!series) return [];
+    const used = new Set(series.pts.map((p) => bandIndexFor(bands, p.v)));
+    return bands.map((band, index) => ({ band, index })).filter((x) => used.has(x.index));
+  });
+
+  protected color(b: ZoneBand, index: number): string {
+    return zoneColor(b, index);
+  }
+
+  readonly paceSegments = computed(() => this.segments(this.pace(), this.zoneBands()['PACE']));
+  readonly hrSegments = computed(() => this.segments(this.hr(), this.zoneBands()['HR']));
+
+  /**
+   * Découpe une courbe en tronçons d'une seule couleur. Chaque point prend la zone qui contient
+   * sa valeur (ou la plus proche), comme le calcul du temps en zone côté serveur : la couleur
+   * de la courbe et la barre de temps en zone disent la même chose.
+   */
+  private segments(series: Series | null, bands: ZoneBand[] | undefined): ZoneSegment[] {
+    if (!series || !bands?.length) return [];
+    const out: ZoneSegment[] = [];
+    let current: { idx: number; d: string } | null = null;
+    let prev: { x: number; y: number } | null = null;
+    for (const p of series.pts) {
+      const idx = bandIndexFor(bands, p.v);
+      if (p.gap || !prev) {
+        if (current) out.push({ d: current.d, color: zoneColor(bands[current.idx], current.idx) });
+        current = { idx, d: `M${p.x.toFixed(1)} ${p.y.toFixed(1)}` };
+      } else if (current && idx !== current.idx) {
+        // Le tronçon suivant repart du dernier point : la courbe reste continue au changement.
+        out.push({ d: `${current.d} L${p.x.toFixed(1)} ${p.y.toFixed(1)}`, color: zoneColor(bands[current.idx], current.idx) });
+        current = { idx, d: `M${p.x.toFixed(1)} ${p.y.toFixed(1)}` };
+      } else if (current) {
+        current.d += ` L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      }
+      prev = p;
+    }
+    if (current) out.push({ d: current.d, color: zoneColor(bands[current.idx], current.idx) });
+    return out;
   }
 
   /** Courbe de FC : la plus lue, tracée par-dessus l'allure. */
@@ -594,6 +787,7 @@ export class ActivityChartComponent {
     // une interpolation à travers une pause inventerait une FC qui n'a jamais été mesurée.
     let path = '';
     let pen = false;
+    const drawn: Series['pts'] = [];
     for (const p of pts) {
       const v = pick(p);
       if (v == null || v <= 0) {
@@ -604,9 +798,10 @@ export class ActivityChartComponent {
       const ratio = (v - min) / span;
       const y = invert ? PAD_T + ratio * height : PAD_T + (1 - ratio) * height;
       path += `${pen ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)} `;
+      drawn.push({ x, y, v, gap: !pen });
       pen = true;
     }
-    return path ? { path: path.trim(), min, max } : null;
+    return path ? { path: path.trim(), min, max, pts: drawn } : null;
   }
 
   /**

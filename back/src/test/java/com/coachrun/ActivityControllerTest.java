@@ -14,6 +14,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -499,5 +500,41 @@ class ActivityControllerTest {
                         .content("{\"activityDate\":\"2026-08-15\",\"distanceM\":8000}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("UNMATCHED"));
+    }
+
+    @Test
+    void anUnmatchedOutingCanBeReadOnItsOwn() throws Exception {
+        MockMvc mvc = mockMvc();
+        JsonNode auth = objectMapper.readTree(mvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"act3-%s@test.fr","password":"password1234","fullName":"C","termsAccepted": true, "clubName":"AC3 %s"}
+                                """.formatted(UUID.randomUUID(), UUID.randomUUID())))
+                .andReturn().getResponse().getContentAsString());
+        String token = auth.get("accessToken").asText();
+        String clubId = auth.get("user").get("clubId").asText();
+        String athleteId = objectMapper.readTree(mvc.perform(post("/clubs/{c}/athletes", clubId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"A\",\"lastName\":\"B\"}"))
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+        String activityId = objectMapper.readTree(mvc.perform(post("/clubs/{c}/athletes/{a}/activities", clubId, athleteId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"activityDate\":\"2026-08-16\",\"distanceM\":9000,\"title\":\"Footing libre\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        // Une sortie hors programme se lit sans rattachement.
+        mvc.perform(get("/clubs/{c}/athletes/{a}/activities/{id}", clubId, athleteId, activityId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(activityId))
+                .andExpect(jsonPath("$.status").value("UNMATCHED"));
+
+        // Un identifiant inconnu donne 404, pas la sortie d'un autre.
+        mvc.perform(get("/clubs/{c}/athletes/{a}/activities/{id}", clubId, athleteId, UUID.randomUUID())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
     }
 }

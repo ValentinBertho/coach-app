@@ -61,6 +61,16 @@ public class ActivityService {
                 .stream().map(this::toResponse).toList();
     }
 
+    /**
+     * Une sortie seule, rattachée ou non. Le coach doit pouvoir lire une sortie hors programme
+     * (footing improvisé, course) sans être obligé de la rattacher à une séance qui n'existe pas.
+     */
+    public ActivityResponse get(UUID clubId, UUID athleteId, UUID activityId) {
+        return activityRepository.findByIdAndClubIdAndAthleteId(activityId, clubId, athleteId)
+                .map(this::toResponse)
+                .orElseThrow(() -> new NotFoundException("Activité introuvable."));
+    }
+
     /** Liste — variante athlète-scopée (portail /me) : ne renvoie que mes activités. */
     public List<ActivityResponse> listForAthlete(UUID athleteId) {
         return activityRepository.findByAthleteIdOrderByActivityDateDesc(athleteId)

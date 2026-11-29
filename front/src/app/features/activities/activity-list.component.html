@@ -91,6 +91,8 @@
              attendu) ; Carte et Détacher passent dans le menu ⋯. Trois boutons par ligne
              faisaient une colonne de vingt boutons identiques. -->
         <div class="a-actions">
+          <!-- Toute sortie s'ouvre, rattachée ou non : une sortie hors programme se lit telle quelle. -->
+          <a class="btn btn-ghost btn-sm" [routerLink]="['/app/athletes', athleteId(), 'activities', a.id]">Voir</a>
           @if (a.status !== 'MATCHED') {
             <button type="button" class="btn btn-ghost btn-sm" (click)="openMatch(a)">Rattacher</button>
           } @else if (hasDetail(a)) {

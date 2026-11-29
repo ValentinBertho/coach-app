@@ -1530,10 +1530,13 @@ export class CalendarComponent implements OnInit, OnDestroy {
         a.matchedWorkoutId,
       ]);
     } else {
+      // Sortie hors programme : on l'ouvre pour la lire. La rattacher reste possible depuis sa
+      // page, mais n'est plus un passage obligé pour la voir.
       this.router.navigate([
         '/app/athletes',
         this.selectedAthleteId,
         'activities',
+        a.id,
       ]);
     }
   }

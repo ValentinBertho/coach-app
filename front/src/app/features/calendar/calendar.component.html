@@ -706,7 +706,7 @@
               <button type="button" class="activity-card" [class.activity-card--loose]="!a.matchedWorkoutId"
                       (click)="openActivity(a)"
                       [title]="(a.title || 'Activité')
-                        + (a.matchedWorkoutId ? ' · rapprochée d’une séance' : ' · rattachée à aucune séance — cliquer pour la rapprocher')">
+                        + (a.matchedWorkoutId ? ' · rapprochée d’une séance' : ' · hors programme — cliquer pour la voir')">
                 <!-- Le titre garde toute la largeur : « à rattacher » sur la même ligne le
                      réduisait à « Cour… ». Le repère passe sur la ligne des chiffres. -->
                 <span class="ac-head">

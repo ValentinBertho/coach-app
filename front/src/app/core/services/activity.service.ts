@@ -21,6 +21,11 @@ export class ActivityService {
     return this.http.get<Activity[]>(this.base(athleteId));
   }
 
+  /** Une sortie, rattachée ou non à une séance. */
+  get(athleteId: string, activityId: string): Observable<Activity> {
+    return this.http.get<Activity>(`${this.base(athleteId)}/${activityId}`);
+  }
+
   /** Activité réalisée rapprochée d'une séance (204 → null). */
   forWorkout(athleteId: string, workoutId: string): Observable<Activity | null> {
     return this.http.get<Activity>(
