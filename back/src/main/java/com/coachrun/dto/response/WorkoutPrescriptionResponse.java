@@ -33,6 +33,8 @@ public record WorkoutPrescriptionResponse(
          * mais ce n'est pas une séance sans contenu : l'écran doit le dire au lieu d'afficher une
          * séance vide, que le coach prendrait pour un oubli et l'athlète pour un repos.
          */
-        boolean unreadable
+        boolean unreadable,
+        /** Couleur choisie par le coach pour cette séance (« #RRGGBB ») ; nulle = couleur du type. */
+        String color
 ) {
 }

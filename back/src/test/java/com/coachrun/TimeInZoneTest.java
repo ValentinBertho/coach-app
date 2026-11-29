@@ -111,5 +111,13 @@ class TimeInZoneTest {
         double sumPct = 0;
         for (JsonNode b : hrScale.get("buckets")) sumPct += b.get("pct").asDouble();
         assertThat(sumPct).isBetween(99.0, 101.0);
+
+        // Les bornes de chaque zone accompagnent la distribution : le graphique colore la courbe
+        // avec. Elles couvrent au moins les zones où du temps a été passé.
+        JsonNode bands = hrScale.get("bands");
+        assertThat(bands.size()).isGreaterThanOrEqualTo(hrScale.get("buckets").size());
+        for (JsonNode b : bands) {
+            assertThat(b.get("min").asDouble()).isLessThanOrEqualTo(b.get("max").asDouble());
+        }
     }
 }

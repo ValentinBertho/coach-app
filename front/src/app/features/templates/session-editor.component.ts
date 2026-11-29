@@ -1,3 +1,5 @@
+import { Observable } from 'rxjs';
+import { ColorSwatchesComponent } from '../../shared/components/color-swatches/color-swatches.component';
 import { DecimalPipe } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -219,6 +221,7 @@ function applyUnit(
     ZonePickerComponent,
     AutosaveBadgeComponent,
     SessionLibraryPanelComponent,
+    ColorSwatchesComponent,
   ],
   templateUrl: './session-editor.component.html',
   styleUrl: './session-editor.component.scss',
@@ -292,6 +295,8 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
   readonly title = signal('');
   /** Catégorie de rangement de la séance ('' = sans catégorie). */
   readonly categoryId = signal('');
+  /** Couleur au calendrier (modèle : par défaut ; séance : la sienne). Nulle = couleur du type. */
+  readonly color = signal<string | null>(null);
   readonly categories = signal<SessionCategory[]>([]);
   readonly loading = signal(true);
   /** Encart d'écriture libre du coach (intention, consignes) — enregistré avec la structure. */
@@ -704,6 +709,7 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
         .subscribe({
           next: (p) => {
             this.title.set(p.title ?? '');
+            this.color.set(p.color ?? null);
             this.persistedTitle = this.title();
             this.notes.set(p.notes ?? '');
             this.targetRpe.set(p.targetRpe ?? null);
@@ -726,6 +732,7 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
         this.name.set(s.name);
         this.title.set(s.title ?? '');
         this.categoryId.set(s.categoryId ?? '');
+        this.color.set(s.color ?? null);
         this.notes.set(s.notes ?? '');
         this.targetRpe.set(s.targetRpe ?? null);
         this.structure.set(
@@ -1919,6 +1926,25 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
   setCategory(value: string): void {
     this.categoryId.set(value);
     this.touch();
+  }
+
+  /**
+   * Couleur au calendrier, enregistrée tout de suite (hors auto-sauvegarde : un clic sur une
+   * pastille est un geste fini, il n'y a rien à attendre). Modèle → couleur par défaut des
+   * prochaines séances posées ; séance planifiée → la sienne seulement.
+   */
+  setColor(color: string | null): void {
+    const before = this.color();
+    this.color.set(color);
+    const req: Observable<unknown> = this.isWorkout()
+      ? this.workoutService.recolor(this.athleteId(), this.workoutId(), color)
+      : this.templateService.setColor(this.templateId(), color);
+    req.subscribe({
+      error: () => {
+        this.color.set(before);
+        this.toast.error('Couleur non enregistrée.');
+      },
+    });
   }
 
   /** Écriture effective, selon le mode (modèle de bibliothèque ou séance planifiée). */

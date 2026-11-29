@@ -1,3 +1,4 @@
+import { workoutColor } from '../../core/utils/session-color';
 import { DecimalPipe } from '@angular/common';
 import { frNumber } from '../../core/utils/number-format';
 import {
@@ -1976,7 +1977,8 @@ export class AthleteCalendarComponent implements OnInit {
    * même écran — celui des pastilles de zone et le nouveau — pour dire la même chose.
    */
   typeColor(w: Workout): string {
-    return WORKOUT_TYPE_META[w.type].color;
+    // Le code couleur du coach d'abord : c'est lui que l'athlète retrouve d'une semaine à l'autre.
+    return workoutColor(w);
   }
 
   /**

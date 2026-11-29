@@ -23,6 +23,8 @@ export interface WorkoutTemplate {
   favorite: boolean;
   useCount: number;
   steps: TemplateStep[];
+  /** Couleur par défaut des séances posées depuis ce modèle ; nulle = couleur du type. */
+  color?: string | null;
 }
 
 export interface WorkoutTemplateRequest {

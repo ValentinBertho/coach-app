@@ -63,7 +63,9 @@ public record WorkoutResponse(
         int orderIndex,
         List<WorkoutStepResponse> steps,
         /** Posée par l'athlète lui-même (« ajoutée par moi »). */
-        boolean createdByAthlete) {
+        boolean createdByAthlete,
+        /** Couleur choisie par le coach (« #RRGGBB ») ; nulle = couleur du type. */
+        String color) {
 
     public static WorkoutResponse from(Workout w) {
         return new WorkoutResponse(
@@ -97,6 +99,7 @@ public record WorkoutResponse(
                 w.getPlannedLoadUa(),
                 w.getOrderIndex(),
                 w.getSteps().stream().map(WorkoutStepResponse::from).toList(),
-                w.isCreatedByAthlete());
+                w.isCreatedByAthlete(),
+                w.getColor());
     }
 }

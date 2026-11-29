@@ -189,6 +189,8 @@ export interface CourseStructureResponse {
    */
   targetRpe: number | null;
   structure: SessionStructure;
+  /** Couleur par défaut des séances posées depuis ce modèle ; nulle = couleur du type. */
+  color?: string | null;
 }
 
 export interface CalculatedBlock {
@@ -267,4 +269,6 @@ export interface WorkoutPrescription {
    * l'accompagne n'est pas une séance vide, et l'écran doit le dire.
    */
   unreadable?: boolean;
+  /** Couleur choisie par le coach pour cette séance ; nulle = couleur du type. */
+  color?: string | null;
 }

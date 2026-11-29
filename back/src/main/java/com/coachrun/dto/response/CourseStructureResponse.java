@@ -22,7 +22,9 @@ public record CourseStructureResponse(
         String notes,
         /** Effort perçu attendu pour la séance entière (1–10). Nul quand rien n'est annoncé. */
         Integer targetRpe,
-        SessionStructure structure
+        SessionStructure structure,
+        /** Couleur par défaut des séances posées depuis ce modèle ; nulle = couleur du type. */
+        String color
 ) {
 
     public static CourseStructureResponse of(WorkoutTemplate t, SessionStructure structure) {
@@ -31,6 +33,6 @@ public record CourseStructureResponse(
                 t.getCategory() == null ? null : t.getCategory().getId(),
                 t.getCategory() == null ? null : t.getCategory().getName(),
                 t.isFavorite(), t.isArchived(), t.getUseCount(), t.getNotes(), t.getTargetRpe(),
-                structure);
+                structure, t.getColor());
     }
 }

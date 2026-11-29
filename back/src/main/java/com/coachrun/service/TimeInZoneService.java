@@ -138,7 +138,11 @@ public class TimeInZoneService {
                         b.zone.getId(), b.zone.getName(), b.zone.getColor(), b.seconds, pct));
             }
         }
-        return new TimeInZoneResponse.Scale(code, metric.getName(), total, buckets);
+        List<TimeInZoneResponse.ZoneBand> zoneBands = bands.stream()
+                .map(b -> new TimeInZoneResponse.ZoneBand(
+                        b.zone.getId(), b.zone.getName(), b.zone.getColor(), b.lo, b.hi))
+                .toList();
+        return new TimeInZoneResponse.Scale(code, metric.getName(), total, buckets, zoneBands);
     }
 
     /**

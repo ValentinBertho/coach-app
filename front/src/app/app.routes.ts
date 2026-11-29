@@ -377,6 +377,12 @@ export const routes: Routes = [
           ),
       },
       {
+        // Une sortie seule, rattachée ou non : le coach la lit sans devoir la rattacher.
+        path: 'athletes/:athleteId/activities/:activityId',
+        loadComponent: () =>
+          import('./features/activities/activity-detail.component').then((m) => m.ActivityDetailComponent),
+      },
+      {
         path: 'athletes/:athleteId/activities/:activityId/map',
         loadComponent: () =>
           import('./features/activities/activity-map.component').then((m) => m.ActivityMapComponent),

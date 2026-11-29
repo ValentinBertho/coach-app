@@ -41,6 +41,13 @@ public class ActivityController {
         return activityService.list(clubId, athleteId);
     }
 
+    /** Une sortie, rattachée ou non à une séance (page de détail d'une sortie libre). */
+    @GetMapping("/{activityId}")
+    public ActivityResponse get(@PathVariable UUID clubId, @PathVariable UUID athleteId,
+                                @PathVariable UUID activityId) {
+        return activityService.get(clubId, athleteId, activityId);
+    }
+
     /** Temps passé par zone (allure + FC) pour cette activité — barre « zones d'entraînement ». */
     @GetMapping("/{activityId}/time-in-zone")
     public TimeInZoneResponse timeInZone(@PathVariable UUID clubId, @PathVariable UUID athleteId,

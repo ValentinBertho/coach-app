@@ -273,3 +273,5 @@ databaseChangeLog:
       file: db/changelog/changes/130-athlete-account-erasure.yaml
   - include:
       file: db/changelog/changes/131-device-last-sync.yaml
+  - include:
+      file: db/changelog/changes/132-session-color.yaml

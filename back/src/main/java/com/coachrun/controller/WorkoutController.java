@@ -134,6 +134,18 @@ public class WorkoutController {
     }
 
     /**
+     * Couleur de la carte au calendrier, choisie par le coach pour cette séance ({@code null}
+     * rend la couleur du type). Le modèle de bibliothèque n'est pas modifié.
+     */
+    @PreAuthorize("@clubAccessValidator.hasAccess(authentication, #clubId) and @athleteAccessValidator.canWrite(authentication, #athleteId)")
+    @PatchMapping("/{workoutId}/color")
+    public WorkoutResponse recolor(@PathVariable UUID clubId, @PathVariable UUID athleteId,
+                                   @PathVariable UUID workoutId,
+                                   @Valid @RequestBody com.coachrun.dto.request.WorkoutColorRequest request) {
+        return workoutService.recolor(clubId, athleteId, workoutId, request.color());
+    }
+
+    /**
      * Consignes de la séance pour CET athlète (notes libres + effort attendu). Le modèle de
      * bibliothèque dont la séance est issue n'est pas modifié.
      */

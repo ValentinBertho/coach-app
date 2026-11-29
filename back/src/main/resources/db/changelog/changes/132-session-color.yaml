@@ -1,0 +1,22 @@
+# ============================================================================
+# 132 — Couleur choisie par le coach pour une séance.
+#
+#   Les cartes du calendrier prenaient la couleur fixe de leur type (vert pour
+#   l'endurance, rouge pour la VMA…). Un coach pilote veut son propre code
+#   couleur, séance par séance. Le modèle de bibliothèque porte une couleur par
+#   défaut, recopiée sur la séance planifiée, que le coach peut ensuite changer.
+#   Nulle = couleur du type, comme avant.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 132-session-color
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: workouts
+            columns:
+              - column: { name: color, type: VARCHAR(7) }
+        - addColumn:
+            tableName: workout_templates
+            columns:
+              - column: { name: color, type: VARCHAR(7) }

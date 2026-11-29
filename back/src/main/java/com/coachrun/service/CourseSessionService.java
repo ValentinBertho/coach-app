@@ -119,7 +119,7 @@ public class CourseSessionService {
 
         PrescribedWorkout data = new PrescribedWorkout(
                 date, t.getType(), t.getTitle(), t.getNotes(), distance, duration, t.getTargetRpe(),
-                t.getId(), snapshotJson, calculatedJson, plannedLoadEngine.compute(calc));
+                t.getId(), snapshotJson, calculatedJson, plannedLoadEngine.compute(calc), t.getColor());
         return workoutService.createPrescribed(clubId, athleteId, data);
     }
 
@@ -170,7 +170,7 @@ public class CourseSessionService {
             return workoutService.createPrescribed(clubId, targetAthleteId, new PrescribedWorkout(
                     date, source.getType(), source.getTitle(), source.getNotes(),
                     source.getTargetDistanceM(), source.getTargetDurationS(), source.getTargetRpe(),
-                    source.getSourceTemplateId(), null, null, null));
+                    source.getSourceTemplateId(), null, null, null, source.getColor()));
         }
 
         CalculatedSessionResponse calc =
@@ -180,7 +180,8 @@ public class CourseSessionService {
         return workoutService.createPrescribed(clubId, targetAthleteId, new PrescribedWorkout(
                 date, source.getType(), source.getTitle(), source.getNotes(),
                 distance, duration, source.getTargetRpe(), source.getSourceTemplateId(),
-                writeStructure(structure), writeJson(calc), plannedLoadEngine.compute(calc)));
+                writeStructure(structure), writeJson(calc), plannedLoadEngine.compute(calc),
+                source.getColor()));
     }
 
     /**
@@ -206,6 +207,7 @@ public class CourseSessionService {
         // L'effort annoncé fait partie de ce qu'on verse : une adaptation gardée sans son RPE
         // reviendrait à jeter la moitié de la consigne au moment même où on la met de côté.
         t.setTargetRpe(w.getTargetRpe());
+        t.setColor(w.getColor());
         t.setStructureJson(writeStructure(structure));
         if (req.categoryId() != null) {
             t.setCategory(categoryRepository.findByIdAndClubId(req.categoryId(), clubId)

@@ -81,6 +81,14 @@ public class WorkoutTemplateController {
         templateService.delete(clubId, id);
     }
 
+    /** Couleur par défaut des séances posées depuis ce modèle ({@code null} = couleur du type). */
+    @PatchMapping("/{id}/color")
+    public WorkoutTemplateResponse setColor(@PathVariable UUID clubId, @PathVariable UUID id,
+                                            @jakarta.validation.Valid @RequestBody
+                                            com.coachrun.dto.request.WorkoutColorRequest body) {
+        return templateService.setColor(clubId, id, body.color());
+    }
+
     /** Épingle / dé-épingle un modèle (favori). */
     @PatchMapping("/{id}/favorite")
     public WorkoutTemplateResponse setFavorite(@PathVariable UUID clubId, @PathVariable UUID id,

@@ -310,6 +310,16 @@ export interface TimeInZoneScale {
   metricName: string;
   totalS: number;
   buckets: TimeInZoneBucket[];
+  /** Bornes de chaque zone de l'athlète pour cette métrique (bpm, ou s/km pour l'allure). */
+  bands?: ZoneBand[];
+}
+
+export interface ZoneBand {
+  zoneId: string;
+  zoneName: string;
+  color: string | null;
+  min: number;
+  max: number;
 }
 
 export interface TimeInZone {

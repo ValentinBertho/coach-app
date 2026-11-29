@@ -22,6 +22,8 @@ public record PrescribedWorkout(
         String snapshotJson,
         String calculatedJson,
         /** Charge prévue (UA) calculée depuis la prescription, nulle si non exploitable. */
-        Integer plannedLoadUa
+        Integer plannedLoadUa,
+        /** Couleur reprise du modèle ou de la séance copiée ; nulle = couleur du type. */
+        String color
 ) {
 }

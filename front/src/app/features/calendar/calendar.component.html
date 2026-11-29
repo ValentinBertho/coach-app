@@ -357,7 +357,7 @@
               @for (w of rowWorkouts(row, d.date); track w.id) {
                 <button type="button" class="workout-card gg-chip" data-chip
                         [class.workout-card--key]="typeMeta(w.type).key"
-                        [style.--type-color]="typeMeta(w.type).color"
+                        [style.--type-color]="cardColor(w)"
                         cdkDrag [cdkDragData]="w" [cdkDragDisabled]="!row.canWrite"
                         (cdkDragStarted)="onDragStarted($event)" (cdkDragEnded)="onDragEnded()"
                         (contextmenu)="openGroupChipMenu(row, w, $event)"
@@ -621,7 +621,7 @@
               [class.workout-card--done]="!!done"
               [attr.data-compliance]="done ? compliance(w, done) : null"
               [class.workout-card--key]="typeMeta(w.type).key"
-              [style.--type-color]="typeMeta(w.type).color"
+              [style.--type-color]="cardColor(w)"
               [class.is-selected]="isSelected('course', w.id)"
               [attr.data-chip]="'course:' + w.id"
               cdkDrag [cdkDragData]="w" (click)="onChipClick($event, 'course', w)"
@@ -706,7 +706,7 @@
               <button type="button" class="activity-card" [class.activity-card--loose]="!a.matchedWorkoutId"
                       (click)="openActivity(a)"
                       [title]="(a.title || 'Activité')
-                        + (a.matchedWorkoutId ? ' · rapprochée d’une séance' : ' · rattachée à aucune séance — cliquer pour la rapprocher')">
+                        + (a.matchedWorkoutId ? ' · rapprochée d’une séance' : ' · hors programme — cliquer pour la voir')">
                 <!-- Le titre garde toute la largeur : « à rattacher » sur la même ligne le
                      réduisait à « Cour… ». Le repère passe sur la ligne des chiffres. -->
                 <span class="ac-head">
@@ -803,6 +803,10 @@
     <button type="button" class="ctx-item" (click)="ctxSaveToLibrary()">
       <app-icon name="library" [size]="14" /> Enregistrer dans la bibliothèque
     </button>
+    <!-- Code couleur choisi par le coach, séance par séance. -->
+    <div class="ctx-field ctx-colors">Couleur
+      <app-color-swatches [value]="m.workout.color" (picked)="ctxRecolor($event)" />
+    </div>
     <div class="ctx-sep"></div>
     <!-- Chaque entrée affiche son raccourci : le menu est le seul endroit où l'on découvre
          le clavier sans avoir à chercher. -->

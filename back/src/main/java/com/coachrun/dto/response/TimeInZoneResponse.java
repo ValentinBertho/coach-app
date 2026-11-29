@@ -10,8 +10,17 @@ import java.util.UUID;
  */
 public record TimeInZoneResponse(List<Scale> scales) {
 
-    /** Distribution pour une métrique (échelle). */
-    public record Scale(String metricCode, String metricName, int totalS, List<Bucket> buckets) {
+    /**
+     * Distribution pour une métrique (échelle). {@code bands} donne les bornes de chaque zone de
+     * l'athlète (même celles où il n'a passé aucun temps) : c'est ce qui permet au graphique de
+     * colorer la courbe d'allure ou de FC selon la zone traversée.
+     */
+    public record Scale(String metricCode, String metricName, int totalS, List<Bucket> buckets,
+                        List<ZoneBand> bands) {
+    }
+
+    /** Fourchette d'une zone pour cette métrique (bpm, ou secondes au km pour l'allure). */
+    public record ZoneBand(UUID zoneId, String zoneName, String color, double min, double max) {
     }
 
     /** Temps passé dans une zone donnée. */
