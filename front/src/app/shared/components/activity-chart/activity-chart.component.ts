@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { frNumber } from '../../../core/utils/number-format';
 import {
   ChangeDetectionStrategy,
@@ -80,7 +81,7 @@ const PAD_B = 18;
 @Component({
   selector: 'app-activity-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, RouterLink],
   template: `
     @if (loading()) {
       <div class="ch-skel"></div>
@@ -142,6 +143,16 @@ const PAD_B = 18;
               </span>
             }
           </div>
+        }
+        @if (hrZonesMissing()) {
+          <!-- Sans zones cardio, le bouton FC n'apparaît pas : on dit pourquoi, sinon le coach
+               cherche une option qui n'existe pas pour cet athlète. -->
+          <p class="ch-zones__hint">
+            Pas de zones cardio pour colorer la FC : il manque la FC max de l'athlète.
+            @if (athleteId(); as id) {
+              <a [routerLink]="['/app/athletes', id, 'tests']">Renseigner sa FC max</a>
+            }
+          </p>
         }
 
         <svg
@@ -419,6 +430,11 @@ const PAD_B = 18;
         align-items: center;
         gap: 4px;
       }
+      .ch-zones__hint {
+        margin: 0 0 var(--sp-2);
+        font-size: var(--text-xs);
+        color: var(--ink-3);
+      }
       .ch-zones__key i {
         width: 8px;
         height: 8px;
@@ -674,10 +690,13 @@ export class ActivityChartComponent {
   readonly zoneBands = signal<Record<string, ZoneBand[]>>({});
   /** Courbe colorée selon les zones. Choisie à l'arrivée des zones : l'allure d'abord. */
   readonly coloring = signal<ZoneColoring>('NONE');
+  /** Vrai une fois la réponse des zones arrivée (avec ou sans zones). */
+  readonly zonesLoaded = signal(false);
 
   private fetchZones(athleteId: string | null, activityId: string): void {
     this.zoneBands.set({});
     this.coloring.set('NONE');
+    this.zonesLoaded.set(false);
     const request = athleteId
       ? this.activityService.timeInZone(athleteId, activityId)
       : this.portal.activityTimeInZone(activityId);
@@ -688,6 +707,7 @@ export class ActivityChartComponent {
           if (sc.bands?.length) byMetric[sc.metricCode] = sc.bands;
         }
         this.zoneBands.set(byMetric);
+        this.zonesLoaded.set(true);
         // L'allure est ce que le coach prescrit le plus : c'est elle qu'on colore d'abord.
         this.coloring.set(byMetric['PACE'] ? 'PACE' : byMetric['HR'] ? 'HR' : 'NONE');
       },
@@ -695,6 +715,11 @@ export class ActivityChartComponent {
       error: () => this.zoneBands.set({}),
     });
   }
+
+  /** La sortie a une FC mais l'athlète n'a pas de zones cardio : le bouton FC ne peut pas exister. */
+  readonly hrZonesMissing = computed(
+    () => this.zonesLoaded() && !!this.hr() && !this.zoneBands()['HR'],
+  );
 
   /** Choix proposés : seulement les métriques dont l'athlète a des zones, et la série tracée. */
   readonly coloringChoices = computed<{ value: ZoneColoring; label: string }[]>(() => {
