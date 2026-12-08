@@ -275,3 +275,5 @@ databaseChangeLog:
       file: db/changelog/changes/131-device-last-sync.yaml
   - include:
       file: db/changelog/changes/132-session-color.yaml
+  - include:
+      file: db/changelog/changes/133-message-preview.yaml

@@ -372,6 +372,7 @@ export class NotificationBellComponent implements OnInit {
     quietStart: null,
     quietEnd: null,
     timezone: null,
+    messagePreview: true,
   });
 
   ngOnInit(): void {

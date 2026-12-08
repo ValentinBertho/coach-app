@@ -26,6 +26,8 @@ export interface NotificationPreferences {
   quietEnd: string | null;
   /** Identifiant IANA, ou `null` pour suivre le fuseau du club. */
   timezone: string | null;
+  /** Texte du message dans la notification push (sinon : le nom de l'expéditeur seul). */
+  messagePreview: boolean;
 }
 
 /** Centre de notifications de l'utilisateur connecté (coach ou athlète). */

@@ -85,7 +85,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.com
             <div class="chan__txt">
               <strong>Notifications push</strong>
               <span class="field-hint">
-                Séance planifiée, retour d'un athlète, rappel de séance. C'est
+                Messages, séance planifiée, retour d'un athlète, rappel de séance. C'est
                 le canal du quotidien — instantané, et sans encombrer ta boîte
                 mail.
               </span>
@@ -96,6 +96,27 @@ import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.com
                 [checked]="p.pushEnabled"
                 (change)="setChannel('push', $event)"
                 aria-label="Recevoir les notifications push"
+              />
+              <span class="switch__track" aria-hidden="true"></span>
+            </label>
+          </li>
+          <li class="chan__row">
+            <span class="chan__ic"><app-icon name="message-square" [size]="18" /></span>
+            <div class="chan__txt">
+              <strong>Aperçu des messages</strong>
+              <span class="field-hint">
+                Le texte du message s'affiche dans la notification, comme sur
+                WhatsApp. Coupe-le si ton téléphone est souvent à la vue des
+                autres : seul le nom de l'expéditeur apparaîtra.
+              </span>
+            </div>
+            <label class="switch">
+              <input
+                type="checkbox"
+                [checked]="p.messagePreview"
+                [disabled]="!p.pushEnabled"
+                (change)="setChannel('preview', $event)"
+                aria-label="Afficher le texte des messages dans les notifications"
               />
               <span class="switch__track" aria-hidden="true"></span>
             </label>
@@ -676,12 +697,14 @@ export class NotificationsComponent implements OnInit {
     });
   }
 
-  setChannel(channel: 'email' | 'push', event: Event): void {
+  setChannel(channel: 'email' | 'push' | 'preview', event: Event): void {
     const enabled = (event.target as HTMLInputElement).checked;
     const patch =
       channel === 'email'
         ? { emailEnabled: enabled }
-        : { pushEnabled: enabled };
+        : channel === 'preview'
+          ? { messagePreview: enabled }
+          : { pushEnabled: enabled };
     this.notif.savePreferences(patch).subscribe({
       next: (p) => {
         this.prefs.set(p);

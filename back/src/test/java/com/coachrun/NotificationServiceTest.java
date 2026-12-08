@@ -436,11 +436,11 @@ class NotificationServiceTest {
      * correctif : la messagerie ne se reposait que sur le flux temps réel, inutile à qui n'a pas
      * déjà l'écran ouvert.
      *
-     * <p>Le corps ne porte que le nom de l'expéditeur : une conversation coach ↔ athlète parle de
-     * blessures et de fatigue, et n'a rien à faire sur un écran verrouillé.</p>
+     * <p>Comme une messagerie : l'expéditeur en titre, le texte en aperçu, et un tag par fil pour
+     * que le message suivant remplace celui-ci au lieu de s'empiler.</p>
      */
     @Test
-    void coachMessageNotifiesAthleteWithoutQuotingTheMessage() {
+    void coachMessageNotifiesAthleteWithAPreviewOfTheText() {
         ReflectionTestUtils.setField(notificationService, "frontendUrl", "http://localhost:4200");
         Athlete athlete = athleteWithUser();
         User athleteUser = userFor(athlete);
@@ -452,15 +452,52 @@ class NotificationServiceTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<PushNotificationService.QuickAction>> actions =
                 ArgumentCaptor.forClass(List.class);
-        verify(pushService).sendToUser(eq(athleteUser.getId()), eq("Nouveau message"),
-                body.capture(), contains("/athlete/messages"), actions.capture());
-        assertThat(body.getValue()).isEqualTo("Coach Bernard").doesNotContain("genou");
+        verify(pushService).sendToUser(eq(athleteUser.getId()), eq("Coach Bernard"),
+                body.capture(), contains("/athlete/messages"), actions.capture(),
+                eq("fil-" + m.getConversation().getId()));
+        assertThat(body.getValue()).isEqualTo("Ton genou va mieux ?");
         // Répondre en un tap : le bouton vise LE FIL — un athlète en a désormais plusieurs (un par
         // coach, plus son groupe et le club), et « Messages » ne dirait pas lequel s'est animé.
         assertThat(actions.getValue()).singleElement()
                 .extracting(PushNotificationService.QuickAction::url).asString()
                 .contains("/athlete/messages?c=")
                 .endsWith("&reply=1");
+    }
+
+    /**
+     * Aperçu coupé par l'utilisateur : on revient à la notification discrète, le nom de
+     * l'expéditeur sans un mot du message — un téléphone posé à la vue des autres.
+     */
+    @Test
+    void previewTurnedOffKeepsTheTextOffTheLockScreen() {
+        ReflectionTestUtils.setField(notificationService, "frontendUrl", "http://localhost:4200");
+        Athlete athlete = athleteWithUser();
+        User athleteUser = userFor(athlete);
+        athleteUser.setNotifyMessagePreview(false);
+
+        notificationService.notifyNewMessage(
+                message(athlete, UserRole.COACH, "Coach Bernard", "Ton genou va mieux ?"));
+
+        verify(pushService).sendToUser(eq(athleteUser.getId()), eq("Nouveau message"),
+                eq("Coach Bernard"), contains("/athlete/messages"), anyActions(), anyString());
+    }
+
+    /** Un long message tient en deux lignes ; une photo seule ne donne pas une notification vide. */
+    @Test
+    void previewIsOneShortLineAndNamesALoneAttachment() {
+        Message longOne = new Message();
+        longOne.setBody("Hip thrust j'ai mis 150\nc'est la machine à hip thrust, pas comme avec la barre "
+                + "partant du bas, tu peux voir la machine sur Strava, j'ai mis la photo et le squat "
+                + "110 kg les 8 rep je me sens plus fort");
+        String preview = NotificationService.previewOf(longOne);
+        assertThat(preview).startsWith("Hip thrust j'ai mis 150 c'est").endsWith("…").doesNotContain("\n");
+        assertThat(preview.length()).isLessThanOrEqualTo(140);
+
+        Message photo = new Message();
+        photo.setBody("  ");
+        photo.setAttachmentContentType("image/jpeg");
+        photo.setAttachmentFilename("machine.jpg");
+        assertThat(NotificationService.previewOf(photo)).isEqualTo("📷 Photo");
     }
 
     /**
@@ -550,8 +587,8 @@ class NotificationServiceTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<PushNotificationService.QuickAction>> actions =
                 ArgumentCaptor.forClass(List.class);
-        verify(pushService).sendToUser(eq(referent.getId()), eq("Nouveau message"),
-                eq("Marie Durand"), contains("/app/messages?c="), actions.capture());
+        verify(pushService).sendToUser(eq(referent.getId()), eq("Marie Durand"),
+                eq("coucou"), contains("/app/messages?c="), actions.capture(), anyString());
         // Le bouton mène au FIL, et non à la boîte de réception : c'est ce fil-là qui s'est animé.
         assertThat(actions.getValue()).singleElement()
                 .extracting(PushNotificationService.QuickAction::url).asString()
@@ -560,20 +597,23 @@ class NotificationServiceTest {
     }
 
     /**
-     * Anti-rafale : cinq messages en trois minutes font une conversation, pas cinq notifications.
-     * Le centre de notifications sert de mémoire — la trace précédente suffit à savoir qu'on
-     * vient de sonner.
+     * Rafale de messages : une seule ligne dans l'historique, mais le téléphone sonne à chaque
+     * message, comme une messagerie. Avant, la réponse arrivée cinq minutes après la question
+     * était avalée par l'anti-rafale et passait inaperçue jusqu'au lendemain.
      */
     @Test
-    void burstOfMessagesOnTheSameThreadNotifiesOnce() {
+    void burstOfMessagesKeepsOneTraceButPushesEachMessage() {
+        ReflectionTestUtils.setField(notificationService, "frontendUrl", "http://localhost:4200");
         Athlete athlete = athleteWithUser();
-        userFor(athlete);
+        User athleteUser = userFor(athlete);
         when(notificationRepository.existsByUserIdAndTypeAndLinkAndCreatedAtAfter(
                 any(), eq("NEW_MESSAGE"), anyString(), any(Instant.class))).thenReturn(true);
 
         notificationService.notifyNewMessage(message(athlete, UserRole.COACH, "Coach", "et aussi…"));
 
-        verifyNoInteractions(pushService);
+        verify(notificationRepository, never()).save(any());
+        verify(pushService).sendToUser(eq(athleteUser.getId()), eq("Coach"), eq("et aussi…"),
+                anyString(), anyActions(), anyString());
     }
 
     // ---------------------------------------------------------------------------------------
@@ -665,8 +705,8 @@ class NotificationServiceTest {
 
         notificationService.notifyNewMessage(message(athlete, UserRole.COACH, "Coach", "salut"));
 
-        verify(pushService).sendToUser(eq(athleteUser.getId()), eq("Nouveau message"), any(), any(),
-                anyActions());
+        verify(pushService).sendToUser(eq(athleteUser.getId()), eq("Coach"), any(), any(),
+                anyActions(), anyString());
     }
 
     /** 23 h 30 tombe dans la plage par défaut : la trace se dépose, le téléphone ne sonne pas. */
