@@ -27,5 +27,5 @@ public record NotificationPreferencesRequest(Boolean emailEnabled, Boolean pushE
                                              String usualSessionTime,
                                              Set<NotificationCategory> mutedCategories,
                                              String quietStart, String quietEnd,
-                                             String timezone) {
+                                             String timezone, Boolean messagePreview) {
 }

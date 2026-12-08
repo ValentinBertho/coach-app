@@ -86,6 +86,14 @@ public class User extends BaseEntity {
     private boolean notifyPushEnabled = true;
 
     /**
+     * Texte du message dans la notification push, « comme sur WhatsApp ». Sans lui, il fallait
+     * ouvrir l'app pour savoir si un message appelait une réponse. Coupable par chacun : une
+     * conversation coach ↔ athlète parle parfois de douleur, sur un écran que d'autres voient.
+     */
+    @Column(name = "notify_message_preview", nullable = false)
+    private boolean notifyMessagePreview = true;
+
+    /**
      * Heure habituelle de séance de l'athlète : point d'ancrage du rappel « Ta séance est
      * finie ? », envoyé 2 h après. Nulle = pas de rappel de débriefing (opt-out par l'heure).
      */

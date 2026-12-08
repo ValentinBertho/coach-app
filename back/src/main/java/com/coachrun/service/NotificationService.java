@@ -259,6 +259,15 @@ public class NotificationService {
         pushService.sendToUser(target.getId(), title, body, frontendUrl + link, actions);
     }
 
+    /** Variante regroupée par sujet ({@code tag}) : voir {@link PushNotificationService}. */
+    private void pushOnly(User target, String type, String title, String body, String link,
+                          List<PushNotificationService.QuickAction> actions, String tag) {
+        if (!pushAllowed(target, type)) {
+            return;
+        }
+        pushService.sendToUser(target.getId(), title, body, frontendUrl + link, actions, tag);
+    }
+
     /** Préférences de l'utilisateur réunies : canal, catégorie, heure. */
     private boolean pushAllowed(User target, String type) {
         if (target == null || !target.isNotifyPushEnabled()) {
@@ -471,16 +480,24 @@ public class NotificationService {
                 continue;
             }
             String link = linkToConversation(target, conversation);
-            if (recentlyNotified(target.getId(), "NEW_MESSAGE", link, MESSAGE_BURST_WINDOW)) {
-                continue;
+            // L'anti-rafale ne regroupe plus que la TRACE (cloche, e-mail de repli) : trois
+            // messages en deux minutes font une ligne d'historique, pas trois.
+            if (!recentlyNotified(target.getId(), "NEW_MESSAGE", link, MESSAGE_BURST_WINDOW)) {
+                record(target.getId(), "NEW_MESSAGE", titleFor(conversation), message.getSenderName(), link);
+                mailFallbackForMessage(target, message.getSenderName(), link,
+                        target.getRole() != UserRole.ATHLETE);
             }
-            // « Répondre » ouvre le fil avec le champ de saisie déjà actif : répondre depuis un
-            // écran verrouillé demandait sinon trois écrans pour une phrase.
-            notifyUser(target, "NEW_MESSAGE", titleFor(conversation), message.getSenderName(),
-                    message.getSenderName(), link, true,
-                    List.of(action("repondre", "Répondre", link + "&reply=1")));
-            mailFallbackForMessage(target, message.getSenderName(), link,
-                    target.getRole() != UserRole.ATHLETE);
+            // Le push, lui, part à CHAQUE message, comme une messagerie. Il était avalé par
+            // l'anti-rafale : seul le premier message d'un échange sonnait, et la réponse arrivée
+            // cinq minutes plus tard passait inaperçue jusqu'au lendemain. Le tag du fil fait
+            // remplacer la notification précédente au lieu d'en empiler une par message.
+            // « Répondre » ouvre le fil avec le champ de saisie déjà actif.
+            boolean preview = target.isNotifyMessagePreview();
+            pushOnly(target, "NEW_MESSAGE",
+                    preview ? previewTitle(conversation, message) : titleFor(conversation),
+                    preview ? previewOf(message) : message.getSenderName(),
+                    link, List.of(action("repondre", "Répondre", link + "&reply=1")),
+                    "fil-" + conversation.getId());
         }
     }
 
@@ -496,28 +513,71 @@ public class NotificationService {
      * a attendu trois jours une réponse arrivée le soir même.</p>
      *
      * <p><b>Ce qui change.</b> Type propre, titre qui nomme la séance, et une destination par
-     * séance — ce qui redonne à l'anti-rafale son sens : elle dédoublonne deux réponses sur la
-     * <b>même</b> séance, elle n'avale plus celle qui portait sur une autre. Le repli e-mail est
-     * celui de la messagerie : quelqu'un sans appareil joignable reçoit son mot, sinon la boucle
-     * ne se referme jamais.</p>
+     * séance. La trace de la cloche et le repli e-mail restent regroupés par séance ; le push part
+     * à chaque message, avec l'aperçu du texte si le destinataire ne l'a pas coupé.</p>
      *
-     * <p>Le corps ne porte jamais le texte du message — il peut parler d'une douleur, et une
-     * notification s'affiche sur un écran verrouillé. Le nom de l'expéditeur et le titre de la
-     * séance suffisent à faire revenir.</p>
+     * <p>La trace de la cloche et l'e-mail ne portent jamais le texte : l'historique se relit
+     * longtemps après, et un e-mail transite chez un fournisseur tiers.</p>
      */
     private void notifyWorkoutMessage(User target, Message message) {
         boolean toAthlete = target.getRole() == UserRole.ATHLETE;
         String link = toAthlete
                 ? "/athlete/workouts/" + message.getWorkoutId()
                 : "/app/athletes/" + message.getAthlete().getId() + "/workouts/" + message.getWorkoutId();
-        if (recentlyNotified(target.getId(), "WORKOUT_REPLY", link, MESSAGE_BURST_WINDOW)) {
-            return;
-        }
         String title = toAthlete ? "Un mot de ton coach sur ta séance" : "Réponse sur une séance";
-        notifyUser(target, "WORKOUT_REPLY", title, message.getSenderName(),
-                message.getSenderName(), link, true,
-                List.of(action("ouvrir", "Ouvrir la séance", link)));
-        mailFallbackForMessage(target, message.getSenderName(), link, !toAthlete);
+        if (!recentlyNotified(target.getId(), "WORKOUT_REPLY", link, MESSAGE_BURST_WINDOW)) {
+            record(target.getId(), "WORKOUT_REPLY", title, message.getSenderName(), link);
+            mailFallbackForMessage(target, message.getSenderName(), link, !toAthlete);
+        }
+        boolean preview = target.isNotifyMessagePreview();
+        pushOnly(target, "WORKOUT_REPLY", title,
+                preview ? senderOr(message) + " : " + previewOf(message) : message.getSenderName(),
+                link, List.of(action("ouvrir", "Ouvrir la séance", link)),
+                "seance-" + message.getWorkoutId());
+    }
+
+    /** Longueur de l'aperçu : deux lignes d'un écran verrouillé, à peu près. */
+    private static final int PREVIEW_MAX = 140;
+
+    /**
+     * Titre d'une notification avec aperçu : <b>qui</b> écrit, comme une messagerie. Le texte
+     * dit déjà qu'il s'agit d'un message ; c'est l'expéditeur qui manquait au premier coup d'œil.
+     */
+    private String previewTitle(com.coachrun.entity.Conversation conversation, Message message) {
+        String who = senderOr(message);
+        return switch (conversation.getKind()) {
+            case GROUP -> (conversation.getGroup() == null ? "Groupe" : conversation.getGroup().getName())
+                    + " · " + who;
+            case CLUB -> "Annonce du club · " + who;
+            default -> who;
+        };
+    }
+
+    private static String senderOr(Message message) {
+        String who = message.getSenderName();
+        return who == null || who.isBlank() ? "Nouveau message" : who;
+    }
+
+    /**
+     * Le texte du message, sur une ligne, coupé à {@link #PREVIEW_MAX}. Un message fait d'une
+     * seule pièce jointe s'annonce comme tel : une photo de machine envoyée sans un mot ne doit
+     * pas produire une notification vide.
+     */
+    public static String previewOf(Message message) {
+        String text = message.getBody() == null ? "" : message.getBody().replaceAll("\\s+", " ").strip();
+        if (text.isEmpty()) {
+            String type = message.getAttachmentContentType();
+            if (type != null && type.startsWith("image/")) {
+                return "📷 Photo";
+            }
+            return message.getAttachmentFilename() != null
+                    ? "📎 " + message.getAttachmentFilename() : "Nouveau message";
+        }
+        if (text.length() <= PREVIEW_MAX) {
+            return text;
+        }
+        int cut = text.lastIndexOf(' ', PREVIEW_MAX - 1);
+        return text.substring(0, cut > PREVIEW_MAX / 2 ? cut : PREVIEW_MAX - 1) + "…";
     }
 
     /**

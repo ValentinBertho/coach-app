@@ -426,10 +426,21 @@ public class PushNotificationService {
      * la transaction métier de l'appelant (cf. javadoc de classe).</p>
      */
     public void sendToUser(UUID userId, String title, String body, String url, List<QuickAction> actions) {
+        sendToUser(userId, title, body, url, actions, null);
+    }
+
+    /**
+     * Variante <b>regroupée</b> : {@code tag} identifie le sujet (un fil, une séance). Le système
+     * remplace la notification précédente du même sujet au lieu d'en empiler une par message, et
+     * {@code renotify} refait vibrer pour chaque nouveau message — le comportement d'une
+     * messagerie. Sans tag, chaque notification est indépendante, comme avant.
+     */
+    public void sendToUser(UUID userId, String title, String body, String url, List<QuickAction> actions,
+                           String tag) {
         if (!isEnabled() || userId == null) {
             return;
         }
-        String payload = payload(title, body, url, actions);
+        String payload = payload(title, body, url, actions, tag);
         // Dans une transaction : on attend le commit. Une notification annonçant une séance dont
         // l'enregistrement a échoué est pire que pas de notification du tout.
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -629,9 +640,17 @@ public class PushNotificationService {
      * confondait avec une absence de notification.</p>
      */
     private String payload(String title, String body, String url, List<QuickAction> actions) {
+        return payload(title, body, url, actions, null);
+    }
+
+    private String payload(String title, String body, String url, List<QuickAction> actions, String tag) {
         Map<String, Object> notification = new LinkedHashMap<>();
         notification.put("title", title == null ? "" : title);
         notification.put("body", body == null ? "" : body);
+        if (tag != null && !tag.isBlank()) {
+            notification.put("tag", tag);
+            notification.put("renotify", true);
+        }
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("url", url);

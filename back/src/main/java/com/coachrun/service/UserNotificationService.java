@@ -89,13 +89,17 @@ public class UserNotificationService {
         if (req.timezone() != null) {
             u.setTimezone(parseZone(req.timezone()));
         }
+        if (req.messagePreview() != null) {
+            u.setNotifyMessagePreview(req.messagePreview());
+        }
         return toResponse(u);
     }
 
     private NotificationPreferencesResponse toResponse(User u) {
         return new NotificationPreferencesResponse(u.isNotifyEmailEnabled(), u.isNotifyPushEnabled(),
                 hhmm(u.getUsualSessionTime()), u.mutedCategories(),
-                hhmm(u.getNotifyQuietStart()), hhmm(u.getNotifyQuietEnd()), u.getTimezone());
+                hhmm(u.getNotifyQuietStart()), hhmm(u.getNotifyQuietEnd()), u.getTimezone(),
+                u.isNotifyMessagePreview());
     }
 
     private String hhmm(LocalTime time) {

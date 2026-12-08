@@ -1,0 +1,21 @@
+# ============================================================================
+# 133 — Aperçu du texte des messages dans les notifications push.
+#
+#   La notification d'un message ne portait que le nom de l'expéditeur : il
+#   fallait ouvrir l'app pour savoir s'il fallait répondre. Un coach pilote
+#   veut l'aperçu « comme sur WhatsApp ». Activé par défaut ; chacun peut le
+#   couper (téléphone souvent posé à la vue des autres).
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 133-message-preview
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: notify_message_preview
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints: { nullable: false }

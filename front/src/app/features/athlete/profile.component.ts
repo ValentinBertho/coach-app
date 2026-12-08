@@ -261,7 +261,7 @@ interface LtPoint {
                 <span class="chan__txt">
                   <strong>Notifications push</strong>
                   <span class="field-hint"
-                    >Séance planifiée, retour de ton coach, rappel de
+                    >Messages, séance planifiée, retour de ton coach, rappel de
                     séance.</span
                   >
                 </span>
@@ -271,6 +271,25 @@ interface LtPoint {
                     [checked]="pr.pushEnabled"
                     (change)="setChannel('push', $event)"
                     aria-label="Recevoir les notifications push"
+                  />
+                  <span class="switch__track" aria-hidden="true"></span>
+                </span>
+              </label>
+              <label class="chan__row">
+                <span class="chan__txt">
+                  <strong>Aperçu des messages</strong>
+                  <span class="field-hint">
+                    Le texte du message s'affiche dans la notification. Coupe-le
+                    si ton téléphone est souvent à la vue des autres.
+                  </span>
+                </span>
+                <span class="switch">
+                  <input
+                    type="checkbox"
+                    [checked]="pr.messagePreview"
+                    [disabled]="!pr.pushEnabled"
+                    (change)="setChannel('preview', $event)"
+                    aria-label="Afficher le texte des messages dans les notifications"
                   />
                   <span class="switch__track" aria-hidden="true"></span>
                 </span>
@@ -1708,12 +1727,14 @@ export class AthleteProfileComponent implements OnInit {
   }
 
   /** Active ou coupe un canal de notification (push / e-mail). */
-  setChannel(channel: 'email' | 'push', event: Event): void {
+  setChannel(channel: 'email' | 'push' | 'preview', event: Event): void {
     const enabled = (event.target as HTMLInputElement).checked;
     const patch =
       channel === 'email'
         ? { emailEnabled: enabled }
-        : { pushEnabled: enabled };
+        : channel === 'preview'
+          ? { messagePreview: enabled }
+          : { pushEnabled: enabled };
     this.notifications.savePreferences(patch).subscribe({
       next: (p) => {
         this.prefs.set(p);
