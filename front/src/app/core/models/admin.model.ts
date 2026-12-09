@@ -629,3 +629,195 @@ export interface AdminErrorSummary {
   resolved: number;
   ignored: number;
 }
+
+// --- Hub de pilotage : indicateurs produit ------------------------------------------------
+
+export interface InsightPersonRef {
+  userId: string;
+  fullName: string | null;
+  email: string;
+}
+
+export interface FunnelStep {
+  key: string;
+  label: string;
+  hint: string;
+  count: number;
+  /** Coachs arrêtés juste avant cette étape (les plus récents). */
+  stuck: InsightPersonRef[];
+}
+
+export interface ActivationFunnel {
+  days: number;
+  registered: number;
+  steps: FunnelStep[];
+}
+
+export interface RetentionCohort {
+  weekStart: string;
+  size: number;
+  /** Part active la semaine k après l'inscription (k = 1 en tête) ; null = pas encore passée. */
+  retention: (number | null)[];
+}
+
+export interface RetentionCohorts {
+  role: string;
+  weeks: number;
+  cohorts: RetentionCohort[];
+}
+
+export interface FeatureAdoption {
+  key: string;
+  label: string;
+  hint: string;
+  clubs: number;
+  activeClubs: number;
+}
+
+export interface Adoption {
+  days: number;
+  activeClubs: number;
+  features: FeatureAdoption[];
+}
+
+export type CoachRiskReason = 'INACTIVE' | 'NO_PLAN' | 'NO_ATHLETE';
+
+export interface CoachAtRisk {
+  userId: string;
+  fullName: string | null;
+  email: string;
+  clubName: string | null;
+  lastSeenAt: string | null;
+  createdAt: string;
+  activeAthletes: number;
+  athletesPlannedNextWeek: number;
+  reasons: CoachRiskReason[];
+}
+
+export interface UnplannedAthlete {
+  athleteId: string;
+  name: string;
+  clubName: string | null;
+  lastPlannedDate: string | null;
+}
+
+export interface CoachUnplanned {
+  coachId: string;
+  coachName: string | null;
+  coachEmail: string;
+  activeAthletes: number;
+  athletes: UnplannedAthlete[];
+}
+
+export interface ClubFeedback {
+  clubId: string;
+  clubName: string;
+  done: number;
+  withFeedback: number;
+}
+
+export interface FeedbackRate {
+  days: number;
+  done: number;
+  withFeedback: number;
+  clubs: ClubFeedback[];
+}
+
+// --- Hub de pilotage : santé technique ----------------------------------------------------
+
+export interface ProviderHealth {
+  provider: string;
+  configured: boolean;
+  connections: number;
+  syncedLast24h: number;
+  inError: number;
+  stale: number;
+  lastActivityAt: string | null;
+}
+
+export interface ConnectionIssue {
+  athleteId: string;
+  athleteName: string;
+  clubName: string | null;
+  provider: string;
+  connectedAt: string | null;
+  lastSyncAt: string | null;
+  lastErrorAt: string | null;
+  lastError: string | null;
+  /** ERROR (dernier essai en échec) ou STALE (pas de synchro depuis plus de 24 h). */
+  kind: string;
+}
+
+export interface SyncHealth {
+  providers: ProviderHealth[];
+  issues: ConnectionIssue[];
+}
+
+export interface RouteTiming {
+  method: string;
+  route: string;
+  calls: number;
+  avgMs: number;
+  maxMs: number;
+  /** Borne haute de la tranche du 95e centile (100, 300, 1000, 3000 ms) ; null au-delà de 3 s. */
+  p95Under: number | null;
+  slowShare: number;
+  serverErrors: number;
+  previousAvgMs: number | null;
+}
+
+export interface ApiTimings {
+  days: number;
+  currentVersion: string | null;
+  previousVersion: string | null;
+  calls: number;
+  routes: RouteTiming[];
+}
+
+export interface PilotageDigest {
+  from: string;
+  to: string;
+  newCoaches: number;
+  newAthletes: number;
+  activeUsers: number;
+  activeUsersPrevious: number | null;
+  openErrors: number;
+  errorsThisWeek: number;
+  coachesAtRisk: number;
+  athletesWithoutPlan: number;
+  syncIssues: number;
+  feedbackRate: number | null;
+  doneSessions: number;
+}
+
+// --- Annonces -----------------------------------------------------------------------------
+
+export type AnnouncementAudience = 'ALL' | 'COACHES' | 'ATHLETES';
+
+export interface AdminAnnouncement {
+  id: string;
+  title: string;
+  body: string | null;
+  audience: AnnouncementAudience;
+  linkUrl: string | null;
+  linkLabel: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  active: boolean;
+  live: boolean;
+  createdAt: string;
+  seen: number;
+  clicked: number;
+  dismissed: number;
+}
+
+export interface AnnouncementRequest {
+  title: string;
+  body?: string | null;
+  audience?: AnnouncementAudience;
+  linkUrl?: string | null;
+  linkLabel?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  active?: boolean;
+}

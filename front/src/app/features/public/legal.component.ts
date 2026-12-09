@@ -346,7 +346,11 @@ type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
               écran (onglet visible, utilisé dans les deux dernières minutes), cumulé par jour.
               Seul le <em>type</em> d'écran est enregistré (par exemple « fiche d'un athlète »),
               jamais son contenu ni l'adresse exacte ; aucun cookie n'est utilisé. Ces mesures
-              sont effacées au bout de <strong>90 jours</strong>, et avec votre compte.<br />
+              sont effacées au bout de <strong>90 jours</strong>, et avec votre compte. Pour mesurer
+              qui revient d'une semaine sur l'autre, les <strong>jours</strong> où vous ouvrez
+              l'application sont aussi notés (la date seule, sans heure ni écran), gardés
+              <strong>13 mois</strong>. Les annonces affichées dans l'application retiennent si
+              vous les avez vues, ouvertes ou fermées.<br />
               <strong>Erreurs techniques</strong> : si une erreur survient dans l'application,
               son message technique, l'écran concerné, la version et le navigateur sont
               enregistrés pour la corriger ; une erreur traitée est effacée au bout de 90 jours.

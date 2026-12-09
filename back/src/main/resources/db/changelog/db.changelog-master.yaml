@@ -281,3 +281,5 @@ databaseChangeLog:
       file: db/changelog/changes/134-archive-ended-fiches.yaml
   - include:
       file: db/changelog/changes/135-pilotage-usage-erreurs.yaml
+  - include:
+      file: db/changelog/changes/136-pilotage-indicateurs.yaml

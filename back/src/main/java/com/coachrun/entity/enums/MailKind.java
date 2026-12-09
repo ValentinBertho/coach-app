@@ -60,6 +60,9 @@ public enum MailKind {
      */
     WEEKLY_RECAP(false),
 
+    /** Résumé hebdomadaire du hub de pilotage, le lundi, aux administrateurs. Routine. */
+    PILOTAGE_DIGEST(false),
+
     /** Envoi non classé — ne devrait pas apparaître ; sa présence signale un oubli de classement. */
     OTHER(false);
 
@@ -88,6 +91,7 @@ public enum MailKind {
             case MESSAGE -> "Message";
             case UNAVAILABILITY -> "Indisponibilité";
             case WEEKLY_RECAP -> "Bilan hebdomadaire";
+            case PILOTAGE_DIGEST -> "Résumé de pilotage";
             case OTHER -> "Non classé";
         };
     }

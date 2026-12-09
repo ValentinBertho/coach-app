@@ -1,0 +1,275 @@
+<section class="page-header">
+  <div>
+    <h1 class="display-sm">Indicateurs</h1>
+    <p class="subtitle">
+      Qui s'active, qui revient, ce qui sert, et qui relancer cette semaine.
+    </p>
+  </div>
+  <button type="button" class="btn btn-ghost btn-sm" (click)="loadAll()">
+    <app-icon name="refresh-cw" [size]="14" /> Actualiser
+  </button>
+</section>
+
+<!-- Résumé de la semaine : ce que dira l'e-mail du lundi -->
+@if (digest(); as d) {
+  <div class="au-kpis">
+    <div class="card au-kpi">
+      <span class="stat-label">Comptes actifs (7 j)</span>
+      <span class="au-kpi__value metric">{{ d.activeUsers | number }}</span>
+      <span class="field-hint">
+        @if (d.activeUsersPrevious !== null) {
+          semaine d'avant : {{ d.activeUsersPrevious | number }}
+        } @else {
+          coachs et athlètes
+        }
+      </span>
+    </div>
+    <div class="card au-kpi">
+      <span class="stat-label">Inscriptions (7 j)</span>
+      <span class="au-kpi__value metric">{{ d.newCoaches + d.newAthletes | number }}</span>
+      <span class="field-hint">{{ d.newCoaches }} coach{{ d.newCoaches > 1 ? 's' : '' }},
+        {{ d.newAthletes }} athlète{{ d.newAthletes > 1 ? 's' : '' }}</span>
+    </div>
+    <div class="card au-kpi">
+      <span class="stat-label">Retours des athlètes (7 j)</span>
+      <span class="au-kpi__value metric">{{ d.feedbackRate !== null ? (d.feedbackRate | percent) : '—' }}</span>
+      <span class="field-hint">des {{ d.doneSessions }} séances faites</span>
+    </div>
+    <div class="card au-kpi ai-digest">
+      <span class="stat-label">Résumé du lundi</span>
+      <span class="field-hint">Envoyé chaque lundi à 8 h aux administrateurs.</span>
+      <button type="button" class="btn btn-ghost btn-sm" [disabled]="sending()" (click)="sendDigest()">
+        <app-icon name="mail" [size]="14" /> Me l'envoyer maintenant
+      </button>
+    </div>
+  </div>
+}
+
+<!-- 1. Entonnoir d'activation -->
+<section class="card au-block">
+  <header class="ai-hd">
+    <div>
+      <h2>Entonnoir d'activation des coachs</h2>
+      <p class="field-hint">Inscrits sur 90 jours. Clique une étape pour voir qui s'y est arrêté.</p>
+    </div>
+  </header>
+  @if (isFailed('funnel')) {
+    <p class="alert alert-danger">L'entonnoir n'a pas pu être chargé.</p>
+  } @else if (funnel(); as f) {
+    <ol class="ai-funnel">
+      @for (s of f.steps; track s.key; let i = $index) {
+        <li class="ai-funnel__row">
+          <button type="button" class="ai-funnel__label ai-link" (click)="toggleStep(s.key)"
+                  [attr.aria-expanded]="openStep() === s.key" [title]="s.hint">
+            {{ s.label }}
+          </button>
+          <span class="ai-funnel__bar">
+            <span class="ai-funnel__fill" [style.width.%]="stepShare(f, s) * 100"></span>
+          </span>
+          <span class="ai-funnel__count metric">{{ s.count }}</span>
+          <span class="ai-funnel__conv field-hint">
+            @if (stepConversion(f, i); as c) { {{ c | percent }} de l'étape d'avant }
+          </span>
+        </li>
+        @if (openStep() === s.key) {
+          <li class="ai-stuck">
+            <p class="field-hint">{{ s.hint }}</p>
+            @if (s.stuck.length) {
+              <ul class="au-list">
+                @for (p of s.stuck; track p.userId) {
+                  <li><a [routerLink]="['/admin/users', p.userId]">{{ p.fullName || p.email }}</a>
+                    <span class="field-hint">{{ p.email }}</span></li>
+                }
+              </ul>
+            } @else {
+              <p class="field-hint">Personne n'est arrêté juste avant cette étape.</p>
+            }
+          </li>
+        }
+      }
+    </ol>
+  } @else {
+    <div class="skeleton" style="height: 160px;"></div>
+  }
+</section>
+
+<!-- 2. Cohortes de rétention -->
+<section class="card au-block">
+  <header class="ai-hd">
+    <div>
+      <h2>Rétention par semaine d'inscription</h2>
+      <p class="field-hint">Part de chaque cohorte revenue 1, 2… 8 semaines après son inscription.</p>
+    </div>
+    <div class="au-period" role="group" aria-label="Population">
+      <button type="button" class="btn btn-sm" [class.btn-primary]="cohortRole() === 'ALL'"
+              [class.btn-ghost]="cohortRole() !== 'ALL'" (click)="setCohortRole('ALL')">Tous</button>
+      <button type="button" class="btn btn-sm" [class.btn-primary]="cohortRole() === 'COACH'"
+              [class.btn-ghost]="cohortRole() !== 'COACH'" (click)="setCohortRole('COACH')">Coachs</button>
+      <button type="button" class="btn btn-sm" [class.btn-primary]="cohortRole() === 'ATHLETE'"
+              [class.btn-ghost]="cohortRole() !== 'ATHLETE'" (click)="setCohortRole('ATHLETE')">Athlètes</button>
+    </div>
+  </header>
+  @if (isFailed('cohorts')) {
+    <p class="alert alert-danger">Les cohortes n'ont pas pu être chargées.</p>
+  } @else if (cohorts(); as c) {
+    <div class="au-table-wrap">
+      <table class="table au-table ai-cohorts">
+        <thead>
+          <tr>
+            <th>Semaine du</th>
+            <th class="au-num">Inscrits</th>
+            @for (w of weekColumns; track w) { <th class="au-num">S+{{ w }}</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of c.cohorts; track row.weekStart) {
+            <tr>
+              <td>{{ row.weekStart | date: 'd MMM' }}</td>
+              <td class="au-num">{{ row.size }}</td>
+              @for (v of row.retention; track $index) {
+                <td class="au-num ai-cell" [attr.style]="cellStyle(v)">
+                  {{ v === null ? '' : (v | percent) }}
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="field-hint">
+      Un compte compte comme revenu dès une visite dans la semaine. Les jours d'activité sont
+      mesurés depuis la 0.7.0 ; avant, seules les connexions et le temps par écran sont connus.
+    </p>
+  } @else {
+    <div class="skeleton" style="height: 200px;"></div>
+  }
+</section>
+
+<div class="au-grid">
+  <!-- 3. Adoption des fonctions -->
+  <section class="card au-block">
+    <h2>Fonctions utilisées</h2>
+    <p class="field-hint">Part des espaces actifs qui s'en sont servis ces 30 derniers jours.</p>
+    @if (isFailed('adoption')) {
+      <p class="alert alert-danger">L'adoption n'a pas pu être chargée.</p>
+    } @else if (adoption(); as a) {
+      <ul class="ai-bars">
+        @for (f of a.features; track f.key) {
+          <li [title]="f.hint">
+            <span class="ai-bars__label">{{ f.label }}</span>
+            <span class="au-share"><span class="au-share__fill" [style.width.%]="featureShare(a, f.clubs) * 100"></span></span>
+            <span class="metric">{{ f.clubs }}/{{ a.activeClubs }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="skeleton" style="height: 200px;"></div>
+    }
+  </section>
+
+  <!-- 6. Taux de retour -->
+  <section class="card au-block">
+    <h2>Retours des athlètes</h2>
+    <p class="field-hint">Séances faites avec un ressenti ou un commentaire, sur 30 jours.</p>
+    @if (isFailed('feedback')) {
+      <p class="alert alert-danger">Les retours n'ont pas pu être chargés.</p>
+    } @else if (feedback(); as fb) {
+      <p class="ai-big metric">
+        {{ feedbackShare(fb.done, fb.withFeedback) !== null ? (feedbackShare(fb.done, fb.withFeedback) | percent) : '—' }}
+        <span class="field-hint">{{ fb.withFeedback }} sur {{ fb.done }} séances</span>
+      </p>
+      <ul class="ai-bars">
+        @for (c of fb.clubs; track c.clubId) {
+          <li>
+            <span class="ai-bars__label">{{ c.clubName }}</span>
+            <span class="au-share"><span class="au-share__fill" [style.width.%]="(feedbackShare(c.done, c.withFeedback) ?? 0) * 100"></span></span>
+            <span class="metric">{{ c.withFeedback }}/{{ c.done }}</span>
+          </li>
+        } @empty {
+          <li class="field-hint">Aucune séance faite sur la période.</li>
+        }
+      </ul>
+    } @else {
+      <div class="skeleton" style="height: 200px;"></div>
+    }
+  </section>
+</div>
+
+<!-- 4. Coachs à relancer -->
+<section class="card au-block">
+  <h2>Coachs à relancer</h2>
+  <p class="field-hint">Ceux qui décrochent, avant qu'ils ne partent sans rien dire.</p>
+  @if (isFailed('risk')) {
+    <p class="alert alert-danger">La liste n'a pas pu être chargée.</p>
+  } @else if (atRisk(); as list) {
+    @if (list.length) {
+      <div class="au-table-wrap">
+        <table class="table au-table">
+          <thead>
+            <tr>
+              <th>Coach</th><th>Espace</th><th>Pourquoi</th>
+              <th class="au-num">Athlètes</th><th>Dernière visite</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of list; track c.userId) {
+              <tr>
+                <td><a [routerLink]="['/admin/users', c.userId]">{{ c.fullName || c.email }}</a></td>
+                <td>{{ c.clubName || '—' }}</td>
+                <td>
+                  @for (r of c.reasons; track r) {
+                    <span class="badge" [class.badge-danger]="r === 'INACTIVE'"
+                          [class.badge-warning]="r !== 'INACTIVE'">{{ reasonLabels[r] }}</span>
+                  }
+                </td>
+                <td class="au-num">{{ c.athletesPlannedNextWeek }}/{{ c.activeAthletes }}</td>
+                <td>{{ c.lastSeenAt ? (c.lastSeenAt | date: 'd MMM') : 'jamais' }}</td>
+                <td><a class="btn btn-ghost btn-sm" [href]="mailto(c.email)">
+                  <app-icon name="mail" [size]="14" /> Écrire</a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="field-hint">Athlètes : planifiés la semaine prochaine / actifs.</p>
+    } @else {
+      <p class="field-hint">Aucun coach ne décroche en ce moment.</p>
+    }
+  } @else {
+    <div class="skeleton" style="height: 120px;"></div>
+  }
+</section>
+
+<!-- 5. Athlètes sans séance -->
+<section class="card au-block">
+  <h2>Athlètes sans séance la semaine prochaine</h2>
+  <p class="field-hint">Athlètes suivis à qui rien n'est planifié dans les 7 prochains jours, par coach.</p>
+  @if (isFailed('unplanned')) {
+    <p class="alert alert-danger">La liste n'a pas pu être chargée.</p>
+  } @else if (unplanned(); as list) {
+    @if (list.length) {
+      <p class="field-hint"><strong>{{ totalUnplanned(list) }}</strong> athlète{{ totalUnplanned(list) > 1 ? 's' : '' }}
+        chez {{ list.length }} coach{{ list.length > 1 ? 's' : '' }}.</p>
+      <div class="ai-unplanned">
+        @for (c of list; track c.coachId) {
+          <div class="ai-unplanned__coach">
+            <strong><a [routerLink]="['/admin/users', c.coachId]">{{ c.coachName || c.coachEmail }}</a></strong>
+            <span class="field-hint">{{ c.athletes.length }} sur {{ c.activeAthletes }} athlètes</span>
+            <ul class="au-list">
+              @for (a of c.athletes; track a.athleteId) {
+                <li>{{ a.name }}
+                  <span class="field-hint">
+                    {{ a.lastPlannedDate ? 'dernière séance planifiée le ' + (a.lastPlannedDate | date: 'd MMM') : 'jamais planifié' }}
+                  </span></li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="field-hint">Tous les athlètes suivis ont au moins une séance la semaine prochaine.</p>
+    }
+  } @else {
+    <div class="skeleton" style="height: 120px;"></div>
+  }
+</section>

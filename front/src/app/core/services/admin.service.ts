@@ -27,6 +27,17 @@ import {
   ClubDetailAdmin,
   ClubRequest,
   ClubStatus,
+  ActivationFunnel,
+  AdminAnnouncement,
+  Adoption,
+  AnnouncementRequest,
+  ApiTimings,
+  CoachAtRisk,
+  CoachUnplanned,
+  FeedbackRate,
+  PilotageDigest,
+  RetentionCohorts,
+  SyncHealth,
   InvitationAdmin,
   InvitationLink,
   MailLogEntry,
@@ -93,6 +104,61 @@ export class AdminService {
 
   updateError(id: string, status: ErrorEventStatus, note?: string | null): Observable<AdminErrorEvent> {
     return this.http.patch<AdminErrorEvent>(`${this.base}/errors/${id}`, { status, note });
+  }
+
+  // --- Hub de pilotage : indicateurs, santé technique, résumé, annonces ---
+  funnel(days = 90): Observable<ActivationFunnel> {
+    return this.http.get<ActivationFunnel>(`${this.base}/insights/funnel`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  cohorts(role: 'ALL' | 'COACH' | 'ATHLETE', weeks = 12): Observable<RetentionCohorts> {
+    return this.http.get<RetentionCohorts>(`${this.base}/insights/cohorts`, {
+      params: new HttpParams().set('role', role).set('weeks', weeks),
+    });
+  }
+  adoption(days = 30): Observable<Adoption> {
+    return this.http.get<Adoption>(`${this.base}/insights/adoption`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  coachesAtRisk(): Observable<CoachAtRisk[]> {
+    return this.http.get<CoachAtRisk[]>(`${this.base}/insights/at-risk`);
+  }
+  unplannedAthletes(): Observable<CoachUnplanned[]> {
+    return this.http.get<CoachUnplanned[]>(`${this.base}/insights/unplanned`);
+  }
+  feedbackRate(days = 30): Observable<FeedbackRate> {
+    return this.http.get<FeedbackRate>(`${this.base}/insights/feedback`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  syncHealth(): Observable<SyncHealth> {
+    return this.http.get<SyncHealth>(`${this.base}/tech/sync`);
+  }
+  apiTimings(days = 7): Observable<ApiTimings> {
+    return this.http.get<ApiTimings>(`${this.base}/tech/timings`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  digestPreview(): Observable<PilotageDigest> {
+    return this.http.get<PilotageDigest>(`${this.base}/digest/preview`);
+  }
+  /** Envoie tout de suite le résumé hebdomadaire à l'administrateur connecté. */
+  sendDigest(): Observable<void> {
+    return this.http.post<void>(`${this.base}/digest/send`, {});
+  }
+  announcements(): Observable<AdminAnnouncement[]> {
+    return this.http.get<AdminAnnouncement[]>(`${this.base}/announcements`);
+  }
+  createAnnouncement(body: AnnouncementRequest): Observable<AdminAnnouncement> {
+    return this.http.post<AdminAnnouncement>(`${this.base}/announcements`, body);
+  }
+  updateAnnouncement(id: string, body: AnnouncementRequest): Observable<AdminAnnouncement> {
+    return this.http.put<AdminAnnouncement>(`${this.base}/announcements/${id}`, body);
+  }
+  deleteAnnouncement(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/announcements/${id}`);
   }
 
   /** Configuration de l'instance, en lecture seule et sans aucune valeur de secret. */
