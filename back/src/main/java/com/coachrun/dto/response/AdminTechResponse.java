@@ -46,4 +46,28 @@ public final class AdminTechResponse {
     public record Timings(int days, String currentVersion, String previousVersion, long calls,
                           List<RouteTiming> routes) {
     }
+
+    /** Une version du front et le nombre de comptes qui la font tourner. */
+    public record VersionCount(String version, long users, boolean current) {
+    }
+
+    /** @param label « iOS · installée », « Windows · navigateur »… */
+    public record PlatformCount(String os, String mode, String label, long users) {
+    }
+
+    /**
+     * Un compte resté sur une version antérieure.
+     *
+     * @param stuck vu après la mise en ligne de la version actuelle, et pourtant toujours sur
+     *              l'ancienne : une PWA qui ne se met pas à jour, pas seulement une visite d'avant
+     */
+    public record OutdatedUser(UUID id, String name, String email, String role, String version, String os,
+                               String mode, Instant lastSeenAt, boolean stuck) {
+    }
+
+    /** @param deployedAt démarrage du serveur sur la version actuelle */
+    public record Versions(int days, String currentVersion, Instant deployedAt, long users, long upToDate,
+                           List<VersionCount> versions, List<PlatformCount> platforms,
+                           List<OutdatedUser> outdated) {
+    }
 }

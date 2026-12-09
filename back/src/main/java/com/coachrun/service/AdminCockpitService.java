@@ -68,6 +68,9 @@ public class AdminCockpitService {
     private static final String TRIAL_DOMAIN = "%.essai.invalid";
 
     /** Les indicateurs dont on peut fixer une cible. */
+    /** Indicateurs sans historique en base : leur courbe vient de la photo hebdomadaire. */
+    public static final Set<String> SNAPSHOT_ONLY = Set.of("paid-clubs");
+
     public static final Set<String> METRICS = Set.of("coaches-active", "athletes-active", "sessions-done",
             "feedback-rate", "new-coaches", "paid-clubs");
 
@@ -76,6 +79,7 @@ public class AdminCockpitService {
 
     private final ClockService clock;
     private final AdminTargetRepository targets;
+    private final com.coachrun.repository.KpiSnapshotRepository snapshots;
     private final ErrorEventRepository errorEvents;
     private final AdminTechService tech;
     private final ScheduledTaskMonitor taskMonitor;
@@ -105,7 +109,7 @@ public class AdminCockpitService {
         out.add(feedbackRate(sessions, firstMonday, today, goals));
         out.add(newCoaches(firstMonday, today, goals));
         List<AdminCockpitResponse.OfferCount> offers = offers();
-        out.add(paidClubs(offers, goals));
+        out.add(paidClubs(offers, goals, firstMonday, today));
         return new AdminCockpitResponse.Kpis(WEEKS, out, offers);
     }
 
@@ -299,14 +303,29 @@ public class AdminCockpitService {
         return out;
     }
 
-    private Kpi paidClubs(List<AdminCockpitResponse.OfferCount> offers, Map<String, Double> goals) {
+    private Kpi paidClubs(List<AdminCockpitResponse.OfferCount> offers, Map<String, Double> goals,
+                          LocalDate firstMonday, LocalDate today) {
         long paid = offers.stream().filter(o -> o.offer().equals("PAID")).mapToLong(AdminCockpitResponse.OfferCount::clubs).sum();
         String detail = offers.stream().filter(o -> !o.offer().equals("PAID") && o.clubs() > 0)
                 .map(o -> o.label() + " : " + o.clubs()).reduce((a, b) -> a + " · " + b).orElse(null);
-        // Pas d'historique : l'offre n'est suivie que depuis la 0.7.0. La courbe viendra avec
-        // la photo hebdomadaire des indicateurs.
+        // L'offre n'a pas d'historique en base : la courbe se lit dans les photos du lundi
+        // (une par semaine écoulée), et la semaine en cours prend la valeur du jour.
+        Map<LocalDate, Double> photos = new HashMap<>();
+        snapshots.findByWeekStartGreaterThanEqualOrderByWeekStartAsc(firstMonday).stream()
+                .filter(s -> s.getMetric().equals("paid-clubs"))
+                .forEach(s -> photos.put(s.getWeekStart(), s.getValue()));
+        List<Point> points = new ArrayList<>();
+        Double previous = null;
+        if (!photos.isEmpty()) {
+            for (int i = 0; i < WEEKS; i++) {
+                LocalDate start = firstMonday.plusWeeks(i);
+                boolean partial = !start.plusDays(6).isBefore(today);
+                points.add(new Point(start, partial ? Double.valueOf(paid) : photos.get(start), partial));
+            }
+            previous = photos.get(firstMonday.plusWeeks(WEEKS - 2L));
+        }
         return new Kpi("paid-clubs", "Clubs payants", "Clubs dont l'offre est « payant ». Se règle sur la fiche du club.",
-                (double) paid, null, "count", goals.get("paid-clubs"), List.of(), detail, "/admin/clubs");
+                (double) paid, previous, "count", goals.get("paid-clubs"), points, detail, "/admin/clubs");
     }
 
     public static String offerLabel(ClubOffer o) {

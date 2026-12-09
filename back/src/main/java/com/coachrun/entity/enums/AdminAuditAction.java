@@ -63,6 +63,7 @@ public enum AdminAuditAction {
     // --- Plateforme ---
     STRAVA_WEBHOOK_CREATED("Abonnement Strava créé"),
     STRAVA_WEBHOOK_DELETED("Abonnement Strava retiré"),
+    AUTO_NUDGES_TOGGLED("Relances automatiques activées ou coupées"),
 
     // ------------------------------------------------------------------------
     // Ce que fait un utilisateur ordinaire (portée SECURITY / PRIVACY / COACHING)

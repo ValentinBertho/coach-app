@@ -2,7 +2,8 @@
   <div>
     <h1 class="display-sm">Annonces</h1>
     <p class="subtitle">
-      Un bandeau en haut de l'app, pour une nouveauté ou une maintenance prévue. Chacun peut le fermer.
+      Un bandeau en haut de l'app, pour une nouveauté, une maintenance prévue ou une question NPS
+      (« recommanderais-tu Darilab ? », de 0 à 10). Chacun peut le fermer.
     </p>
   </div>
   @if (!formOpen()) {
@@ -15,6 +16,14 @@
 @if (formOpen()) {
   <form class="card au-block an-form" (ngSubmit)="save()">
     <h2>{{ editingId() ? "Modifier l'annonce" : 'Nouvelle annonce' }}</h2>
+    <div class="au-period an-kind" role="group" aria-label="Genre de bandeau">
+      <button type="button" class="btn btn-sm" [class.btn-primary]="draft.kind === 'INFO'"
+              [class.btn-ghost]="draft.kind !== 'INFO'" [attr.aria-pressed]="draft.kind === 'INFO'"
+              (click)="setKind('INFO')">Information</button>
+      <button type="button" class="btn btn-sm" [class.btn-primary]="draft.kind === 'NPS'"
+              [class.btn-ghost]="draft.kind !== 'NPS'" [attr.aria-pressed]="draft.kind === 'NPS'"
+              (click)="setKind('NPS')">Question NPS (0 à 10)</button>
+    </div>
     <label class="field">
       <span class="field-label">Titre</span>
       <input class="form-control" name="title" maxlength="120" required [(ngModel)]="draft.title"
@@ -33,6 +42,7 @@
           <option value="ATHLETES">Les athlètes</option>
         </select>
       </label>
+      @if (draft.kind === 'INFO') {
       <label class="field">
         <span class="field-label">Lien <span class="field-hint">(/chemin ou https://)</span></span>
         <input class="form-control" name="linkUrl" maxlength="255" [(ngModel)]="draft.linkUrl"
@@ -43,6 +53,7 @@
         <input class="form-control" name="linkLabel" maxlength="60" [(ngModel)]="draft.linkLabel"
                placeholder="Découvrir" [disabled]="!draft.linkUrl" />
       </label>
+      }
     </div>
     <div class="an-row">
       <label class="field">
@@ -57,12 +68,15 @@
 
     <p class="field-label">Aperçu</p>
     <div class="an-preview" role="status">
-      <app-icon name="megaphone" [size]="16" />
+      <app-icon [name]="draft.kind === 'NPS' ? 'message-square' : 'megaphone'" [size]="16" />
       <div class="an-preview__text">
         <strong>{{ draft.title || 'Titre de l’annonce' }}</strong>
         @if (draft.body) { <span>{{ draft.body }}</span> }
+        @if (draft.kind === 'NPS') {
+          <span class="an-scale">@for (n of scale; track n) { <span>{{ n }}</span> }</span>
+        }
       </div>
-      @if (draft.linkUrl) { <span class="an-preview__link">{{ draft.linkLabel || 'En savoir plus' }}</span> }
+      @if (draft.kind === 'INFO' && draft.linkUrl) { <span class="an-preview__link">{{ draft.linkLabel || 'En savoir plus' }}</span> }
       <app-icon name="x" [size]="14" />
     </div>
 
@@ -91,8 +105,15 @@
         <tbody>
           @for (a of items; track a.id) {
             <tr>
-              <td><strong>{{ a.title }}</strong>
-                @if (a.body) { <br /><span class="field-hint">{{ a.body }}</span> }</td>
+              <td>@if (a.kind === 'NPS') { <span class="badge badge-info">NPS</span> }
+                <strong>{{ a.title }}</strong>
+                @if (a.body) { <br /><span class="field-hint">{{ a.body }}</span> }
+                @if (a.kind === 'NPS') {
+                  <br /><button type="button" class="btn btn-ghost btn-sm an-nps-link" (click)="toggleNps(a)"
+                                [disabled]="npsLoading() === a.id">
+                    NPS {{ signed(a.nps) }} · {{ a.answers }} réponse{{ a.answers > 1 ? 's' : '' }}
+                    — {{ npsOpen()?.announcementId === a.id ? 'masquer' : 'voir le détail' }}</button>
+                }</td>
               <td>{{ audienceLabels[a.audience] }}</td>
               <td class="an-dates">{{ a.startsAt | date: 'd MMM, HH:mm' }}
                 → {{ a.endsAt ? (a.endsAt | date: 'd MMM, HH:mm') : '…' }}</td>
@@ -116,6 +137,51 @@
       </table>
     </div>
     <p class="field-hint">« Vue » compte les comptes qui ont eu le bandeau sous les yeux, une fois chacun.</p>
+
+    @if (npsOpen(); as r) {
+      <section class="card au-block an-nps" data-testid="nps-result">
+        <h2>{{ r.title }}</h2>
+        <div class="an-nps__head">
+          <p class="an-nps__score metric">{{ signed(r.nps) }}</p>
+          <p class="field-hint">
+            Score NPS sur {{ r.answers }} réponse{{ r.answers > 1 ? 's' : '' }}
+            @if (r.seen) { ({{ rate(r.answers, r.seen) | percent }} des {{ r.seen }} comptes qui l'ont vue) }.
+            <br />{{ r.promoters }} promoteurs (9-10) · {{ r.passives }} passifs (7-8) · {{ r.detractors }} détracteurs (0-6)
+            @for (b of r.byRole; track b.role) {
+              @if (b.answers) { <br />{{ b.role === 'COACH' ? 'Coachs' : 'Athlètes' }} : {{ signed(b.nps) }} sur {{ b.answers }} }
+            }
+          </p>
+        </div>
+        <div class="an-dist" aria-label="Répartition des notes">
+          @for (n of r.distribution; track $index) {
+            <div class="an-dist__col">
+              <span class="an-dist__n">{{ n || '' }}</span>
+              <span class="an-dist__bar" [class]="scoreClass($index)" [style.height.%]="barHeight(r, n)"></span>
+              <span class="an-dist__x">{{ $index }}</span>
+            </div>
+          }
+        </div>
+        <h3>Ce qu'ils en disent</h3>
+        @if (r.verbatims.length) {
+          <ul class="an-verbatims">
+            @for (v of r.verbatims; track v.userId) {
+              <li>
+                <span class="an-verbatims__score" [class]="scoreClass(v.score)">{{ v.score }}</span>
+                <div>
+                  <p>{{ v.comment }}</p>
+                  <p class="field-hint">
+                    <a [href]="'/admin/users/' + v.userId">{{ v.name || 'Compte' }}</a>
+                    · {{ v.role === 'ATHLETE' ? 'athlète' : 'coach' }} · {{ v.at | date: 'd MMM' }}
+                  </p>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="field-hint">Pas encore de commentaire : la note est obligatoire, le mot qui l'explique ne l'est pas.</p>
+        }
+      </section>
+    }
   } @else if (!formOpen()) {
     <div class="card empty-state">
       <p>Aucune annonce publiée pour l'instant.</p>

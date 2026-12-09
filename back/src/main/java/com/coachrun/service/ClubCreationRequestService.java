@@ -188,6 +188,9 @@ public class ClubCreationRequestService {
                 // L'espace ouvert est celui que le candidat a demandé : club ou pratique
                 // individuelle. Le redéduire ici reviendrait à en décider à sa place.
                 request.isSoloPractice());
+        // Le visiteur est passé par une demande, validée ici par l'équipe : son en-tête d'origine
+        // n'est plus là (c'est la requête de l'administrateur), on nomme donc le parcours.
+        coach.setSignupSource("demande");
 
         String activationToken = randomToken();
         coach.setResetToken(activationToken);

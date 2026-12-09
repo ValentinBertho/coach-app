@@ -102,4 +102,18 @@ public class ErrorEvent extends BaseEntity {
     /** Note de traitement (« corrigé dans #283 », « bruit d'un robot »). */
     @Column(name = "note", length = 1000)
     private String note;
+
+    /**
+     * Compteur d'occurrences au début de la fenêtre d'alerte en cours (une heure). {@code null}
+     * pour une erreur jamais examinée : la fenêtre part alors de sa première apparition, à zéro.
+     */
+    @Column(name = "alert_baseline")
+    private Long alertBaseline;
+
+    @Column(name = "alert_baseline_at")
+    private Instant alertBaselineAt;
+
+    /** Dernière alerte envoyée pour ce pic : une seule toutes les 6 heures par erreur. */
+    @Column(name = "alerted_at")
+    private Instant alertedAt;
 }

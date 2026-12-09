@@ -136,13 +136,19 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             update User u
                set u.lastSeenAt = :seenAt,
                    u.lastUserAgent = coalesce(:userAgent, u.lastUserAgent),
-                   u.lastAppVersion = coalesce(:appVersion, u.lastAppVersion)
+                   u.lastAppVersion = coalesce(:appVersion, u.lastAppVersion),
+                   u.lastDisplayMode = coalesce(:displayMode, u.lastDisplayMode)
              where u.id = :userId
             """)
     void touchLastSeenWithClient(@Param("userId") UUID userId,
                                  @Param("seenAt") java.time.Instant seenAt,
                                  @Param("userAgent") String userAgent,
-                                 @Param("appVersion") String appVersion);
+                                 @Param("appVersion") String appVersion,
+                                 @Param("displayMode") String displayMode);
+
+    default void touchLastSeenWithClient(UUID userId, java.time.Instant seenAt, String userAgent, String appVersion) {
+        touchLastSeenWithClient(userId, seenAt, userAgent, appVersion, null);
+    }
 
     long countByRoleAndStatus(UserRole role, UserStatus status);
 

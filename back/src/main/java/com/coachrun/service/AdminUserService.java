@@ -238,6 +238,7 @@ public class AdminUserService {
         user.setRole(request.role());
         user.setStatus(UserStatus.ACTIVE);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setSignupSource(SignupSource.ADMIN);
         applyClub(user, request.role(), request.clubId());
         User saved = userRepository.save(user);
 

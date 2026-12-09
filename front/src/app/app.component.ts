@@ -1,5 +1,6 @@
 import { UsageTrackerService } from './core/services/usage-tracker.service';
 import { isPlatformBrowser } from '@angular/common';
+import { captureFirstVisit } from './core/signup-source';
 import { PLATFORM_ID, Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
@@ -94,6 +95,8 @@ export class AppComponent {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) {
       return;
     }
+    // Origine du premier contact, pour une éventuelle inscription (cf. signup-source.ts).
+    captureFirstVisit();
     this.theme.init();
     this.update.init();
     this.push.init();

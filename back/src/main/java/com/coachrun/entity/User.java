@@ -273,4 +273,24 @@ public class User extends BaseEntity {
      */
     @Column(name = "last_app_version", length = 32)
     private String lastAppVersion;
+
+    /**
+     * D'où vient l'inscription : {@code annuaire}, {@code invitation}, {@code essai},
+     * {@code recherche}, {@code reseaux}, {@code lien}, {@code campagne}, {@code accueil},
+     * {@code admin}. {@code null} pour les comptes antérieurs à la 0.9.0.
+     */
+    /**
+     * Comment l'app tournait à la dernière visite : {@code standalone} (installée sur l'écran
+     * d'accueil) ou {@code browser} (onglet de navigateur). Dit par le front (en-tête
+     * {@code X-App-Display}), qu'un {@code User-Agent} ne distingue pas.
+     */
+    @Column(name = "last_display_mode", length = 16)
+    private String lastDisplayMode;
+
+    @Column(name = "signup_source", length = 40)
+    private String signupSource;
+
+    /** Le détail de cette origine : site d'où vient le lien, campagne, page d'arrivée. */
+    @Column(name = "signup_detail", length = 160)
+    private String signupDetail;
 }

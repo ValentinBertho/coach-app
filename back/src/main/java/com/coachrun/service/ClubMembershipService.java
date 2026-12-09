@@ -93,6 +93,7 @@ public class ClubMembershipService {
             coach.setFullName(StringUtils.hasText(fullName) ? fullName.trim() : normalized);
             coach.setRole(UserRole.COACH);
             coach.setStatus(UserStatus.INVITED);
+            coach.setSignupSource(SignupSource.INVITATION);
             coach.setClub(club);
             String token = newToken();
             coach.setInviteToken(token);

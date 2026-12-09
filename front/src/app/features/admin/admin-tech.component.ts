@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ApiTimings, CockpitTasks, RouteTiming, SyncHealth } from '../../core/models/admin.model';
+import { ApiTimings, AppVersions, CockpitTasks, RouteTiming, SyncHealth } from '../../core/models/admin.model';
 import { AdminService } from '../../core/services/admin.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
@@ -13,9 +14,9 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-admin-tech',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, PercentPipe, IconComponent],
+  imports: [DatePipe, DecimalPipe, PercentPipe, RouterLink, IconComponent],
   templateUrl: './admin-tech.component.html',
-  styleUrls: ['./admin-list.scss', './admin-usage.component.scss', './admin-tech.component.scss'],
+  styleUrls: ['./admin-list.scss', './admin-usage.component.scss', './admin-insights.component.scss', './admin-tech.component.scss'],
 })
 export class AdminTechComponent implements OnInit {
   private readonly admin = inject(AdminService);
@@ -26,6 +27,9 @@ export class AdminTechComponent implements OnInit {
   readonly timingsFailed = signal(false);
   readonly tasks = signal<CockpitTasks | null>(null);
   readonly tasksFailed = signal(false);
+  readonly versions = signal<AppVersions | null>(null);
+  readonly versionsFailed = signal(false);
+  readonly showAllOutdated = signal(false);
   readonly days = signal(7);
   readonly periods = [1, 7, 30];
   readonly showAll = signal(false);
@@ -42,6 +46,7 @@ export class AdminTechComponent implements OnInit {
     this.loadSync();
     this.loadTimings();
     this.loadTasks();
+    this.loadVersions();
   }
 
   /**
@@ -73,6 +78,26 @@ export class AdminTechComponent implements OnInit {
   duration(ms: number | null): string {
     if (ms == null) return '—';
     return ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)} s` : `${ms} ms`;
+  }
+
+  /**
+   * Versions du front en circulation. Une PWA garde sa version en cache tant que le service
+   * worker n'a pas pris la nouvelle : « bloqué » = vu depuis la mise en ligne, toujours en retard.
+   */
+  loadVersions(): void {
+    this.versionsFailed.set(false);
+    this.admin.appVersions(30).subscribe({
+      next: (v) => this.versions.set(v),
+      error: () => this.versionsFailed.set(true),
+    });
+  }
+
+  share(part: number, whole: number): number {
+    return whole ? part / whole : 0;
+  }
+
+  modeLabel(mode: string | null): string {
+    return mode === 'standalone' ? 'Installée' : mode === 'browser' ? 'Navigateur' : '—';
   }
 
   loadSync(): void {

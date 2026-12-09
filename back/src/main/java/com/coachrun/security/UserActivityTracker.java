@@ -88,6 +88,11 @@ public class UserActivityTracker {
      * visite utile.</p>
      */
     public void touch(UUID userId, String userAgent, String appVersion) {
+        touch(userId, userAgent, appVersion, null);
+    }
+
+    /** @param displayMode {@code standalone} (PWA installée) ou {@code browser}, sinon ignoré */
+    public void touch(UUID userId, String userAgent, String appVersion, String displayMode) {
         if (userId == null) {
             return;
         }
@@ -104,12 +109,13 @@ public class UserActivityTracker {
         lastWrite.put(userId, now);
         String ua = trim(userAgent, 255);
         String version = trim(appVersion, 32);
+        String mode = "standalone".equals(displayMode) || "browser".equals(displayMode) ? displayMode : null;
         try {
             transactions.executeWithoutResult(status -> {
-                if (ua == null && version == null) {
+                if (ua == null && version == null && mode == null) {
                     userRepository.touchLastSeen(userId, now);
                 } else {
-                    userRepository.touchLastSeenWithClient(userId, now, ua, version);
+                    userRepository.touchLastSeenWithClient(userId, now, ua, version, mode);
                 }
             });
         } catch (RuntimeException ex) {

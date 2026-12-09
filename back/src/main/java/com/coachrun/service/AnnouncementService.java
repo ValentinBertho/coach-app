@@ -1,16 +1,23 @@
 package com.coachrun.service;
 
 import com.coachrun.dto.request.AnnouncementRequest;
+import com.coachrun.dto.request.NpsAnswerRequest;
+import com.coachrun.dto.response.AdminNpsResponse;
 import com.coachrun.dto.response.AdminAnnouncementResponse;
 import com.coachrun.dto.response.AnnouncementResponse;
 import com.coachrun.entity.Announcement;
 import com.coachrun.entity.AnnouncementReceipt;
+import com.coachrun.entity.NpsResponse;
+import com.coachrun.entity.User;
+import com.coachrun.entity.enums.AnnouncementKind;
 import com.coachrun.entity.enums.AnnouncementAudience;
 import com.coachrun.entity.enums.UserRole;
 import com.coachrun.exception.ApiException;
 import com.coachrun.exception.NotFoundException;
 import com.coachrun.repository.AnnouncementReceiptRepository;
 import com.coachrun.repository.AnnouncementRepository;
+import com.coachrun.repository.NpsResponseRepository;
+import com.coachrun.repository.UserRepository;
 import com.coachrun.security.AuthPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,6 +49,8 @@ public class AnnouncementService {
     private final AnnouncementRepository announcements;
     private final AnnouncementReceiptRepository receipts;
     private final ClockService clock;
+    private final NpsResponseRepository npsResponses;
+    private final UserRepository users;
 
     // --- Back-office -----------------------------------------------------------------------
 
@@ -49,11 +59,16 @@ public class AnnouncementService {
         Map<UUID, AnnouncementReceiptRepository.Stats> stats = receipts.stats().stream()
                 .collect(Collectors.toMap(AnnouncementReceiptRepository.Stats::getAnnouncementId, Function.identity()));
         Instant now = clock.instant();
-        return announcements.findAllByOrderByStartsAtDesc().stream().map(a -> {
+        List<Announcement> all = announcements.findAllByOrderByStartsAtDesc();
+        Map<UUID, List<NpsResponse>> answers = npsResponses.findByAnnouncementIdIn(all.stream()
+                        .filter(a -> a.getKind() == AnnouncementKind.NPS).map(Announcement::getId).toList())
+                .stream().collect(Collectors.groupingBy(NpsResponse::getAnnouncementId));
+        return all.stream().map(a -> {
             AnnouncementReceiptRepository.Stats s = stats.get(a.getId());
+            List<NpsResponse> rs = answers.getOrDefault(a.getId(), List.of());
             return AdminAnnouncementResponse.from(a, now,
                     s == null ? 0 : nz(s.getSeen()), s == null ? 0 : nz(s.getClicked()),
-                    s == null ? 0 : nz(s.getDismissed()));
+                    s == null ? 0 : nz(s.getDismissed()), rs.size(), npsOf(rs));
         }).toList();
     }
 
@@ -97,6 +112,81 @@ public class AnnouncementService {
         if (r.active() != null) {
             a.setActive(r.active());
         }
+        if (r.kind() != null) {
+            a.setKind(r.kind());
+        }
+        if (a.getKind() == AnnouncementKind.NPS) {
+            // La question porte la réponse : un lien détournerait de la note, qu'on veut d'un geste.
+            a.setLinkUrl(null);
+            a.setLinkLabel(null);
+        }
+    }
+
+    // --- NPS -------------------------------------------------------------------------------
+
+    /**
+     * Note donnée dans un bandeau NPS. Une réponse par compte : répondre à nouveau remplace la
+     * première (on corrige une note mal tapée). Le bandeau est ensuite considéré comme fermé.
+     */
+    @Transactional
+    public void answer(AuthPrincipal principal, UUID announcementId, NpsAnswerRequest request) {
+        if (principal == null || principal.impersonated() || principal.role() == UserRole.PLATFORM_ADMIN) {
+            return;
+        }
+        Announcement a = announcements.findById(announcementId)
+                .orElseThrow(() -> new NotFoundException("Annonce introuvable"));
+        if (a.getKind() != AnnouncementKind.NPS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cette annonce ne pose pas de question.");
+        }
+        NpsResponse r = npsResponses.findByAnnouncementIdAndUserId(announcementId, principal.userId())
+                .orElseGet(() -> {
+                    NpsResponse n = new NpsResponse();
+                    n.setAnnouncementId(announcementId);
+                    n.setUserId(principal.userId());
+                    return n;
+                });
+        r.setRole(principal.role() == UserRole.ATHLETE ? "ATHLETE" : "COACH");
+        r.setScore(request.score());
+        r.setComment(blankToNull(request.comment()));
+        npsResponses.save(r);
+        mark(principal, announcementId, Interaction.DISMISSED);
+    }
+
+    /** Résultat détaillé d'un bandeau NPS, pour le back-office. */
+    @Transactional(readOnly = true)
+    public AdminNpsResponse nps(UUID announcementId) {
+        Announcement a = announcements.findById(announcementId)
+                .orElseThrow(() -> new NotFoundException("Annonce introuvable"));
+        List<NpsResponse> rs = npsResponses.findByAnnouncementIdOrderByCreatedAtDesc(announcementId);
+        long seen = receipts.stats().stream().filter(s -> s.getAnnouncementId().equals(announcementId))
+                .findFirst().map(s -> nz(s.getSeen())).orElse(0L);
+        List<Long> distribution = new ArrayList<>();
+        for (int i = 0; i <= 10; i++) {
+            final int score = i;
+            distribution.add(rs.stream().filter(x -> x.getScore() == score).count());
+        }
+        long promoters = rs.stream().filter(x -> x.getScore() >= 9).count();
+        long detractors = rs.stream().filter(x -> x.getScore() <= 6).count();
+        List<AdminNpsResponse.RoleScore> byRole = new ArrayList<>();
+        for (String role : List.of("COACH", "ATHLETE")) {
+            List<NpsResponse> of = rs.stream().filter(x -> role.equals(x.getRole())).toList();
+            byRole.add(new AdminNpsResponse.RoleScore(role, of.size(), npsOf(of)));
+        }
+        Map<UUID, String> names = users.findAllById(rs.stream().map(NpsResponse::getUserId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(User::getId, u -> u.getFullName() == null ? "" : u.getFullName()));
+        List<AdminNpsResponse.Verbatim> verbatims = rs.stream()
+                .filter(x -> x.getComment() != null)
+                .map(x -> new AdminNpsResponse.Verbatim(x.getUpdatedAt(), x.getScore(), x.getComment(), x.getRole(),
+                        x.getUserId(), names.get(x.getUserId())))
+                .toList();
+        return new AdminNpsResponse(a.getId(), a.getTitle(), rs.size(), seen, npsOf(rs),
+                promoters, rs.size() - promoters - detractors, detractors, distribution, byRole, verbatims);
+    }
+
+    static Integer npsOf(List<NpsResponse> rs) {
+        long promoters = rs.stream().filter(x -> x.getScore() >= 9).count();
+        long detractors = rs.stream().filter(x -> x.getScore() <= 6).count();
+        return AdminNpsResponse.score(promoters, detractors, rs.size());
     }
 
     // --- Côté utilisateur ------------------------------------------------------------------

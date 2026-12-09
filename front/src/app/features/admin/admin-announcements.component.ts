@@ -5,13 +5,16 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   AdminAnnouncement,
   AnnouncementAudience,
+  AnnouncementKind,
   AnnouncementRequest,
+  NpsResult,
 } from '../../core/models/admin.model';
 import { AdminService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
 interface Draft {
+  kind: AnnouncementKind;
   title: string;
   body: string;
   audience: AnnouncementAudience;
@@ -45,6 +48,12 @@ export class AdminAnnouncementsComponent implements OnInit {
   readonly confirmDelete = signal<string | null>(null);
   draft: Draft = AdminAnnouncementsComponent.emptyDraft();
 
+  /** Résultat NPS ouvert sous le tableau. */
+  readonly npsOpen = signal<NpsResult | null>(null);
+  readonly npsLoading = signal<string | null>(null);
+  readonly scale = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  static readonly NPS_QUESTION = 'Recommanderais-tu Darilab à un ami ou à un collègue ?';
+
   readonly audienceLabels: Record<AnnouncementAudience, string> = {
     ALL: 'Tout le monde',
     COACHES: 'Les coachs',
@@ -71,6 +80,7 @@ export class AdminAnnouncementsComponent implements OnInit {
 
   edit(a: AdminAnnouncement): void {
     this.draft = {
+      kind: a.kind ?? 'INFO',
       title: a.title,
       body: a.body ?? '',
       audience: a.audience,
@@ -90,12 +100,14 @@ export class AdminAnnouncementsComponent implements OnInit {
 
   save(): void {
     if (!this.draft.title.trim()) return;
+    const nps = this.draft.kind === 'NPS';
     const body: AnnouncementRequest = {
+      kind: this.draft.kind,
       title: this.draft.title.trim(),
       body: this.draft.body.trim() || null,
       audience: this.draft.audience,
-      linkUrl: this.draft.linkUrl.trim() || null,
-      linkLabel: this.draft.linkLabel.trim() || null,
+      linkUrl: nps ? null : this.draft.linkUrl.trim() || null,
+      linkLabel: nps ? null : this.draft.linkLabel.trim() || null,
       startsAt: this.draft.startsAt ? new Date(this.draft.startsAt).toISOString() : null,
       endsAt: this.draft.endsAt ? new Date(this.draft.endsAt).toISOString() : null,
     };
@@ -119,6 +131,7 @@ export class AdminAnnouncementsComponent implements OnInit {
   toggleActive(a: AdminAnnouncement): void {
     this.admin
       .updateAnnouncement(a.id, {
+        kind: a.kind,
         title: a.title,
         body: a.body,
         audience: a.audience,
@@ -153,6 +166,45 @@ export class AdminAnnouncementsComponent implements OnInit {
     });
   }
 
+  /** Passer en question NPS pré-remplit la question d'usage, qu'on peut reformuler. */
+  setKind(kind: AnnouncementKind): void {
+    this.draft.kind = kind;
+    if (kind === 'NPS' && !this.draft.title.trim()) this.draft.title = AdminAnnouncementsComponent.NPS_QUESTION;
+  }
+
+  toggleNps(a: AdminAnnouncement): void {
+    if (this.npsOpen()?.announcementId === a.id) {
+      this.npsOpen.set(null);
+      return;
+    }
+    this.npsLoading.set(a.id);
+    this.admin.announcementNps(a.id).subscribe({
+      next: (r) => {
+        this.npsLoading.set(null);
+        this.npsOpen.set(r);
+      },
+      error: () => {
+        this.npsLoading.set(null);
+        this.toast.error("Les réponses n'ont pas pu être chargées.");
+      },
+    });
+  }
+
+  /** Hauteur relative d'une barre de la répartition des notes. */
+  barHeight(r: NpsResult, n: number): number {
+    const max = Math.max(1, ...r.distribution);
+    return (n / max) * 100;
+  }
+
+  scoreClass(score: number): string {
+    return score >= 9 ? 'nps-pro' : score >= 7 ? 'nps-pas' : 'nps-det';
+  }
+
+  signed(n: number | null): string {
+    if (n === null) return '—';
+    return n > 0 ? `+${n}` : String(n);
+  }
+
   rate(part: number, whole: number): number | null {
     return whole ? part / whole : null;
   }
@@ -165,7 +217,7 @@ export class AdminAnnouncementsComponent implements OnInit {
   }
 
   private static emptyDraft(): Draft {
-    return { title: '', body: '', audience: 'ALL', linkUrl: '', linkLabel: '', startsAt: '', endsAt: '' };
+    return { kind: 'INFO', title: '', body: '', audience: 'ALL', linkUrl: '', linkLabel: '', startsAt: '', endsAt: '' };
   }
 
   /** ISO → valeur d'un champ datetime-local, en heure locale. */

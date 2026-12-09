@@ -64,9 +64,11 @@ public class TrialService {
     private final FixedWindowRateLimiter perIp;
     private final SecureRandom secureRandom = new SecureRandom();
     private final TransactionTemplate tx;
+    private final com.coachrun.service.FunnelCounterService funnelCounters;
 
     public TrialService(DemoSeedService seedService, AuthService authService,
                         ClubRepository clubRepository, UserRepository userRepository,
+                        com.coachrun.service.FunnelCounterService funnelCounters,
                         org.springframework.transaction.PlatformTransactionManager txManager,
                         @Value("${app.trial.enabled:true}") boolean enabled,
                         @Value("${app.trial.lifetime-hours:24}") int lifetimeHours,
@@ -76,6 +78,7 @@ public class TrialService {
         this.authService = authService;
         this.clubRepository = clubRepository;
         this.userRepository = userRepository;
+        this.funnelCounters = funnelCounters;
         this.tx = new TransactionTemplate(txManager);
         this.enabled = enabled;
         this.lifetime = Duration.ofHours(lifetimeHours);
@@ -109,6 +112,8 @@ public class TrialService {
         DemoSeedService.TrialAccounts accounts = seedService.seedTrialClub(tag, Instant.now().plus(lifetime));
         log.info("[essai] Espace d'essai créé en {} ms (club={}, expire dans {} h)",
                 (System.nanoTime() - t0) / 1_000_000, accounts.club().getId(), lifetime.toHours());
+        // Seul ce compteur survit à l'essai : il mesure la conversion des essais en inscriptions.
+        funnelCounters.increment(com.coachrun.service.FunnelCounterService.TRIAL_STARTED);
         return authService.tokensFor(accounts.coach());
     }
 

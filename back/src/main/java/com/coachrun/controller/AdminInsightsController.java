@@ -76,6 +76,12 @@ public class AdminInsightsController {
         return tech.timings(days);
     }
 
+    /** Versions du front en circulation et comptes restés sur une ancienne version. */
+    @GetMapping("/tech/versions")
+    public AdminTechResponse.Versions versions(@RequestParam(defaultValue = "30") int days) {
+        return tech.versions(days);
+    }
+
     /** Aperçu du résumé hebdomadaire, tel qu'il partirait lundi. */
     @GetMapping("/digest/preview")
     public AdminDigestService.Digest digestPreview() {

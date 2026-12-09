@@ -37,7 +37,7 @@ export const LEGAL_OWNER = {
   address: '',
 
   /** Date de dernière mise à jour des présentes pages. */
-  updated: 'août 2026',
+  updated: 'décembre 2026',
 };
 
 type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
@@ -350,7 +350,16 @@ type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
               qui revient d'une semaine sur l'autre, les <strong>jours</strong> où vous ouvrez
               l'application sont aussi notés (la date seule, sans heure ni écran), gardés
               <strong>13 mois</strong>. Les annonces affichées dans l'application retiennent si
-              vous les avez vues, ouvertes ou fermées.<br />
+              vous les avez vues, ouvertes ou fermées ; si une annonce vous demande une
+              <strong>note de satisfaction</strong> (0 à 10), votre note et votre commentaire
+              éventuel sont gardés avec votre compte, et effacés avec lui.<br />
+              <strong>Origine de l'inscription</strong> : à votre première visite, l'application
+              note dans votre navigateur d'où vous venez (site qui vous a envoyé, campagne,
+              première page ouverte, essai ouvert). Cette information n'est transmise qu'à notre
+              serveur, au moment de l'inscription, pour savoir quels canaux font connaître
+              Darilab ; elle est conservée avec votre compte. L'application retient aussi si vous
+              l'utilisez installée sur l'écran d'accueil ou dans un navigateur, avec sa version,
+              pour aider en cas de mise à jour bloquée.<br />
               <strong>Erreurs techniques</strong> : si une erreur survient dans l'application,
               son message technique, l'écran concerné, la version et le navigateur sont
               enregistrés pour la corriger ; une erreur traitée est effacée au bout de 90 jours.
@@ -362,8 +371,8 @@ type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
               à des fins de suivi d'entraînement (consentement explicite, révocable) ; envoyer les
               emails fonctionnels — invitations, rappels de séance, alertes coach (exécution du
               contrat) ; assurer la sécurité et corriger les erreurs (intérêt légitime) ; mesurer
-              l'usage des écrans pour améliorer l'application (intérêt légitime — vous pouvez vous
-              y opposer en nous écrivant). Aucune
+              l'usage des écrans et l'origine des inscriptions pour améliorer l'application
+              (intérêt légitime — vous pouvez vous y opposer en nous écrivant). Aucune
               donnée n'est vendue ni utilisée à des fins publicitaires. Aucune donnée — en
               particulier aucune donnée issue de Garmin ou de COROS — n'est traitée par un système
               d'intelligence artificielle, ni utilisée pour entraîner, évaluer ou améliorer un
