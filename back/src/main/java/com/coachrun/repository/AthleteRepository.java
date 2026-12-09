@@ -23,6 +23,14 @@ public interface AthleteRepository extends JpaRepository<Athlete, UUID> {
      */
     java.util.List<Athlete> findByAccountId(java.util.UUID accountId);
 
+    /** Nombre de fiches par compte athlète, pour une page de liste (une requête, pas N). */
+    @Query("""
+            select a.account.id, count(a) from Athlete a
+            where a.account.id in :accountIds
+            group by a.account.id
+            """)
+    java.util.List<Object[]> countByAccountIds(@Param("accountIds") java.util.Collection<java.util.UUID> accountIds);
+
 
     /** Scoping tenant systématique (anti-IDOR) : jamais de findById nu. Club principal uniquement. */
     Optional<Athlete> findByIdAndClubId(UUID id, UUID clubId);

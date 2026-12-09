@@ -54,8 +54,29 @@ public class AdminAthleteService {
         // une requête par ligne, et compterait de surcroît la mauvaise table.
         java.util.Map<UUID, Integer> coachCounts = coachCounts(
                 page.getContent().stream().map(Athlete::getId).toList());
-        return PageResponse.from(page,
-                a -> AdminAthleteResponse.from(a, coachCounts.getOrDefault(a.getId(), 0)));
+        java.util.Map<UUID, Integer> fichesByAccount = fichesByAccount(page.getContent());
+        return PageResponse.from(page, a -> AdminAthleteResponse.from(a,
+                coachCounts.getOrDefault(a.getId(), 0),
+                a.getAccount() == null ? 0
+                        : Math.max(0, fichesByAccount.getOrDefault(a.getAccount().getId(), 1) - 1)));
+    }
+
+    /** Fiches de chaque compte présent sur la page, tous espaces confondus. */
+    private java.util.Map<UUID, Integer> fichesByAccount(java.util.List<Athlete> athletes) {
+        java.util.Set<UUID> accountIds = new java.util.HashSet<>();
+        for (Athlete a : athletes) {
+            if (a.getAccount() != null) {
+                accountIds.add(a.getAccount().getId());
+            }
+        }
+        if (accountIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        java.util.Map<UUID, Integer> counts = new java.util.HashMap<>();
+        for (Object[] row : athleteRepository.countByAccountIds(accountIds)) {
+            counts.put((UUID) row[0], ((Number) row[1]).intValue());
+        }
+        return counts;
     }
 
     private java.util.Map<UUID, Integer> coachCounts(java.util.List<UUID> athleteIds) {

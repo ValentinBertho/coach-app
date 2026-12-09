@@ -1,0 +1,25 @@
+# ============================================================================
+# 134 — Archiver les fiches dont le suivi est terminé.
+#
+#   Une fin de suivi (départ de l'athlète, préavis du coach, changement de
+#   coach) fermait la relation sans archiver la fiche : elle restait « Active »
+#   et « sans coach » dans l'espace quitté, et passait dans le back-office pour
+#   un compte en double à côté de la nouvelle fiche du même athlète.
+#   Le code archive désormais la fiche ; ce changeset rattrape les fiches déjà
+#   dans ce cas : au moins une relation terminée, aucune encore active, hors
+#   espaces personnels. Revenir chez le coach réactive la fiche.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 134-archive-ended-fiches
+      author: coachrun
+      changes:
+        - sql:
+            sql: >
+              UPDATE athletes a SET status = 'ARCHIVED'
+              WHERE a.status = 'ACTIVE'
+                AND EXISTS (SELECT 1 FROM coach_athlete_relations r
+                            WHERE r.athlete_id = a.id AND r.active = false AND r.ended_at IS NOT NULL)
+                AND NOT EXISTS (SELECT 1 FROM coach_athlete_relations r
+                                WHERE r.athlete_id = a.id AND r.active = true)
+                AND NOT EXISTS (SELECT 1 FROM clubs c WHERE c.id = a.club_id AND c.personal = true)

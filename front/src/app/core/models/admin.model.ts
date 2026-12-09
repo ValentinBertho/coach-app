@@ -375,6 +375,10 @@ export interface AdminAthlete {
   createdAt: string;
   inviteExpiresAt?: string | null;
   coachCount?: number;
+  /** CLUB, SOLO (coach indépendant) ou PERSONAL (espace sans coach de l'athlète). */
+  spaceKind?: 'CLUB' | 'SOLO' | 'PERSONAL';
+  /** Autres fiches du même compte : une personne a une fiche par espace où elle a été suivie. */
+  otherFiches?: number;
 }
 
 export interface InvitationAdmin {

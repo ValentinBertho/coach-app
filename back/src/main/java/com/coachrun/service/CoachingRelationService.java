@@ -4,6 +4,7 @@ import com.coachrun.entity.Athlete;
 import com.coachrun.entity.AthleteAccount;
 import com.coachrun.entity.CoachAthleteRelation;
 import com.coachrun.entity.User;
+import com.coachrun.entity.enums.AthleteStatus;
 import com.coachrun.exception.ConflictException;
 import com.coachrun.exception.NotFoundException;
 import com.coachrun.repository.AthleteRepository;
@@ -216,6 +217,7 @@ public class CoachingRelationService {
         relation.setPlannedEndAt(null);
         removeFutureWorkouts(athlete);
         relationRepository.saveAndFlush(relation);
+        archiveIfNobodyLeft(athlete);
         if (athleteUser != null && athleteUser.getAthlete() != null
                 && athleteUser.getAthlete().getId().equals(athlete.getId())) {
             detach(athleteUser, athlete, null);
@@ -297,6 +299,28 @@ public class CoachingRelationService {
         return true;
     }
 
+    /**
+     * La fiche quittée passe en « Archivé » quand plus personne ne la suit.
+     *
+     * <p>Seul l'archivage manuel changeait le statut. Une fin de suivi (départ de l'athlète,
+     * préavis du coach arrivé à terme, changement de coach) fermait la relation mais laissait la
+     * fiche « Active » dans l'espace du coach : un athlète actif sans coach, qui n'existe plus de
+     * ce côté — et qui, à côté de sa nouvelle fiche, passait pour un compte en double dans le
+     * back-office. La fiche reste consultable dans les archives ; revenir chez ce coach la
+     * réactive.</p>
+     */
+    private void archiveIfNobodyLeft(Athlete athlete) {
+        if (athlete == null || athlete.getStatus() == AthleteStatus.ARCHIVED
+                || PersonalSpaceService.isPersonal(athlete)) {
+            return;
+        }
+        boolean stillFollowed = relationRepository.findByAthleteIdAndActiveTrue(athlete.getId()).stream()
+                .anyMatch(CoachAthleteRelation::isActive);
+        if (!stillFollowed) {
+            athlete.setStatus(AthleteStatus.ARCHIVED);
+        }
+    }
+
     private void close(CoachAthleteRelation relation, UUID byUserId, String reason) {
         relation.end(byUserId, meaningful(reason));
     }
@@ -366,6 +390,7 @@ public class CoachingRelationService {
         if (!keepFutureWorkouts) {
             removeFutureWorkouts(athlete);
         }
+        archiveIfNobodyLeft(athlete);
         if (athleteUser != null && athleteUser.getAthlete() != null
                 && athleteUser.getAthlete().getId().equals(athlete.getId())) {
             detach(athleteUser, athlete, relation.getCoach().getFullName());
