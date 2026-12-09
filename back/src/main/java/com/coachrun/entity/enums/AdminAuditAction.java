@@ -46,6 +46,8 @@ public enum AdminAuditAction {
     CLUB_UPDATED("Club modifié"),
     CLUB_STATUS_CHANGED("Statut du club modifié"),
     CLUB_OFFER_CHANGED("Offre du club modifiée"),
+    ADMIN_EMAIL_SENT("E-mail envoyé depuis l'admin"),
+    FEEDBACK_REPLIED("Réponse à un retour bêta"),
     CLUB_DELETED("Club supprimé"),
 
     // --- Athlètes & invitations ---

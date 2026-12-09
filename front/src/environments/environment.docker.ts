@@ -15,5 +15,5 @@ export const environment = {
   apiUrl: '/api',
   serviceWorker: true,
   sentryDsn: '',
-  appVersion: '0.7.0-docker',
+  appVersion: '0.8.0-docker',
 };

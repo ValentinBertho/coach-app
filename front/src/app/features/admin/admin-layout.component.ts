@@ -89,6 +89,9 @@ export class AdminLayoutComponent implements OnInit {
     {
       label: 'Gestion',
       links: [
+        // La relation client : qui appeler, quel club décroche. En tête de la gestion, parce
+        // que c'est par là qu'on commence la journée côté comptes.
+        { path: '/admin/relations', label: 'Relation client', icon: 'users-round' },
         { path: '/admin/users', label: 'Utilisateurs', icon: 'users' },
         { path: '/admin/clubs', label: 'Clubs', icon: 'building-2' },
         { path: '/admin/athletes', label: 'Athlètes', icon: 'footprints' },

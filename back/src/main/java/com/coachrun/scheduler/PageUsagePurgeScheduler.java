@@ -36,6 +36,7 @@ public class PageUsagePurgeScheduler {
     private final UserActivityDayRepository activityDayRepository;
     private final ApiTimingDailyRepository apiTimingRepository;
     private final ClockService clock;
+    private final com.coachrun.service.AdminRelationService relations;
 
     @Value("${app.usage.activity-retention-months:13}")
     private int activityRetentionMonths;
@@ -76,5 +77,8 @@ public class PageUsagePurgeScheduler {
         if (timingRetentionDays > 0) {
             apiTimingRepository.deleteByTimingDayBefore(clock.today().minusDays(timingRetentionDays));
         }
+        // Notes, étiquettes et rappels n'ont pas de clé étrangère (ils visent un compte OU un
+        // club) : ce qui vise un compte ou un club supprimé part ici.
+        relations.purgeOrphans();
     }
 }

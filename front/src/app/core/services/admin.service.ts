@@ -26,6 +26,15 @@ import {
   ClubAdmin,
   ClubDetailAdmin,
   ClubOfferRequest,
+  ClubHealth,
+  RelationNote,
+  RelationPanel,
+  RelationReminder,
+  RelationTagCount,
+  RelationTagged,
+  RelationTarget,
+  RelationTemplate,
+  TimelineItem,
   CockpitFeedItem,
   CockpitHealth,
   CockpitKpis,
@@ -220,6 +229,61 @@ export class AdminService {
     return this.http.get<PageResponse<MailLogEntry>>(`${this.base}/mail/log`, {
       params: new HttpParams().set('page', page).set('size', size),
     });
+  }
+
+  // --- Relation client ---
+  relationPanel(type: RelationTarget, id: string): Observable<RelationPanel> {
+    return this.http.get<RelationPanel>(`${this.base}/relations/${type}/${id}`);
+  }
+  addRelationNote(type: RelationTarget, id: string, body: string): Observable<RelationNote> {
+    return this.http.post<RelationNote>(`${this.base}/relations/${type}/${id}/notes`, { body });
+  }
+  deleteRelationNote(noteId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/relations/notes/${noteId}`);
+  }
+  addRelationTag(type: RelationTarget, id: string, tag: string): Observable<void> {
+    return this.http.put<void>(`${this.base}/relations/${type}/${id}/tags/${encodeURIComponent(tag)}`, {});
+  }
+  removeRelationTag(type: RelationTarget, id: string, tag: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/relations/${type}/${id}/tags/${encodeURIComponent(tag)}`);
+  }
+  addRelationReminder(type: RelationTarget, id: string, dueOn: string, body: string): Observable<RelationReminder> {
+    return this.http.post<RelationReminder>(`${this.base}/relations/${type}/${id}/reminders`, { dueOn, body });
+  }
+  setReminderDone(reminderId: string, done: boolean): Observable<void> {
+    return this.http.patch<void>(`${this.base}/relations/reminders/${reminderId}`, {}, {
+      params: new HttpParams().set('done', done),
+    });
+  }
+  deleteReminder(reminderId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/relations/reminders/${reminderId}`);
+  }
+  openReminders(): Observable<RelationReminder[]> {
+    return this.http.get<RelationReminder[]>(`${this.base}/relations/reminders`);
+  }
+  relationTags(): Observable<RelationTagCount[]> {
+    return this.http.get<RelationTagCount[]>(`${this.base}/relations/tags`);
+  }
+  suggestedTags(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.base}/relations/tags/suggested`);
+  }
+  tagged(tag: string): Observable<RelationTagged[]> {
+    return this.http.get<RelationTagged[]>(`${this.base}/relations/tagged`, { params: new HttpParams().set('tag', tag) });
+  }
+  emailTemplates(): Observable<RelationTemplate[]> {
+    return this.http.get<RelationTemplate[]>(`${this.base}/relations/templates`);
+  }
+  sendUserEmail(userId: string, subject: string, body: string): Observable<RelationNote> {
+    return this.http.post<RelationNote>(`${this.base}/users/${userId}/email`, { subject, body });
+  }
+  userTimeline(userId: string): Observable<TimelineItem[]> {
+    return this.http.get<TimelineItem[]>(`${this.base}/users/${userId}/timeline`);
+  }
+  clubsHealth(): Observable<ClubHealth[]> {
+    return this.http.get<ClubHealth[]>(`${this.base}/clubs/health`);
+  }
+  clubHealth(id: string): Observable<ClubHealth> {
+    return this.http.get<ClubHealth>(`${this.base}/clubs/${id}/health`);
   }
 
   // --- Cockpit ---

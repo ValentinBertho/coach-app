@@ -4,6 +4,10 @@ package com.coachrun.entity.enums;
 public enum FeedbackStatus {
     /** Reçu, pas encore lu. C'est la file du matin. */
     NEW,
-    /** Lu et pris en compte (corrigé, planifié, ou répondu). */
+    /** Retenu : la demande est prévue, pas encore livrée. */
+    PLANNED,
+    /** Livré : corrigé ou ajouté dans une version. */
+    DONE,
+    /** Lu et classé sans suite à donner (répondu, doublon, hors sujet). */
     HANDLED
 }

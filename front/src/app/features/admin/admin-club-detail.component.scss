@@ -40,3 +40,17 @@ a.acd-tile:hover { border-color: var(--primary-light); box-shadow: var(--shadow-
   .acd-grid { grid-template-columns: minmax(0, 1fr); }
   .acd-side { position: static; }
 }
+
+.acd-health__score { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.acd-health__value {
+  font-size: var(--text-3xl); font-weight: 700; font-variant-numeric: tabular-nums;
+  width: 64px; height: 64px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--hairline); color: var(--ink);
+}
+.acd-health__value[data-level='GOOD'] { background: var(--success-bg); color: var(--success-text, var(--success)); }
+.acd-health__value[data-level='WATCH'] { background: var(--warning-bg); color: var(--warning-text, var(--warning)); }
+.acd-health__value[data-level='RISK'] { background: var(--danger-bg); color: var(--danger-text, var(--danger)); }
+.acd-health__parts { list-style: none; margin: 0; padding: 0; }
+.acd-health__parts li { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--sp-2); padding: var(--sp-1) 0; border-bottom: 1px solid var(--hairline); font-size: var(--text-sm); }
+.acd-health__parts li:last-child { border-bottom: 0; }
+.acd-health__parts .field-hint { grid-column: 1 / -1; font-size: var(--text-xs); }
