@@ -10,6 +10,8 @@ export interface Announcement {
   body: string | null;
   linkUrl: string | null;
   linkLabel: string | null;
+  /** INFO : titre, texte, lien. NPS : la question « recommanderais-tu… » notée de 0 à 10. */
+  kind?: 'INFO' | 'NPS';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +24,11 @@ export class AnnouncementService {
     return this.http
       .get<Announcement | null>(`${this.base}/current`, { observe: 'response' })
       .pipe(map((r) => (r.status === 204 ? null : r.body)));
+  }
+
+  /** Note NPS de 0 à 10, avec un mot facultatif. Répondre à nouveau remplace la note. */
+  answer(id: string, score: number, comment?: string | null): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/answer`, { score, comment: comment || null });
   }
 
   mark(id: string, what: 'seen' | 'click' | 'dismiss'): Observable<void> {

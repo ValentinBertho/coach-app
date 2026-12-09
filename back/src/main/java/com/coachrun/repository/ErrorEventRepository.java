@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +36,9 @@ public interface ErrorEventRepository extends JpaRepository<ErrorEvent, UUID> {
 
     @Query("select coalesce(sum(e.occurrences), 0) from ErrorEvent e where e.lastSeenAt > :after")
     long sumOccurrencesSeenAfter(@Param("after") Instant after);
+
+    /** Erreurs vues récemment et non ignorées : les candidates à une alerte de pic. */
+    List<ErrorEvent> findByStatusNotAndLastSeenAtAfter(ErrorEventStatus status, Instant after);
 
     /** Purge des erreurs closes qui ne se sont plus reproduites. Les ouvertes restent. */
     @Modifying

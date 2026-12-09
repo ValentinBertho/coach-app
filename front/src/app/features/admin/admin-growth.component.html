@@ -1,0 +1,214 @@
+<section class="page-header">
+  <div>
+    <h1 class="display-sm">Croissance</h1>
+    <p class="subtitle">D'où viennent les inscrits, ce que deviennent les essais, ce qu'en disent les utilisateurs.</p>
+  </div>
+</section>
+
+<!-- 7. Relances automatiques -->
+<section class="card au-block" data-testid="auto-nudges">
+  <header class="ai-hd">
+    <div>
+      <h2>Relances automatiques des coachs</h2>
+      <p class="field-hint">
+        Un e-mail signé Anne, une seule fois par coach et par motif : aucun athlète 3 jours après
+        l'inscription, ou des athlètes mais aucune séance après 7 jours. Inscrits des 30 derniers jours
+        seulement, jamais les essais ni ceux qui ont coupé leurs e-mails. Chaque envoi laisse une note sur la fiche.
+      </p>
+    </div>
+    @if (nudges(); as n) {
+      <div class="gr-switch">
+        <span class="badge" [class]="n.enabled ? 'badge-success' : 'badge-neutral'">
+          {{ n.enabled ? 'Actives' : 'Coupées' }}</span>
+        <button type="button" class="btn btn-sm" [disabled]="toggling()"
+                [class.btn-primary]="!n.enabled" [class.btn-ghost]="n.enabled"
+                [class.btn-danger]="confirmEnable()" (click)="toggleNudges(n)">
+          {{ n.enabled ? 'Couper' : confirmEnable() ? 'Confirmer : envoyer chaque jour à 10 h' : 'Activer' }}
+        </button>
+      </div>
+    }
+  </header>
+  @if (isFailed('nudges')) {
+    <div class="alert alert-danger al-error">
+      <strong>Les relances n'ont pas pu être chargées.</strong>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadNudges()">Réessayer</button>
+    </div>
+  } @else if (nudges(); as n) {
+    <div class="gr-cols">
+      <div>
+        <h3>{{ n.enabled ? 'Partiront demain à 10 h' : 'Partiraient si elles étaient actives' }}
+          <span class="field-hint">({{ n.pending.length }})</span></h3>
+        @if (n.pending.length) {
+          <ul class="gr-list">
+            @for (p of n.pending; track p.userId + p.kind) {
+              <li><a [routerLink]="['/admin/users', p.userId]">{{ p.name }}</a>
+                <span class="field-hint">{{ nudgeLabels[p.kind] }} · inscrit le {{ p.signedUpAt | date: 'd MMM' }}</span></li>
+            }
+          </ul>
+        } @else {
+          <p class="field-hint">Personne pour l'instant.</p>
+        }
+      </div>
+      <div>
+        <h3>Déjà envoyées <span class="field-hint">({{ n.sentNoAthlete }} « aucun athlète », {{ n.sentNoWorkout }} « aucune séance »)</span></h3>
+        @if (n.recent.length) {
+          <ul class="gr-list">
+            @for (r of n.recent; track r.userId + r.kind) {
+              <li><a [routerLink]="['/admin/users', r.userId]">{{ r.name || 'Compte supprimé' }}</a>
+                <span class="field-hint">{{ nudgeLabels[r.kind] }} · {{ r.at | date: 'd MMM HH:mm' }}</span></li>
+            }
+          </ul>
+        } @else {
+          <p class="field-hint">Aucune relance envoyée.</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="skeleton" style="height: 120px;"></div>
+  }
+</section>
+
+<div class="gr-grid">
+  <!-- 13. Origine des inscriptions -->
+  <section class="card au-block" data-testid="signup-sources">
+    <header class="ai-hd">
+      <h2>Origine des inscriptions</h2>
+      <div class="au-period" role="group" aria-label="Période">
+        @for (d of [30, 90, 365]; track d) {
+          <button type="button" class="btn btn-sm" [class.btn-primary]="days() === d"
+                  [class.btn-ghost]="days() !== d" (click)="setDays(d)">{{ d === 365 ? '1 an' : d + ' j' }}</button>
+        }
+      </div>
+    </header>
+    @if (isFailed('sources')) {
+      <div class="alert alert-danger al-error">
+        <strong>L'origine des inscriptions n'a pas pu être chargée.</strong>
+        <button type="button" class="btn btn-primary btn-sm" (click)="loadSources()">Réessayer</button>
+      </div>
+    } @else if (sources(); as s) {
+      <p class="field-hint">{{ s.coaches }} coachs et {{ s.athletes }} athlètes inscrits sur {{ s.days }} jours.</p>
+      @if (s.sources.length) {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Venus par</th><th></th><th class="num">Coachs</th><th class="num">Athlètes</th></tr></thead>
+            <tbody>
+              @for (x of s.sources; track x.label) {
+                <tr>
+                  <td>{{ x.label }}</td>
+                  <td class="gr-bar"><span class="au-share"><span class="au-share__fill"
+                      [style.width.%]="share(x.coaches + x.athletes, s.coaches + s.athletes) * 100"></span></span></td>
+                  <td class="num metric">{{ x.coaches }}</td>
+                  <td class="num metric">{{ x.athletes }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="field-hint">Aucune inscription sur la période.</p>
+      }
+      <p class="field-hint">
+        Noté depuis la 0.9.0 : premier contact du visiteur (lien d'un autre site, campagne, page d'arrivée),
+        sauf quand le parcours dit mieux (demande à un coach de l'annuaire, invitation).
+      </p>
+    } @else {
+      <div class="skeleton" style="height: 200px;"></div>
+    }
+  </section>
+
+  <div class="gr-side">
+    <!-- 12. Essais -->
+    <section class="card au-block" data-testid="trial-conversion">
+      <h2>Essais sans inscription</h2>
+      @if (sources(); as s) {
+        <p class="ai-big metric">{{ s.trialConversion === null ? '—' : (s.trialConversion | percent: '1.0-1') }}</p>
+        <p class="field-hint">
+          {{ s.trialSignups }} coach{{ s.trialSignups > 1 ? 's' : '' }} inscrit{{ s.trialSignups > 1 ? 's' : '' }}
+          après un essai, pour {{ s.trialsStarted }} essai{{ s.trialsStarted > 1 ? 's' : '' }} ouvert{{ s.trialsStarted > 1 ? 's' : '' }}
+          sur {{ s.days }} jours.
+          @if (s.countingSince) { Essais comptés depuis le {{ s.countingSince | date: 'd MMM yyyy' }}. }
+          @else { Les essais sont comptés à partir de la 0.9.0. }
+        </p>
+      } @else if (!isFailed('sources')) {
+        <div class="skeleton" style="height: 80px;"></div>
+      }
+    </section>
+
+    <!-- 9. NPS -->
+    <section class="card au-block" data-testid="nps-summary">
+      <h2>Satisfaction (NPS)</h2>
+      @if (isFailed('nps')) {
+        <p class="field-hint">Le dernier NPS n'a pas pu être chargé.</p>
+      } @else if (nps() === undefined) {
+        <div class="skeleton" style="height: 80px;"></div>
+      } @else if (nps(); as a) {
+        <p class="ai-big metric">{{ signed(a.nps) }}</p>
+        <p class="field-hint">« {{ a.title }} » · {{ a.answers }} réponse{{ a.answers > 1 ? 's' : '' }}
+          sur {{ a.seen }} vue{{ a.seen > 1 ? 's' : '' }}
+          @if (!a.live) { · terminée }</p>
+        <a routerLink="/admin/announcements" class="btn btn-ghost btn-sm">Détail et commentaires</a>
+      } @else {
+        <p class="field-hint">
+          Aucune question posée. Une annonce de genre « Question NPS » demande aux coachs et athlètes
+          s'ils recommanderaient Darilab, de 0 à 10, dans le bandeau de l'app.
+        </p>
+        <a routerLink="/admin/announcements" class="btn btn-primary btn-sm">Poser la question</a>
+      }
+    </section>
+  </div>
+</div>
+
+<!-- 3. Historique hebdomadaire -->
+<section class="card au-block" data-testid="growth-history">
+  <header class="ai-hd">
+    <div>
+      <h2>Semaine après semaine</h2>
+      <p class="field-hint">Photo prise chaque lundi à 6 h ; les 12 dernières semaines.
+        Elle garde aussi ce que la base ne sait pas retrouver après coup (clubs payants, totaux).</p>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" [disabled]="snapping()" (click)="snapshotNow()">
+      <app-icon name="refresh-cw" [size]="14" /> Prendre la photo maintenant</button>
+  </header>
+  @if (isFailed('history')) {
+    <div class="alert alert-danger al-error">
+      <strong>L'historique n'a pas pu être chargé.</strong>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadHistory()">Réessayer</button>
+    </div>
+  } @else if (history(); as h) {
+    @if (h.weeks.length) {
+      <div class="table-wrap">
+        <table class="data-table gr-history">
+          <thead>
+            <tr><th>Indicateur</th>
+              @for (w of shownWeeks().weeks; track w) { <th class="num">{{ w | date: 'd MMM' }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of h.metrics; track m.key) {
+              <tr>
+                <td>{{ m.label }}</td>
+                @for (v of shownValues(m); track $index) {
+                  <td class="num metric">
+                    @if (v === null) { <span class="field-hint">—</span> }
+                    @else {
+                      {{ m.unit === 'percent' ? (v | percent) : (v | number: '1.0-0') }}
+                      @if (trend(m, $index); as t) {
+                        <span class="gr-trend" [class.gr-trend--up]="t === 'up'" [class.gr-trend--down]="t === 'down'"
+                              [attr.aria-label]="t === 'up' ? 'en hausse' : 'en baisse'">{{ t === 'up' ? '▲' : '▼' }}</span>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="field-hint">Pas encore de photo : la première sera prise lundi à 6 h, avec les 11 semaines
+        d'avant recalculées. Le bouton la prend tout de suite.</p>
+    }
+  } @else {
+    <div class="skeleton" style="height: 200px;"></div>
+  }
+</section>

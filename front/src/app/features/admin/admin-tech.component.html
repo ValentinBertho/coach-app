@@ -1,7 +1,7 @@
 <section class="page-header">
   <div>
     <h1 class="display-sm">Santé technique</h1>
-    <p class="subtitle">Les sorties des montres arrivent-elles, et l'app répond-elle vite ?</p>
+    <p class="subtitle">Les sorties des montres arrivent-elles, l'app répond-elle vite, et chacun a-t-il la dernière version ?</p>
   </div>
 </section>
 
@@ -187,6 +187,84 @@
         </tbody>
       </table>
     </div>
+  } @else {
+    <p class="field-hint">Chargement…</p>
+  }
+</section>
+
+<!-- 16. Versions installées : une PWA peut rester des jours sur l'ancienne version. -->
+<section class="card au-block" id="versions" data-testid="app-versions">
+  <h2>Versions installées</h2>
+  @if (versionsFailed()) {
+    <div class="alert alert-danger al-error">
+      <strong>Les versions n'ont pas pu être chargées.</strong>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadVersions()">Réessayer</button>
+    </div>
+  } @else if (versions(); as v) {
+    <p class="field-hint">
+      Comptes vus ces {{ v.days }} derniers jours (hors administrateurs et essais).
+      Version actuelle : <strong>{{ v.currentVersion }}</strong>
+      @if (v.deployedAt) {, en ligne depuis le {{ v.deployedAt | date: 'd MMM HH:mm' }}}.
+    </p>
+    <div class="at-versions">
+      <div>
+        <p class="at-big metric">{{ share(v.upToDate, v.users) | percent }}</p>
+        <p class="field-hint">à jour ({{ v.upToDate }} sur {{ v.users }})</p>
+      </div>
+      <div>
+        <h3>Par version</h3>
+        <ul class="ai-bars">
+          @for (x of v.versions; track x.version) {
+            <li>
+              <span class="ai-bars__label">{{ x.version }} @if (x.current) { <span class="badge badge-success">actuelle</span> }</span>
+              <span class="au-share"><span class="au-share__fill" [style.width.%]="share(x.users, v.users) * 100"></span></span>
+              <span class="metric">{{ x.users }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+      <div>
+        <h3>Par appareil</h3>
+        <ul class="ai-bars">
+          @for (p of v.platforms; track p.label) {
+            <li>
+              <span class="ai-bars__label">{{ p.label }}</span>
+              <span class="au-share"><span class="au-share__fill" [style.width.%]="share(p.users, v.users) * 100"></span></span>
+              <span class="metric">{{ p.users }}</span>
+            </li>
+          }
+        </ul>
+        <p class="field-hint">« installée » : ouverte depuis l'écran d'accueil (PWA). Connu depuis la 0.9.0.</p>
+      </div>
+    </div>
+    <h3>Restés sur une ancienne version</h3>
+    @if (v.outdated.length) {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Compte</th><th>Version</th><th>Appareil</th><th>Vu</th><th></th></tr></thead>
+          <tbody>
+            @for (u of showAllOutdated() ? v.outdated : v.outdated.slice(0, 10); track u.id) {
+              <tr>
+                <td><a [routerLink]="['/admin/users', u.id]">{{ u.name }}</a>
+                  <div class="field-hint">{{ u.email }}</div></td>
+                <td class="metric">{{ u.version }}</td>
+                <td>{{ u.os || '—' }} · {{ modeLabel(u.mode) }}</td>
+                <td class="metric">{{ u.lastSeenAt ? (u.lastSeenAt | date: 'd MMM HH:mm') : '—' }}</td>
+                <td>@if (u.stuck) {
+                  <span class="badge badge-warning" title="Vu depuis la mise en ligne, toujours sur l'ancienne version : lui conseiller de fermer puis rouvrir l'app.">bloqué</span>
+                }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (v.outdated.length > 10) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="showAllOutdated.set(!showAllOutdated())">
+          {{ showAllOutdated() ? 'Réduire' : 'Voir les ' + v.outdated.length }}</button>
+      }
+    } @else {
+      <p class="field-hint">Personne : tous les comptes vus récemment ont la version actuelle.</p>
+    }
   } @else {
     <p class="field-hint">Chargement…</p>
   }

@@ -92,6 +92,9 @@ public class AuthService {
                 // l'invite à confirmer.
                 false,
                 request.soloPractice());
+        SignupSource source = SignupSource.fromCurrentRequest();
+        user.setSignupSource(source.source());
+        user.setSignupDetail(source.detail());
         user.setVerifyToken(randomToken());
         user.setVerifyExpiresAt(java.time.Instant.now().plus(7, java.time.temporal.ChronoUnit.DAYS));
 
@@ -461,6 +464,7 @@ public class AuthService {
         boolean firstActivation = user == null;
         if (user == null) {
             user = new User();
+            user.setSignupSource(SignupSource.INVITATION);
             user.setFullName(athlete.getFirstName() + " " + athlete.getLastName());
             user.setRole(UserRole.ATHLETE);
             user.setClub(athlete.getClub());

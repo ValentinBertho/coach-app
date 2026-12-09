@@ -81,6 +81,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     /** Version du front annoncée par le client. Absente d'un appel hors navigateur : on n'écrit rien. */
     public static final String APP_VERSION_HEADER = "X-App-Version";
+
+    /** {@code standalone} quand l'app tourne installée (PWA), {@code browser} sinon. */
+    public static final String APP_DISPLAY_HEADER = "X-App-Display";
     private final StreamTokenService streamTokens;
 
     @Override
@@ -199,7 +202,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // lieu, donc sans coût supplémentaire.
         activityTracker.touch(principal.userId(),
                 request.getHeader("User-Agent"),
-                request.getHeader(APP_VERSION_HEADER));
+                request.getHeader(APP_VERSION_HEADER),
+                request.getHeader(APP_DISPLAY_HEADER));
     }
 
     private AuthPrincipal toPrincipal(Claims claims) {

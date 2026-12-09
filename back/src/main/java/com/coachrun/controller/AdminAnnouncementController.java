@@ -2,6 +2,7 @@ package com.coachrun.controller;
 
 import com.coachrun.dto.request.AnnouncementRequest;
 import com.coachrun.dto.response.AdminAnnouncementResponse;
+import com.coachrun.dto.response.AdminNpsResponse;
 import com.coachrun.security.AuthPrincipal;
 import com.coachrun.service.AnnouncementService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -48,6 +49,11 @@ public class AdminAnnouncementController {
     @PutMapping("/{id}")
     public AdminAnnouncementResponse update(@PathVariable UUID id, @Valid @RequestBody AnnouncementRequest request) {
         return service.update(id, request);
+    }
+
+    @GetMapping("/{id}/nps")
+    public AdminNpsResponse nps(@PathVariable UUID id) {
+        return service.nps(id);
     }
 
     @DeleteMapping("/{id}")

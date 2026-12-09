@@ -1,6 +1,9 @@
 package com.coachrun.controller;
 
+import com.coachrun.dto.request.NpsAnswerRequest;
 import com.coachrun.dto.response.AnnouncementResponse;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.coachrun.security.AuthPrincipal;
 import com.coachrun.service.AnnouncementService;
 import com.coachrun.service.AnnouncementService.Interaction;
@@ -44,6 +47,13 @@ public class AnnouncementController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void click(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id) {
         service.mark(principal, id, Interaction.CLICKED);
+    }
+
+    @PostMapping("/{id}/answer")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void answer(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id,
+                       @Valid @RequestBody NpsAnswerRequest request) {
+        service.answer(principal, id, request);
     }
 
     @PostMapping("/{id}/dismiss")

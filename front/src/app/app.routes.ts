@@ -572,6 +572,12 @@ export const routes: Routes = [
           import('./features/admin/admin-insights.component').then((m) => m.AdminInsightsComponent),
       },
       {
+        // Croissance : origine des inscriptions, essais, NPS, relances automatiques, historique.
+        path: 'growth',
+        loadComponent: () =>
+          import('./features/admin/admin-growth.component').then((m) => m.AdminGrowthComponent),
+      },
+      {
         // Santé technique : synchros des montres, temps de réponse de l'API.
         path: 'tech',
         loadComponent: () =>

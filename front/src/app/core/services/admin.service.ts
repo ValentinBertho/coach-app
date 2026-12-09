@@ -44,6 +44,11 @@ import {
   ClubStatus,
   ActivationFunnel,
   AdminAnnouncement,
+  AppVersions,
+  AutoNudges,
+  GrowthHistory,
+  NpsResult,
+  SignupSources,
   Adoption,
   AnnouncementRequest,
   ApiTimings,
@@ -163,6 +168,36 @@ export class AdminService {
   sendDigest(): Observable<void> {
     return this.http.post<void>(`${this.base}/digest/send`, {});
   }
+  /** Versions du front en circulation, appareils, comptes restés en arrière. */
+  appVersions(days = 30): Observable<AppVersions> {
+    return this.http.get<AppVersions>(`${this.base}/tech/versions`, { params: { days } });
+  }
+
+  // --- Croissance ---
+  growthHistory(weeks = 26): Observable<GrowthHistory> {
+    return this.http.get<GrowthHistory>(`${this.base}/growth/history`, { params: { weeks } });
+  }
+
+  snapshotNow(): Observable<GrowthHistory> {
+    return this.http.post<GrowthHistory>(`${this.base}/growth/history/snapshot`, {});
+  }
+
+  signupSources(days = 90): Observable<SignupSources> {
+    return this.http.get<SignupSources>(`${this.base}/growth/sources`, { params: { days } });
+  }
+
+  autoNudges(): Observable<AutoNudges> {
+    return this.http.get<AutoNudges>(`${this.base}/growth/nudges`);
+  }
+
+  setAutoNudges(enabled: boolean): Observable<AutoNudges> {
+    return this.http.put<AutoNudges>(`${this.base}/growth/nudges`, { enabled });
+  }
+
+  announcementNps(id: string): Observable<NpsResult> {
+    return this.http.get<NpsResult>(`${this.base}/announcements/${id}/nps`);
+  }
+
   announcements(): Observable<AdminAnnouncement[]> {
     return this.http.get<AdminAnnouncement[]>(`${this.base}/announcements`);
   }

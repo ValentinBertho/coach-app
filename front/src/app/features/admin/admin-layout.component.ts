@@ -80,6 +80,7 @@ export class AdminLayoutComponent implements OnInit {
         },
         // Le hub de pilotage : ce que les gens font de l'application, et ce qui y casse.
         { path: '/admin/insights', label: 'Indicateurs', icon: 'trending-up' },
+        { path: '/admin/growth', label: 'Croissance', icon: 'rocket' },
         { path: '/admin/usage', label: 'Usage des écrans', icon: 'timer' },
         { path: '/admin/tech', label: 'Santé technique', icon: 'heart-pulse' },
         { path: '/admin/errors', label: 'Erreurs', icon: 'bug' },

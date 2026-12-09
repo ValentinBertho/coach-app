@@ -829,9 +829,41 @@ export interface AdminAnnouncement {
   seen: number;
   clicked: number;
   dismissed: number;
+  kind: AnnouncementKind;
+  /** Réponses reçues (bandeau NPS). */
+  answers: number;
+  /** Score NPS de -100 à 100, `null` sans réponse. */
+  nps: number | null;
+}
+
+export type AnnouncementKind = 'INFO' | 'NPS';
+
+export interface NpsVerbatim {
+  at: string;
+  score: number;
+  comment: string;
+  role: 'COACH' | 'ATHLETE' | null;
+  userId: string;
+  name: string | null;
+}
+
+export interface NpsResult {
+  announcementId: string;
+  title: string;
+  answers: number;
+  seen: number;
+  nps: number | null;
+  promoters: number;
+  passives: number;
+  detractors: number;
+  /** Nombre de réponses par note, de 0 à 10. */
+  distribution: number[];
+  byRole: { role: 'COACH' | 'ATHLETE'; answers: number; nps: number | null }[];
+  verbatims: NpsVerbatim[];
 }
 
 export interface AnnouncementRequest {
+  kind?: AnnouncementKind;
   title: string;
   body?: string | null;
   audience?: AnnouncementAudience;
@@ -1028,4 +1060,69 @@ export interface ClubHealth {
   coachLastSeenAt: string | null;
   parts: ClubHealthPart[];
   tags: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Croissance (lot C)
+// ---------------------------------------------------------------------------
+
+export interface GrowthMetricHistory {
+  key: string;
+  label: string;
+  unit: 'count' | 'percent';
+  values: (number | null)[];
+}
+
+export interface GrowthHistory {
+  weeks: string[];
+  metrics: GrowthMetricHistory[];
+}
+
+export interface SignupSourceCount {
+  source: string | null;
+  label: string;
+  coaches: number;
+  athletes: number;
+}
+
+export interface SignupSources {
+  days: number;
+  coaches: number;
+  athletes: number;
+  sources: SignupSourceCount[];
+  trialsStarted: number;
+  trialSignups: number;
+  trialConversion: number | null;
+  countingSince: string | null;
+}
+
+export type NudgeKind = 'NO_ATHLETE' | 'NO_WORKOUT';
+
+export interface AutoNudges {
+  enabled: boolean;
+  sentNoAthlete: number;
+  sentNoWorkout: number;
+  recent: { userId: string; name: string | null; kind: NudgeKind; at: string }[];
+  pending: { userId: string; name: string; kind: NudgeKind; signedUpAt: string }[];
+}
+
+export interface AppVersions {
+  days: number;
+  currentVersion: string;
+  deployedAt: string | null;
+  users: number;
+  upToDate: number;
+  versions: { version: string; users: number; current: boolean }[];
+  platforms: { os: string; mode: 'standalone' | 'browser' | null; label: string; users: number }[];
+  outdated: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    version: string;
+    os: string | null;
+    mode: 'standalone' | 'browser' | null;
+    lastSeenAt: string | null;
+    stuck: boolean;
+  }[];
 }

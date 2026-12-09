@@ -1,6 +1,7 @@
 package com.coachrun.dto.request;
 
 import com.coachrun.entity.enums.AnnouncementAudience;
+import com.coachrun.entity.enums.AnnouncementKind;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -15,6 +16,7 @@ import java.time.Instant;
  *                 pour qu'une annonce ne puisse pas porter un lien {@code javascript:}
  * @param startsAt début d'affichage, maintenant si absent
  * @param endsAt   fin d'affichage, aucune si absent
+ * @param kind     INFO (par défaut) ou NPS : le bandeau pose alors la question de 0 à 10
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record AnnouncementRequest(
@@ -26,5 +28,6 @@ public record AnnouncementRequest(
         @Size(max = 60) String linkLabel,
         Instant startsAt,
         Instant endsAt,
-        Boolean active) {
+        Boolean active,
+        AnnouncementKind kind) {
 }

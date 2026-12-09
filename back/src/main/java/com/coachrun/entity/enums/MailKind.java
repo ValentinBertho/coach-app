@@ -70,6 +70,12 @@ public enum MailKind {
     FEEDBACK_REPLY(true),
 
     /** Envoi non classé — ne devrait pas apparaître ; sa présence signale un oubli de classement. */
+    /** Pic d'erreurs (20 en une heure) : prévient l'équipe sans attendre le résumé du lundi. */
+    ERROR_ALERT(true),
+
+    /** Relance automatique d'un coach qui n'a pas démarré (aucun athlète, aucune séance). */
+    AUTO_NUDGE(false),
+
     OTHER(false);
 
     private final boolean transactional;
@@ -100,6 +106,8 @@ public enum MailKind {
             case PILOTAGE_DIGEST -> "Résumé de pilotage";
             case ADMIN_MESSAGE -> "Message de l'équipe";
             case FEEDBACK_REPLY -> "Réponse à un retour";
+            case ERROR_ALERT -> "Alerte d'erreurs";
+            case AUTO_NUDGE -> "Relance automatique";
             case OTHER -> "Non classé";
         };
     }

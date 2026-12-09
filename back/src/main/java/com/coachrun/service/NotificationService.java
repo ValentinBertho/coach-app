@@ -1283,6 +1283,48 @@ public class NotificationService {
         send(to.getEmail(), subject, paragraphs(text), audienceOf(to), MailKind.ADMIN_MESSAGE);
     }
 
+    /** Une erreur en pic, pour l'alerte : titre, occurrences dans l'heure, lien vers sa fiche. */
+    public record ErrorSpike(java.util.UUID id, String title, long count, String path) {
+    }
+
+    /**
+     * Alerte « pic d'erreurs » aux administrateurs : une ou plusieurs erreurs ont dépassé le seuil
+     * en une heure. Transactionnelle (elle part même si l'administrateur a coupé les e-mails de
+     * routine) : c'est l'équivalent d'un appel, pas d'une lettre d'information.
+     */
+    public void notifyErrorSpike(User admin, java.util.List<ErrorSpike> spikes, int threshold) {
+        if (admin == null || admin.getEmail() == null || spikes == null || spikes.isEmpty()) {
+            return;
+        }
+        StringBuilder items = new StringBuilder();
+        for (ErrorSpike e : spikes) {
+            items.append("<li><a href=\"").append(frontendUrl).append("/admin/errors\">")
+                    .append(esc(e.title())).append("</a> : <b>").append(e.count()).append("</b> fois")
+                    .append(e.path() != null ? " (" + esc(e.path()) + ")" : "").append("</li>");
+        }
+        ErrorSpike top = spikes.get(0);
+        String subject = spikes.size() == 1
+                ? "Pic d'erreurs : " + top.count() + " fois en une heure"
+                : "Pic d'erreurs : " + spikes.size() + " erreurs au-dessus de " + threshold + " en une heure";
+        String html = "<p>Bonjour,</p><p>" + (spikes.size() == 1 ? "Une erreur s'est produite" : "Ces erreurs se sont produites")
+                + " au moins " + threshold + " fois dans la dernière heure :</p><ul>" + items + "</ul>"
+                + "<p style=\"color:#6b7280\">Pas d'autre alerte pour la même erreur avant 6 heures.</p>"
+                + cta("Ouvrir le journal des erreurs", frontendUrl + "/admin/errors");
+        send(admin.getEmail(), subject, html, Audience.ADMIN, MailKind.ERROR_ALERT);
+    }
+
+    /**
+     * Relance automatique d'un coach qui n'a pas démarré. Texte écrit à la main (tutoiement, signé
+     * Anne) : il doit se lire comme un mot de l'équipe, pas comme une notification.
+     */
+    public void sendAutoNudge(User to, String subject, String text, String ctaLabel, String ctaPath) {
+        if (to == null || to.getEmail() == null) {
+            return;
+        }
+        send(to.getEmail(), subject, paragraphs(text) + cta(ctaLabel, frontendUrl + ctaPath),
+                Audience.COACH, MailKind.AUTO_NUDGE);
+    }
+
     /** Réponse de l'équipe à un retour de bêta, avec le retour d'origine rappelé en citation. */
     public void notifyFeedbackReply(User to, String original, String reply) {
         if (to == null || to.getEmail() == null) {

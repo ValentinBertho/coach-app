@@ -102,6 +102,13 @@ public class AthleteAccountService {
         user.setTermsAcceptedAt(Instant.now());
         user.setVerifyToken(UUID.randomUUID().toString().replace("-", ""));
         user.setVerifyExpiresAt(Instant.now().plus(7, ChronoUnit.DAYS));
+        // Ce que le parcours dit l'emporte sur le premier contact : une demande à un coach de
+        // l'annuaire, un lien d'invitation ouvert avant l'inscription.
+        SignupSource source = draft != null ? SignupSource.forced(SignupSource.DIRECTORY)
+                : StringUtils.hasText(request.inviteToken()) ? SignupSource.forced(SignupSource.INVITATION)
+                : SignupSource.fromCurrentRequest();
+        user.setSignupSource(source.source());
+        user.setSignupDetail(source.detail());
         user = userRepository.save(user);
 
         AthleteAccount account = new AthleteAccount();

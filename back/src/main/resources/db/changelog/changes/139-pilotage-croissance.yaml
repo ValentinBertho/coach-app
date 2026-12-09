@@ -1,0 +1,149 @@
+# ============================================================================
+# 139 — Pilotage, lot C : croissance et robustesse.
+#
+#   error_events     : de quoi repérer un pic (compteur de début de fenêtre, dernière alerte).
+#   kpi_snapshots    : photo hebdomadaire des indicateurs, pour un historique au-delà de 12 semaines
+#                      et pour les chiffres qui n'ont pas d'historique en base (clubs payants…).
+#   users            : origine de l'inscription (annuaire, invitation, essai, recherche…) et mode
+#                      d'affichage à la dernière visite (PWA installée ou navigateur).
+#   funnel_counters  : compteurs anonymes par jour (essais ouverts), sans lien avec un compte.
+#   announcements    : genre de bandeau (INFO, NPS) ; nps_responses : les notes de 0 à 10.
+#   auto_nudges      : relances automatiques déjà envoyées (une seule par coach et par motif).
+#   admin_settings   : réglages du back-office (relances automatiques activées ou non).
+#
+#   Additif : aucune donnée existante modifiée.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 139-error-alerts
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: error_events
+            columns:
+              - column: { name: alert_baseline, type: BIGINT }
+              - column: { name: alert_baseline_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: alerted_at, type: TIMESTAMP WITH TIME ZONE }
+
+  - changeSet:
+      id: 139-kpi-snapshots
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: kpi_snapshots
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: week_start, type: DATE, constraints: { nullable: false } }
+              - column: { name: metric, type: VARCHAR(40), constraints: { nullable: false } }
+              - column: { name: metric_value, type: DOUBLE PRECISION }
+        - addUniqueConstraint:
+            tableName: kpi_snapshots
+            columnNames: week_start, metric
+            constraintName: uq_kpi_snapshot
+
+  - changeSet:
+      id: 139-signup-source
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column: { name: signup_source, type: VARCHAR(40) }
+              - column: { name: signup_detail, type: VARCHAR(160) }
+              - column: { name: last_display_mode, type: VARCHAR(16) }
+
+  - changeSet:
+      id: 139-funnel-counters
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: funnel_counters
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: counter_day, type: DATE, constraints: { nullable: false } }
+              - column: { name: kind, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: counter_value, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: funnel_counters
+            columnNames: counter_day, kind
+            constraintName: uq_funnel_counter
+
+  - changeSet:
+      id: 139-nps
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: announcements
+            columns:
+              - column: { name: kind, type: VARCHAR(16), defaultValue: INFO, constraints: { nullable: false } }
+        - createTable:
+            tableName: nps_responses
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column:
+                  name: announcement_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_nps_responses_announcement
+                    references: announcements(id)
+                    deleteCascade: true
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_nps_responses_user
+                    references: users(id)
+                    deleteCascade: true
+              - column: { name: role, type: VARCHAR(20) }
+              - column: { name: score, type: INT, constraints: { nullable: false } }
+              - column: { name: comment, type: VARCHAR(2000) }
+        - addUniqueConstraint:
+            tableName: nps_responses
+            columnNames: announcement_id, user_id
+            constraintName: uq_nps_response
+
+  - changeSet:
+      id: 139-auto-nudges
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: auto_nudges
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_auto_nudges_user
+                    references: users(id)
+                    deleteCascade: true
+              - column: { name: kind, type: VARCHAR(32), constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: auto_nudges
+            columnNames: user_id, kind
+            constraintName: uq_auto_nudge
+        - createTable:
+            tableName: admin_settings
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: setting_key, type: VARCHAR(60), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_admin_setting_key } }
+              - column: { name: setting_value, type: VARCHAR(400) }
+              - column: { name: updated_by, type: UUID }

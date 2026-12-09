@@ -4,6 +4,7 @@ import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Observable, finalize, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { clearFeedbackQueue } from './feedback-queue.storage';
+import { markTrialStarted } from '../signup-source';
 import {
   AuthResponse,
   ClubCreationRequestSubmission,
@@ -283,7 +284,11 @@ export class AuthService {
   startTrial(): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${environment.apiUrl}/public/trial`, {})
-      .pipe(tap((res) => this.applySession(res)));
+      .pipe(tap((res) => {
+        // Une inscription qui suivrait dans ce navigateur viendra de cet essai.
+        markTrialStarted();
+        this.applySession(res);
+      }));
   }
 
   /** Dans un essai : passe du côté coach au côté athlète, ou l'inverse. */

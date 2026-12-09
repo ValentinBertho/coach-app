@@ -11,6 +11,8 @@ import com.coachrun.entity.enums.DeviceProvider;
 import com.coachrun.integration.CorosMcpClient;
 import com.coachrun.integration.GarminClient;
 import com.coachrun.integration.StravaClient;
+import com.coachrun.util.ClientProfile;
+import com.coachrun.entity.enums.UserRole;
 import com.coachrun.repository.ApiTimingDailyRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -45,6 +47,7 @@ public class AdminTechService {
     private final StravaClient stravaClient;
     private final GarminClient garminClient;
     private final CorosMcpClient corosClient;
+    private final ScheduledTaskMonitor taskMonitor;
 
     @Value("${app.version:dev}")
     private String version;
@@ -159,5 +162,94 @@ public class AdminTechService {
             if (cumulative >= target) return bounds[i];
         }
         return null;
+    }
+
+    // =========================================================================================
+    // Versions installées
+    // =========================================================================================
+
+    /**
+     * Versions du front en circulation, appareils, et comptes restés en arrière.
+     *
+     * <p>Le front est une PWA : un téléphone garde la version qu'il a en cache tant que le service
+     * worker n'a pas pris la nouvelle. Un compte vu <b>après</b> la mise en ligne et toujours sur
+     * l'ancienne version est « bloqué » : c'est lui qu'il faut aider (fermer et rouvrir l'app).</p>
+     */
+    public AdminTechResponse.Versions versions(int days) {
+        int d = Math.max(1, Math.min(90, days));
+        Instant since = clock.instant().minus(Duration.ofDays(d));
+        Instant deployedAt = taskMonitor.startedAt();
+        List<Object[]> rows = em.createQuery("""
+                        select u.id, u.fullName, u.email, u.role, u.lastAppVersion, u.lastUserAgent,
+                               u.lastDisplayMode, u.lastSeenAt
+                        from User u
+                        where u.lastSeenAt >= :since and u.role <> :admin and lower(u.email) not like '%.essai.invalid'
+                        """, Object[].class)
+                .setParameter("since", since).setParameter("admin", UserRole.PLATFORM_ADMIN)
+                .getResultList();
+        Map<String, Long> byVersion = new HashMap<>();
+        Map<String, Long> byPlatform = new LinkedHashMap<>();
+        List<AdminTechResponse.OutdatedUser> outdated = new ArrayList<>();
+        long upToDate = 0;
+        for (Object[] r : rows) {
+            String v = (String) r[4];
+            String key = v == null ? "inconnue" : v;
+            byVersion.merge(key, 1L, Long::sum);
+            String os = ClientProfile.of((String) r[5]).os();
+            String mode = (String) r[6];
+            byPlatform.merge((os == null ? "Autre" : os) + "|" + (mode == null ? "" : mode), 1L, Long::sum);
+            // « 0.9.0-pwa » est à jour face à « 0.9.0 » : le suffixe dit la cible du build, pas la version.
+            if (v != null && compareVersions(v, version) == 0) {
+                upToDate++;
+            } else if (v != null && compareVersions(v, version) < 0) {
+                Instant seen = (Instant) r[7];
+                boolean stuck = deployedAt != null && seen != null
+                        && seen.isAfter(deployedAt.plus(Duration.ofMinutes(30)));
+                outdated.add(new AdminTechResponse.OutdatedUser((java.util.UUID) r[0], (String) r[1], (String) r[2],
+                        String.valueOf(r[3]), v, os, mode, seen, stuck));
+            }
+        }
+        List<AdminTechResponse.VersionCount> versions = byVersion.entrySet().stream()
+                .map(e -> new AdminTechResponse.VersionCount(e.getKey(), e.getValue(),
+                        !e.getKey().equals("inconnue") && compareVersions(e.getKey(), version) == 0))
+                .sorted((a, b) -> a.version().equals("inconnue") ? 1 : b.version().equals("inconnue") ? -1
+                        : compareVersions(b.version(), a.version()))
+                .toList();
+        List<AdminTechResponse.PlatformCount> platforms = byPlatform.entrySet().stream()
+                .map(e -> {
+                    String[] p = e.getKey().split("\\|", -1);
+                    String mode = p[1].isEmpty() ? null : p[1];
+                    String label = p[0] + (mode == null ? "" : mode.equals("standalone") ? " · installée" : " · navigateur");
+                    return new AdminTechResponse.PlatformCount(p[0], mode, label, e.getValue());
+                })
+                .sorted(Comparator.comparingLong(AdminTechResponse.PlatformCount::users).reversed())
+                .toList();
+        outdated.sort(Comparator.comparing(AdminTechResponse.OutdatedUser::stuck).reversed()
+                .thenComparing(AdminTechResponse.OutdatedUser::lastSeenAt, Comparator.nullsLast(Comparator.reverseOrder())));
+        return new AdminTechResponse.Versions(d, version, deployedAt, rows.size(), upToDate, versions, platforms,
+                outdated.size() > 100 ? outdated.subList(0, 100) : outdated);
+    }
+
+    /**
+     * Compare deux versions « 0.9.0 », « 0.10.1-beta » partie par partie, numériquement. Une
+     * partie non numérique compte pour 0 : « dev » n'est jamais en avance sur une vraie version.
+     */
+    public static int compareVersions(String a, String b) {
+        String[] x = a.split("[.-]"), y = b.split("[.-]");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
+            if (p != q) {
+                return Integer.compare(p, q);
+            }
+        }
+        return 0;
+    }
+
+    private static int num(String s) {
+        try {
+            return Integer.parseInt(s.replaceAll("\\D", ""));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 }

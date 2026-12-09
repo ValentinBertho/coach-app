@@ -1,6 +1,7 @@
 package com.coachrun.entity;
 
 import com.coachrun.entity.enums.AnnouncementAudience;
+import com.coachrun.entity.enums.AnnouncementKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,6 +37,10 @@ public class Announcement extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "audience", nullable = false, length = 16)
     private AnnouncementAudience audience = AnnouncementAudience.ALL;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", nullable = false, length = 16)
+    private AnnouncementKind kind = AnnouncementKind.INFO;
 
     /** Lien interne (« /app/library/course ») ou externe (https). */
     @Column(name = "link_url", length = 255)
