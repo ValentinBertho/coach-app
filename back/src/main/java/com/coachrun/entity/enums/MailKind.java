@@ -63,6 +63,12 @@ public enum MailKind {
     /** Résumé hebdomadaire du hub de pilotage, le lundi, aux administrateurs. Routine. */
     PILOTAGE_DIGEST(false),
 
+    /** E-mail écrit par un administrateur depuis la fiche d'un compte. Transactionnel : envoyé à la main, attendu. */
+    ADMIN_MESSAGE(true),
+
+    /** Réponse de l'équipe à un retour de bêta. Transactionnel : l'auteur l'attend. */
+    FEEDBACK_REPLY(true),
+
     /** Envoi non classé — ne devrait pas apparaître ; sa présence signale un oubli de classement. */
     OTHER(false);
 
@@ -92,6 +98,8 @@ public enum MailKind {
             case UNAVAILABILITY -> "Indisponibilité";
             case WEEKLY_RECAP -> "Bilan hebdomadaire";
             case PILOTAGE_DIGEST -> "Résumé de pilotage";
+            case ADMIN_MESSAGE -> "Message de l'équipe";
+            case FEEDBACK_REPLY -> "Réponse à un retour";
             case OTHER -> "Non classé";
         };
     }

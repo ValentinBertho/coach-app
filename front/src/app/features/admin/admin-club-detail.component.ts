@@ -13,6 +13,7 @@ import {
   CLUB_OFFER_LABELS,
   CLUB_STATUS_LABELS,
   ClubOffer,
+  ClubHealth,
   ClubDetailAdmin,
   ClubStatus,
   clubStatusBadge,
@@ -34,11 +35,14 @@ import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.com
  * savoir. Les compteurs sont maintenant sous les yeux au moment du geste, et la confirmation
  * demande de recopier un mot.</p>
  */
+import { AdminRelationPanelComponent } from './admin-relation-panel.component';
+
 @Component({
   selector: 'app-admin-club-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    AdminRelationPanelComponent,
     RouterLink,
     IconComponent,
     SkeletonComponent,
@@ -59,6 +63,8 @@ export class AdminClubDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly failed = signal(false);
   readonly busy = signal(false);
+  /** Score de santé : chargé à part, son échec ne gêne pas la fiche. */
+  readonly health = signal<ClubHealth | null>(null);
 
   readonly statuses: ClubStatus[] = ['ACTIVE', 'SUSPENDED'];
   readonly statusLabels = CLUB_STATUS_LABELS;
@@ -79,6 +85,10 @@ export class AdminClubDetailComponent implements OnInit {
   }
 
   load(): void {
+    this.admin.clubHealth(this.id()).subscribe({
+      next: (h) => this.health.set(h),
+      error: () => this.health.set(null),
+    });
     this.loading.set(true);
     this.failed.set(false);
     this.admin.clubDetail(this.id()).subscribe({

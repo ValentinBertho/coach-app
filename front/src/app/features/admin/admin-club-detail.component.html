@@ -119,6 +119,27 @@
     </div>
 
     <aside class="acd-side">
+      @if (health(); as h) {
+        <section class="card acd-health" data-testid="club-health">
+          <h2 class="acd-h2">Santé du club</h2>
+          <div class="acd-health__score">
+            <span class="acd-health__value" [attr.data-level]="h.level">{{ h.score }}</span>
+            <span><strong>{{ h.levelLabel }}</strong><br><span class="field-hint">sur 100</span></span>
+          </div>
+          <ul class="acd-health__parts">
+            @for (p of h.parts; track p.key) {
+              <li>
+                <span>{{ p.label }}</span>
+                <span class="metric">{{ p.points }}/{{ p.max }}</span>
+                <span class="field-hint">{{ p.detail }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <app-admin-relation-panel type="clubs" [targetId]="c.id" />
+
       <section class="card">
         <h2 class="acd-h2">Réglages</h2>
         <div class="form-group">

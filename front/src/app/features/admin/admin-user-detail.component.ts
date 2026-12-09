@@ -41,10 +41,15 @@ import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.com
  * impersonation passent par {@code ConfirmService} ; le serveur les consigne toutes au journal
  * d'audit, y compris quand elles échouent sur un garde-fou.</p>
  */
+import { AdminRelationPanelComponent } from './admin-relation-panel.component';
+import { AdminUserTimelineComponent } from './admin-user-timeline.component';
+
 @Component({
   selector: 'app-admin-user-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AdminRelationPanelComponent,
+    AdminUserTimelineComponent,
     FormsModule,
     RouterLink,
     IconComponent,

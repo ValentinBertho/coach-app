@@ -934,3 +934,98 @@ export interface CockpitFeedItem {
   link: string | null;
   refId: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Relation client
+// ---------------------------------------------------------------------------
+
+/** Segment d'adresse : `users` pour un compte, `clubs` pour un club. */
+export type RelationTarget = 'users' | 'clubs';
+
+export interface RelationNote {
+  id: string;
+  kind: 'NOTE' | 'EMAIL';
+  subject: string | null;
+  body: string;
+  authorName: string | null;
+  createdAt: string;
+}
+
+export interface RelationReminder {
+  id: string;
+  targetType: 'USER' | 'CLUB';
+  targetId: string;
+  targetLabel: string | null;
+  dueOn: string;
+  body: string;
+  doneAt: string | null;
+  createdByName: string | null;
+  overdue: boolean;
+}
+
+export interface RelationPanel {
+  targetType: 'USER' | 'CLUB';
+  targetId: string;
+  tags: string[];
+  notes: RelationNote[];
+  reminders: RelationReminder[];
+}
+
+export interface RelationTagCount {
+  tag: string;
+  count: number;
+}
+
+export interface RelationTagged {
+  targetType: 'USER' | 'CLUB';
+  targetId: string;
+  label: string;
+  detail: string | null;
+  tags: string[];
+}
+
+export interface RelationTemplate {
+  key: string;
+  label: string;
+  subject: string;
+  body: string;
+}
+
+export type TimelineKind =
+  | 'SIGNUP'
+  | 'SEEN'
+  | 'MILESTONE'
+  | 'WATCH'
+  | 'MAIL'
+  | 'AUDIT'
+  | 'NOTE'
+  | 'ADMIN_MAIL'
+  | 'FEEDBACK';
+
+export interface TimelineItem {
+  at: string;
+  kind: TimelineKind;
+  title: string;
+  detail: string | null;
+}
+
+export interface ClubHealthPart {
+  key: string;
+  label: string;
+  points: number;
+  max: number;
+  detail: string;
+}
+
+export interface ClubHealth {
+  clubId: string;
+  name: string;
+  offer: string;
+  score: number;
+  level: 'GOOD' | 'WATCH' | 'RISK' | 'EMPTY';
+  levelLabel: string;
+  activeAthletes: number;
+  coachLastSeenAt: string | null;
+  parts: ClubHealthPart[];
+  tags: string[];
+}

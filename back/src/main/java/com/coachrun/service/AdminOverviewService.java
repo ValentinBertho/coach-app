@@ -82,6 +82,7 @@ public class AdminOverviewService {
     private final com.coachrun.integration.CorosMcpClient corosClient;
     private final com.coachrun.repository.ErrorEventRepository errorEventRepository;
     private final ModerationQueueService moderation;
+    private final com.coachrun.repository.AdminReminderRepository reminderRepository;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -177,6 +178,15 @@ public class AdminOverviewService {
                     "Erreurs serveur ou navigateur pas encore regardées. Une erreur marquée "
                             + "résolue qui revient repasse en tête de file.",
                     "Voir les erreurs", "/admin/errors", openErrors24h));
+        }
+
+        // --- Rappels de relation client arrivés à échéance : ce qu'on s'était promis de faire. ---
+        long dueReminders = reminderRepository.countByDoneAtIsNullAndDueOnLessThanEqual(clock.today());
+        if (dueReminders > 0) {
+            out.add(AdminSignalResponse.of("reminders-due", AdminSignalResponse.WARNING,
+                    dueReminders + " rappel" + plural(dueReminders) + " à faire aujourd'hui",
+                    "Relances et rendez-vous notés sur les fiches des comptes et des clubs.",
+                    "Voir les rappels", "/admin/relations", dueReminders));
         }
 
         // --- Canal e-mail : c'est lui qui casse en premier, et en silence. ---

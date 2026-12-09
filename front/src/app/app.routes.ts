@@ -578,6 +578,12 @@ export const routes: Routes = [
           import('./features/admin/admin-tech.component').then((m) => m.AdminTechComponent),
       },
       {
+        // Relation client : rappels, santé des clubs, étiquettes.
+        path: 'relations',
+        loadComponent: () =>
+          import('./features/admin/admin-relations.component').then((m) => m.AdminRelationsComponent),
+      },
+      {
         // Bandeaux d'annonce affichés dans l'app.
         path: 'announcements',
         loadComponent: () =>

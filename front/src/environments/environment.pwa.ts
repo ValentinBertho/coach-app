@@ -12,5 +12,5 @@ export const environment = {
   apiUrl: 'http://localhost:8080/api',
   serviceWorker: true,
   sentryDsn: '',
-  appVersion: '0.7.0-pwa',
+  appVersion: '0.8.0-pwa',
 };

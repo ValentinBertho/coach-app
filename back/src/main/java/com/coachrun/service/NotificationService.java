@@ -1272,6 +1272,47 @@ public class NotificationService {
         send(admin.getEmail(), subject, html, Audience.ADMIN, MailKind.PILOTAGE_DIGEST);
     }
 
+    /**
+     * E-mail écrit par un administrateur depuis la fiche d'un compte. Le texte est saisi en clair :
+     * chaque paragraphe devient un paragraphe HTML, tout est échappé.
+     */
+    public void sendAdminMessage(User to, String subject, String text) {
+        if (to == null || to.getEmail() == null) {
+            return;
+        }
+        send(to.getEmail(), subject, paragraphs(text), audienceOf(to), MailKind.ADMIN_MESSAGE);
+    }
+
+    /** Réponse de l'équipe à un retour de bêta, avec le retour d'origine rappelé en citation. */
+    public void notifyFeedbackReply(User to, String original, String reply) {
+        if (to == null || to.getEmail() == null) {
+            return;
+        }
+        String quoted = original == null ? "" : original.length() > 600 ? original.substring(0, 599) + "…" : original;
+        String html = paragraphs(reply)
+                + "<p style=\"color:#6b7280;border-left:3px solid #e5e7eb;padding-left:12px;margin-top:24px\">"
+                + "Ton retour :<br>" + esc(quoted).replace("\n", "<br>") + "</p>";
+        send(to.getEmail(), "Réponse à ton retour sur Darilab", html, audienceOf(to), MailKind.FEEDBACK_REPLY);
+    }
+
+    private String paragraphs(String text) {
+        StringBuilder out = new StringBuilder();
+        for (String block : (text == null ? "" : text.trim()).split("\\n\\s*\\n")) {
+            if (!block.isBlank()) {
+                out.append("<p>").append(esc(block.trim()).replace("\n", "<br>")).append("</p>");
+            }
+        }
+        return out.toString();
+    }
+
+    private static Audience audienceOf(User user) {
+        return switch (user.getRole()) {
+            case ATHLETE -> Audience.ATHLETE;
+            case PLATFORM_ADMIN -> Audience.ADMIN;
+            default -> Audience.COACH;
+        };
+    }
+
     private String digestLine(String text, String path) {
         return "<li><a href=\"" + frontendUrl + path + "\">" + esc(text) + "</a></li>";
     }

@@ -1,5 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +14,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
 type FeedbackKind = 'BUG' | 'IDEA' | 'QUESTION';
-type FeedbackStatus = 'NEW' | 'HANDLED';
+type FeedbackStatus = 'NEW' | 'PLANNED' | 'DONE' | 'HANDLED';
 
 interface BetaFeedback {
   id: string;
@@ -25,6 +27,9 @@ interface BetaFeedback {
   status: FeedbackStatus;
   authorName: string | null;
   createdAt: string;
+  userId?: string | null;
+  reply?: string | null;
+  repliedAt?: string | null;
 }
 
 interface Page<T> {
@@ -43,6 +48,19 @@ const KIND_BADGES: Record<FeedbackKind, string> = {
   QUESTION: 'badge-neutral',
 };
 
+const STATUS_LABELS: Record<FeedbackStatus, string> = {
+  NEW: 'Nouveau',
+  PLANNED: 'Prévu',
+  DONE: 'Fait',
+  HANDLED: 'Classé',
+};
+const STATUS_BADGES: Record<FeedbackStatus, string> = {
+  NEW: 'badge-warning',
+  PLANNED: 'badge-info',
+  DONE: 'badge-success',
+  HANDLED: 'badge-neutral',
+};
+
 /**
  * File des retours de bêta (back-office plateforme).
  *
@@ -56,7 +74,7 @@ const KIND_BADGES: Record<FeedbackKind, string> = {
 @Component({
   selector: 'app-admin-feedback',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, IconComponent],
+  imports: [DatePipe, FormsModule, RouterLink, IconComponent],
   template: `
     <header class="page-head">
       <div>
@@ -115,23 +133,17 @@ const KIND_BADGES: Record<FeedbackKind, string> = {
               <span class="badge" [class]="kindBadges[f.kind]">{{
                 kindLabels[f.kind]
               }}</span>
-              <span class="fb__who">{{
-                f.authorName || 'Compte supprimé'
-              }}</span>
-              <span class="fb__when">{{
-                f.createdAt | date: 'dd/MM/yyyy HH:mm'
-              }}</span>
-              @if (f.status === 'NEW') {
-                <button
-                  type="button"
-                  class="btn btn-sm btn-ghost"
-                  (click)="markHandled(f)"
-                >
-                  Marquer traité
-                </button>
+              @if (f.userId) {
+                <a class="fb__who" [routerLink]="['/admin/users', f.userId]">{{ f.authorName || 'Auteur' }}</a>
               } @else {
-                <span class="badge badge-success">Traité</span>
+                <span class="fb__who">Compte supprimé</span>
               }
+              <span class="fb__when">{{ f.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              <label class="sr-only" [for]="'st-' + f.id">Statut</label>
+              <select [id]="'st-' + f.id" class="form-control fb__status" [ngModel]="f.status"
+                      (ngModelChange)="setStatus(f, $event)" [attr.data-status]="f.status">
+                @for (st of statuses; track st) { <option [value]="st">{{ statusLabels[st] }}</option> }
+              </select>
             </div>
             <p class="fb__msg">{{ f.message }}</p>
             <dl class="fb__ctx">
@@ -160,6 +172,32 @@ const KIND_BADGES: Record<FeedbackKind, string> = {
                 </div>
               }
             </dl>
+            @if (f.reply) {
+              <div class="fb__reply">
+                <span class="field-hint">Réponse envoyée le {{ f.repliedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <p>{{ f.reply }}</p>
+              </div>
+            } @else if (replying() === f.id) {
+              <form class="fb__form" (ngSubmit)="sendReply(f)">
+                <label class="sr-only" [for]="'rep-' + f.id">Réponse</label>
+                <textarea [id]="'rep-' + f.id" class="form-control" rows="4" name="reply" maxlength="4000"
+                          [(ngModel)]="replyText" placeholder="Bonjour, merci pour ton retour…"></textarea>
+                <div class="fb__form-actions">
+                  <label class="field-hint" [for]="'rep-st-' + f.id">Puis passer le retour en</label>
+                  <select [id]="'rep-st-' + f.id" class="form-control fb__status" name="replyStatus" [(ngModel)]="replyStatus">
+                    @for (st of statuses; track st) { <option [value]="st">{{ statusLabels[st] }}</option> }
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="replying.set(null)">Annuler</button>
+                  <button type="submit" class="btn btn-primary btn-sm" [disabled]="sending() || !replyText.trim()">
+                    {{ sending() ? 'Envoi…' : 'Envoyer par e-mail' }}
+                  </button>
+                </div>
+              </form>
+            } @else if (f.userId) {
+              <button type="button" class="btn btn-ghost btn-sm fb__reply-btn" (click)="startReply(f)">
+                <app-icon name="mail" [size]="14" /> Répondre à l'auteur
+              </button>
+            }
           </li>
         }
       </ul>
@@ -218,6 +256,42 @@ const KIND_BADGES: Record<FeedbackKind, string> = {
       .fb__who {
         font-weight: 600;
         color: var(--ink);
+        text-decoration: none;
+      }
+      a.fb__who:hover {
+        color: var(--primary);
+      }
+      .fb__status {
+        width: auto;
+        min-height: 0;
+        padding: 4px 28px 4px 10px;
+        font-size: var(--text-sm);
+      }
+      .fb__reply {
+        margin-top: var(--sp-3);
+        padding: var(--sp-3);
+        border-left: 3px solid var(--primary);
+        background: var(--surface-2, transparent);
+      }
+      .fb__reply p {
+        margin: 4px 0 0;
+        white-space: pre-wrap;
+      }
+      .fb__form {
+        margin-top: var(--sp-3);
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-2);
+      }
+      .fb__form-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .fb__reply-btn {
+        margin-top: var(--sp-3);
       }
       .fb__when {
         color: var(--ink-3);
@@ -284,9 +358,20 @@ export class AdminFeedbackComponent implements OnInit {
 
   readonly filters: { value: FeedbackStatus | 'ALL'; label: string }[] = [
     { value: 'NEW', label: 'À traiter' },
-    { value: 'HANDLED', label: 'Traités' },
+    { value: 'PLANNED', label: 'Prévus' },
+    { value: 'DONE', label: 'Faits' },
+    { value: 'HANDLED', label: 'Classés' },
     { value: 'ALL', label: 'Tous' },
   ];
+  readonly statuses: FeedbackStatus[] = ['NEW', 'PLANNED', 'DONE', 'HANDLED'];
+  readonly statusLabels = STATUS_LABELS;
+  readonly statusBadges = STATUS_BADGES;
+
+  /** Retour auquel on est en train de répondre. */
+  readonly replying = signal<string | null>(null);
+  readonly sending = signal(false);
+  replyText = '';
+  replyStatus: FeedbackStatus = 'HANDLED';
 
   ngOnInit(): void {
     this.load();
@@ -320,12 +405,39 @@ export class AdminFeedbackComponent implements OnInit {
     });
   }
 
-  markHandled(f: BetaFeedback): void {
-    this.http.patch<void>(`${this.base}/${f.id}?status=HANDLED`, {}).subscribe({
+  /**
+   * Un retour suit la feuille de route : nouveau, prévu, fait, ou classé sans suite. Les testeurs
+   * voient que leurs retours servent quand on leur répond ; le statut garde la trace de quoi.
+   */
+  setStatus(f: BetaFeedback, status: FeedbackStatus): void {
+    this.http.patch<void>(`${this.base}/${f.id}?status=${status}`, {}).subscribe({
       next: () => {
-        this.toast.success('Retour marqué comme traité.');
+        this.toast.success(`Retour passé en « ${STATUS_LABELS[status]} ».`);
         this.load();
       },
     });
+  }
+
+  startReply(f: BetaFeedback): void {
+    this.replying.set(f.id);
+    this.replyText = '';
+    this.replyStatus = f.status === 'NEW' ? 'HANDLED' : f.status;
+  }
+
+  sendReply(f: BetaFeedback): void {
+    const message = this.replyText.trim();
+    if (!message) return;
+    this.sending.set(true);
+    this.http
+      .post<void>(`${environment.apiUrl}/admin/feedback/${f.id}/reply`, { message, status: this.replyStatus })
+      .subscribe({
+        next: () => {
+          this.sending.set(false);
+          this.replying.set(null);
+          this.toast.success('Réponse envoyée à l’auteur.');
+          this.load();
+        },
+        error: () => this.sending.set(false),
+      });
   }
 }

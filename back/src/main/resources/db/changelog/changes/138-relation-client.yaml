@@ -1,0 +1,104 @@
+# ============================================================================
+# 138 — Relation client dans le back-office.
+#
+#   admin_notes     : notes libres et e-mails envoyés depuis l'admin, sur un compte ou un club.
+#   admin_tags      : étiquettes (pilote, bêta, à relancer…), visibles des seuls administrateurs.
+#   admin_reminders : rappels datés (« rappeler le 15 »), cochés une fois faits.
+#   beta_feedback   : réponse à l'auteur (texte, date, auteur de la réponse).
+#
+#   La cible est polymorphe (compte ou club) : pas de clé étrangère, une purge nocturne retire
+#   ce qui vise un compte ou un club supprimé. Additif : aucune donnée existante modifiée.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 138-admin-notes
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: admin_notes
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: target_type, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: target_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: kind, type: VARCHAR(16), defaultValue: NOTE, constraints: { nullable: false } }
+              - column: { name: subject, type: VARCHAR(200) }
+              - column: { name: body, type: VARCHAR(8000), constraints: { nullable: false } }
+              - column: { name: author_id, type: UUID }
+              - column: { name: author_name, type: VARCHAR(160) }
+        - createIndex:
+            tableName: admin_notes
+            indexName: idx_admin_notes_target
+            columns:
+              - column: { name: target_type }
+              - column: { name: target_id }
+              - column: { name: created_at }
+
+  - changeSet:
+      id: 138-admin-tags
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: admin_tags
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: target_type, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: target_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: tag, type: VARCHAR(40), constraints: { nullable: false } }
+              - column: { name: created_by, type: UUID }
+        - addUniqueConstraint:
+            tableName: admin_tags
+            columnNames: target_type, target_id, tag
+            constraintName: uq_admin_tag_target
+        - createIndex:
+            tableName: admin_tags
+            indexName: idx_admin_tags_tag
+            columns:
+              - column: { name: tag }
+
+  - changeSet:
+      id: 138-admin-reminders
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: admin_reminders
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: target_type, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: target_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: due_on, type: DATE, constraints: { nullable: false } }
+              - column: { name: body, type: VARCHAR(500), constraints: { nullable: false } }
+              - column: { name: done_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: created_by, type: UUID }
+              - column: { name: created_by_name, type: VARCHAR(160) }
+        - createIndex:
+            tableName: admin_reminders
+            indexName: idx_admin_reminders_due
+            columns:
+              - column: { name: done_at }
+              - column: { name: due_on }
+        - createIndex:
+            tableName: admin_reminders
+            indexName: idx_admin_reminders_target
+            columns:
+              - column: { name: target_type }
+              - column: { name: target_id }
+
+  - changeSet:
+      id: 138-beta-feedback-reply
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: beta_feedback
+            columns:
+              - column: { name: reply, type: VARCHAR(4000) }
+              - column: { name: replied_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: replied_by, type: UUID }

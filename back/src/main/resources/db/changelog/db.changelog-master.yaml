@@ -285,3 +285,5 @@ databaseChangeLog:
       file: db/changelog/changes/136-pilotage-indicateurs.yaml
   - include:
       file: db/changelog/changes/137-cockpit.yaml
+  - include:
+      file: db/changelog/changes/138-relation-client.yaml

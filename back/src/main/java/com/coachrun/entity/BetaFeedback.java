@@ -62,4 +62,14 @@ public class BetaFeedback extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 16)
     private FeedbackStatus status = FeedbackStatus.NEW;
+
+    /** Réponse de l'équipe, envoyée par e-mail à l'auteur. */
+    @Column(name = "reply", length = 4000)
+    private String reply;
+
+    @Column(name = "replied_at")
+    private java.time.Instant repliedAt;
+
+    @Column(name = "replied_by")
+    private UUID repliedBy;
 }

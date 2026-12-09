@@ -22,11 +22,16 @@ public record BetaFeedbackResponse(
         String correlationId,
         FeedbackStatus status,
         String authorName,
-        Instant createdAt) {
+        Instant createdAt,
+        /** Auteur, pour ouvrir sa fiche ; {@code null} si son compte a été supprimé. */
+        UUID userId,
+        String reply,
+        Instant repliedAt) {
 
     public static BetaFeedbackResponse from(BetaFeedback f, String authorName) {
         return new BetaFeedbackResponse(
                 f.getId(), f.getKind(), f.getMessage(), f.getPage(), f.getAppVersion(),
-                f.getUserAgent(), f.getCorrelationId(), f.getStatus(), authorName, f.getCreatedAt());
+                f.getUserAgent(), f.getCorrelationId(), f.getStatus(), authorName, f.getCreatedAt(),
+                f.getUserId(), f.getReply(), f.getRepliedAt());
     }
 }
