@@ -202,8 +202,41 @@
             </ul>
           }
 
-          <h3 class="aud-h3">Sa montre</h3>
+          <h3 class="aud-h3">Ses montres</h3>
+          <!-- Garmin et COROS n'apparaissaient nulle part : seul Strava était lu. Une ligne par
+               fournisseur, toutes les fiches du compte confondues. -->
+          @if (g.watch.connections; as conns) {
+            <dl class="aud-kv">
+              @for (c of conns; track c.provider) {
+                <div>
+                  <dt>{{ watchLabel(c.provider) }}</dt>
+                  <dd>
+                    <span class="badge badge-success">connecté</span>
+                    @if (c.connectedAt) {
+                      <span class="aud-muted">depuis le {{ c.connectedAt | date: 'd MMM y' }}</span>
+                    }
+                    @if (c.lastSyncAt) {
+                      <span class="aud-muted">· synchro {{ c.lastSyncAt | date: 'd MMM, HH:mm' }}</span>
+                    } @else if (c.lastImportAt) {
+                      <span class="aud-muted">· import {{ c.lastImportAt | date: 'd MMM, HH:mm' }}</span>
+                    }
+                  </dd>
+                </div>
+              }
+              @if (!conns.length) {
+                <div>
+                  <dt>Strava · Garmin · COROS</dt>
+                  <dd>
+                    @if (u.athleteId) { <span class="badge badge-neutral">aucune montre connectée</span> }
+                    @else { <span class="aud-muted">sans objet (compte coach)</span> }
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
           <dl class="aud-kv">
+            <!-- Ancien serveur (sans détail par fournisseur) : la ligne Strava d'origine. -->
+            @if (!g.watch.connections) {
             <div>
               <dt>Strava</dt>
               <dd>
@@ -217,6 +250,7 @@
                 }
               </dd>
             </div>
+            }
             @if (g.watch.connected) {
               <div>
                 <dt>Dernier import</dt>
@@ -268,6 +302,27 @@
               </div>
             }
           </dl>
+
+          <!-- Hub de pilotage : où ce compte passe son temps. Temps actif, modèle d'écran
+               seulement (ni URL ni contenu), 30 derniers jours. -->
+          <h3 class="aud-h3">Ses écrans (30 j)</h3>
+          @if (pages(); as rows) {
+            @if (rows.length) {
+              <dl class="aud-kv">
+                @for (r of rows.slice(0, 8); track r.route) {
+                  <div>
+                    <dt [title]="r.route">{{ label(r.route) }}</dt>
+                    <dd class="metric">{{ duration(r.seconds) }} · {{ r.views }} arrivée{{ r.views > 1 ? 's' : '' }}</dd>
+                  </div>
+                }
+              </dl>
+              @if (rows.length > 8) {
+                <p class="aud-muted">et {{ rows.length - 8 }} autre{{ rows.length - 8 > 1 ? 's' : '' }} écran{{ rows.length - 8 > 1 ? 's' : '' }}.</p>
+              }
+            } @else {
+              <p class="aud-muted">Aucun temps mesuré sur 30 jours (les comptes d'administration ne sont pas mesurés).</p>
+            }
+          }
         </section>
       }
 

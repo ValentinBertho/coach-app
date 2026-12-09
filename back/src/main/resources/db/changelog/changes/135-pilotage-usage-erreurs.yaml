@@ -1,0 +1,99 @@
+# ============================================================================
+# 135 — Hub de pilotage du back-office : temps passé par page, journal d'erreurs.
+#
+#   page_usage_daily : temps ACTIF (onglet visible, interaction récente) passé
+#   sur chaque écran, agrégé par jour, par compte et par modèle de route
+#   (« /coach/athletes/:id », jamais l'URL réelle : aucun identifiant ni
+#   contenu). Ni comptes d'administration ni sessions empruntées. Purgé au-delà
+#   de app.usage.retention-days (90 jours par défaut). Cascade à la suppression
+#   du compte : une mesure d'usage ne survit pas à la personne.
+#
+#   error_events : erreurs serveur (journal ERROR) et erreurs du navigateur,
+#   regroupées par empreinte, avec un statut de traitement (à traiter / résolue
+#   / ignorée). Les erreurs closes sont purgées au-delà de 90 jours.
+#
+#   Additif : deux tables nouvelles, aucune donnée existante touchée.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 135-page-usage-daily
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: page_usage_daily
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints: { primaryKey: true, nullable: false }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: usage_day, type: DATE, constraints: { nullable: false } }
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_page_usage_user
+                    references: users(id)
+                    deleteCascade: true
+              - column: { name: role, type: VARCHAR(24), constraints: { nullable: false } }
+              - column: { name: route, type: VARCHAR(160), constraints: { nullable: false } }
+              - column: { name: views, type: INTEGER, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: seconds, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: page_usage_daily
+            columnNames: usage_day, user_id, route
+            constraintName: uq_page_usage_day_user_route
+        - createIndex:
+            tableName: page_usage_daily
+            indexName: idx_page_usage_day
+            columns:
+              - column: { name: usage_day }
+        - createIndex:
+            tableName: page_usage_daily
+            indexName: idx_page_usage_user
+            columns:
+              - column: { name: user_id }
+
+  - changeSet:
+      id: 135-error-events
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: error_events
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints: { primaryKey: true, nullable: false }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: fingerprint, type: VARCHAR(64), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_error_events_fingerprint } }
+              - column: { name: source, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: title, type: VARCHAR(300), constraints: { nullable: false } }
+              - column: { name: logger, type: VARCHAR(255) }
+              - column: { name: exception_class, type: VARCHAR(255) }
+              - column: { name: last_message, type: VARCHAR(1000) }
+              - column: { name: stack_trace, type: TEXT }
+              - column: { name: last_path, type: VARCHAR(255) }
+              - column: { name: last_method, type: VARCHAR(8) }
+              - column: { name: last_correlation_id, type: VARCHAR(64) }
+              - column: { name: last_app_version, type: VARCHAR(32) }
+              - column: { name: last_user_agent, type: VARCHAR(255) }
+              - column: { name: last_user_id, type: UUID }
+              - column: { name: occurrences, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: first_seen_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: last_seen_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: resolved_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: reopened, type: BOOLEAN, defaultValueBoolean: false, constraints: { nullable: false } }
+              - column: { name: note, type: VARCHAR(1000) }
+        - createIndex:
+            tableName: error_events
+            indexName: idx_error_events_status_last_seen
+            columns:
+              - column: { name: status }
+              - column: { name: last_seen_at, descending: true }

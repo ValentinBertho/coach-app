@@ -1,0 +1,159 @@
+<section class="page-header">
+  <div>
+    <h1 class="display-sm">Erreurs</h1>
+    <p class="subtitle">
+      Erreurs du serveur et des navigateurs, regroupées. À regarder, puis à marquer résolues ou
+      ignorées.
+    </p>
+  </div>
+</section>
+
+@if (summary(); as s) {
+  <div class="ae-kpis">
+    <div class="card ae-kpi" [attr.data-level]="s.open > 0 ? 'warn' : 'ok'">
+      <span class="stat-label">À traiter</span>
+      <span class="ae-kpi__value metric">{{ s.open | number }}</span>
+      <span class="field-hint">dont {{ s.openLast24h }} vue{{ s.openLast24h > 1 ? 's' : '' }} ces dernières 24 h</span>
+    </div>
+    <div class="card ae-kpi">
+      <span class="stat-label">Résolues</span>
+      <span class="ae-kpi__value metric">{{ s.resolved | number }}</span>
+      <span class="field-hint">se rouvrent si elles reviennent</span>
+    </div>
+    <div class="card ae-kpi">
+      <span class="stat-label">Ignorées</span>
+      <span class="ae-kpi__value metric">{{ s.ignored | number }}</span>
+      <span class="field-hint">bruit connu, toujours compté</span>
+    </div>
+  </div>
+}
+
+<div class="al-filters">
+  <div class="ae-group" role="group" aria-label="Statut">
+    @for (f of statusFilters; track f.label) {
+      <button type="button" class="btn btn-sm" [class.btn-primary]="status() === f.value"
+              [class.btn-ghost]="status() !== f.value" (click)="setStatus(f.value)">{{ f.label }}</button>
+    }
+  </div>
+  <div class="ae-group" role="group" aria-label="Source">
+    @for (f of sourceFilters; track f.label) {
+      <button type="button" class="btn btn-sm" [class.btn-primary]="source() === f.value"
+              [class.btn-ghost]="source() !== f.value" (click)="setSource(f.value)">{{ f.label }}</button>
+    }
+  </div>
+  <span class="al-count">{{ total() | number }} erreur{{ total() > 1 ? 's' : '' }}</span>
+</div>
+
+@if (failed() && items().length === 0) {
+  <div class="card alert alert-danger al-error">
+    <div>
+      <strong>Les erreurs n'ont pas pu être chargées.</strong>
+      <p class="field-hint">Rien n'est affiché : une liste vide ferait croire à zéro erreur.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" (click)="reload()">Réessayer</button>
+  </div>
+} @else if (!loading() && items().length === 0) {
+  <div class="card ae-empty">
+    <app-icon name="check" [size]="28" />
+    <p><strong>Aucune erreur {{ status() === 'OPEN' ? 'à traiter' : 'dans cette vue' }}.</strong></p>
+    <p class="field-hint">Les nouvelles erreurs arrivent ici en une dizaine de secondes.</p>
+  </div>
+} @else {
+  <ul class="ae-list">
+    @for (e of items(); track e.id) {
+      <li class="card ae" [class.ae--reopened]="e.reopened">
+        <div class="ae__head">
+          <span class="badge" [class.badge-info]="e.source === 'CLIENT'" [class.badge-neutral]="e.source === 'SERVER'">
+            {{ e.source === 'SERVER' ? 'Serveur' : 'Navigateur' }}
+          </span>
+          @if (e.reopened) {
+            <span class="badge badge-danger" title="Marquée résolue, puis revenue">Revenue</span>
+          }
+          @if (e.status !== 'OPEN') {
+            <span class="badge" [class.badge-success]="e.status === 'RESOLVED'"
+                  [class.badge-neutral]="e.status === 'IGNORED'">{{ statusLabel(e.status) }}</span>
+          }
+          <span class="ae__count metric" title="Occurrences">×{{ e.occurrences | number }}</span>
+          <span class="ae__when">dernière le {{ e.lastSeenAt | date: 'd MMM, HH:mm' }}
+            · première le {{ e.firstSeenAt | date: 'd MMM' }}</span>
+        </div>
+
+        <p class="ae__title">{{ e.title }}</p>
+        @if (e.lastMessage && !e.title.endsWith(e.lastMessage)) {
+          <p class="ae__msg">{{ e.lastMessage }}</p>
+        }
+
+        <dl class="ae__ctx">
+          @if (e.lastPath) {
+            <div><dt>Où</dt><dd>
+              @if (e.lastMethod) { <span class="ae-mono">{{ e.lastMethod }}</span> }
+              <span class="ae-mono">{{ e.lastPath }}</span>
+              @if (e.source === 'CLIENT') { <span class="al-sub">{{ label(e.lastPath) }}</span> }
+            </dd></div>
+          }
+          @if (e.logger) {
+            <div><dt>Composant</dt><dd class="ae-mono" [title]="e.logger">{{ short(e.logger) }}</dd></div>
+          }
+          @if (e.exceptionClass) {
+            <div><dt>Exception</dt><dd class="ae-mono" [title]="e.exceptionClass">{{ short(e.exceptionClass) }}</dd></div>
+          }
+          @if (e.lastAppVersion) {
+            <div><dt>Version</dt><dd>{{ e.lastAppVersion }}</dd></div>
+          }
+          @if (e.lastCorrelationId) {
+            <div><dt>Identifiant</dt><dd>
+              <button type="button" class="ae-copy ae-mono" (click)="copy(e.lastCorrelationId)"
+                      title="Copier, pour chercher dans les journaux ou un retour bêta">{{ e.lastCorrelationId }}</button>
+            </dd></div>
+          }
+          @if (e.lastUserId) {
+            <div><dt>Dernier compte touché</dt><dd>
+              <a [routerLink]="['/admin/users', e.lastUserId]">Ouvrir la fiche</a>
+            </dd></div>
+          }
+          @if (e.lastUserAgent) {
+            <div class="ae__ua"><dt>Navigateur</dt><dd>{{ e.lastUserAgent }}</dd></div>
+          }
+        </dl>
+
+        @if (e.stackTrace) {
+          <details class="ae__stack">
+            <summary>Pile d'appels</summary>
+            <pre>{{ e.stackTrace }}</pre>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="copy(e.stackTrace)">
+              <app-icon name="copy" [size]="14" /> Copier
+            </button>
+          </details>
+        }
+
+        <div class="ae__actions">
+          <input class="form-control ae__note" type="text" maxlength="1000"
+                 [placeholder]="e.note || 'Note de traitement (ex. corrigé dans la PR 283)'"
+                 [(ngModel)]="notes[e.id]" [attr.aria-label]="'Note pour ' + e.title" />
+          @if (e.status !== 'RESOLVED') {
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() === e.id"
+                    (click)="setErrorStatus(e, 'RESOLVED')">Résolue</button>
+          }
+          @if (e.status !== 'IGNORED') {
+            <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() === e.id"
+                    (click)="setErrorStatus(e, 'IGNORED')">Ignorer</button>
+          }
+          @if (e.status !== 'OPEN') {
+            <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() === e.id"
+                    (click)="setErrorStatus(e, 'OPEN')">Rouvrir</button>
+          }
+        </div>
+        @if (e.note) {
+          <p class="field-hint ae__note-saved">Note : {{ e.note }}</p>
+        }
+      </li>
+    }
+  </ul>
+  @if (items().length < total()) {
+    <div class="ae-more">
+      <button type="button" class="btn btn-ghost" [disabled]="loading()" (click)="more()">
+        {{ loading() ? 'Chargement…' : 'Voir plus' }}
+      </button>
+    </div>
+  }
+}

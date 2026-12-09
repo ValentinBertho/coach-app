@@ -340,7 +340,16 @@ type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
               « Signaler un problème », votre message est enregistré avec le contexte technique
               nécessaire à son traitement — écran concerné, version de l'application, navigateur
               et référence de l'erreur affichée. Ces retours sont conservés jusqu'à
-              <strong>12 mois</strong> après leur traitement, puis supprimés.
+              <strong>12 mois</strong> après leur traitement, puis supprimés.<br />
+              <strong>Mesure d'usage</strong> : pour savoir quels écrans servent et lesquels
+              améliorer, l'application compte le <strong>temps actif</strong> passé sur chaque
+              écran (onglet visible, utilisé dans les deux dernières minutes), cumulé par jour.
+              Seul le <em>type</em> d'écran est enregistré (par exemple « fiche d'un athlète »),
+              jamais son contenu ni l'adresse exacte ; aucun cookie n'est utilisé. Ces mesures
+              sont effacées au bout de <strong>90 jours</strong>, et avec votre compte.<br />
+              <strong>Erreurs techniques</strong> : si une erreur survient dans l'application,
+              son message technique, l'écran concerné, la version et le navigateur sont
+              enregistrés pour la corriger ; une erreur traitée est effacée au bout de 90 jours.
             </p>
 
             <h2>3. Finalités et bases légales</h2>
@@ -348,7 +357,9 @@ type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
               Fournir le service de coaching (exécution du contrat) ; traiter les données de santé
               à des fins de suivi d'entraînement (consentement explicite, révocable) ; envoyer les
               emails fonctionnels — invitations, rappels de séance, alertes coach (exécution du
-              contrat) ; assurer la sécurité et corriger les erreurs (intérêt légitime). Aucune
+              contrat) ; assurer la sécurité et corriger les erreurs (intérêt légitime) ; mesurer
+              l'usage des écrans pour améliorer l'application (intérêt légitime — vous pouvez vous
+              y opposer en nous écrivant). Aucune
               donnée n'est vendue ni utilisée à des fins publicitaires. Aucune donnée — en
               particulier aucune donnée issue de Garmin ou de COROS — n'est traitée par un système
               d'intelligence artificielle, ni utilisée pour entraîner, évaluer ou améliorer un

@@ -1,3 +1,4 @@
+import { UsageTrackerService } from './core/services/usage-tracker.service';
 import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID, Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
@@ -76,6 +77,7 @@ export class AppComponent {
   private readonly push = inject(PushService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly usage = inject(UsageTrackerService);
 
   constructor() {
     // Ces quatre amorçages sont des gestes de navigateur, et aucun n'a de sens au pré-rendu des
@@ -91,6 +93,8 @@ export class AppComponent {
     this.theme.init();
     this.update.init();
     this.push.init();
+    // Temps actif par écran, pour le back-office (modèle de route seulement, cf. le service).
+    this.usage.init();
     this.keepSessionAlive();
   }
 

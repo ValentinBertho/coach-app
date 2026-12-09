@@ -1,0 +1,220 @@
+<section class="page-header">
+  <div>
+    <h1 class="display-sm">Usage des écrans</h1>
+    <p class="subtitle">
+      Où le temps passe, quels écrans personne n'ouvre, et les habitudes de chaque compte.
+    </p>
+  </div>
+  <div class="au-period" role="group" aria-label="Période">
+    @for (p of periods; track p) {
+      <button type="button" class="btn btn-sm"
+              [class.btn-primary]="days() === p" [class.btn-ghost]="days() !== p"
+              (click)="setDays(p)">{{ p }} jours</button>
+    }
+  </div>
+</section>
+
+@if (loading()) {
+  <div class="card"><div class="skeleton" style="height: 140px;"></div></div>
+} @else if (failed()) {
+  <div class="card alert alert-danger al-error">
+    <div>
+      <strong>L'usage n'a pas pu être chargé.</strong>
+      <p class="field-hint">Rien n'est affiché : un écran vide ferait croire à zéro visite.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" (click)="load()">Réessayer</button>
+  </div>
+} @else if (data(); as d) {
+  <div class="au-kpis">
+    <div class="card au-kpi">
+      <span class="stat-label">Temps actif</span>
+      <span class="au-kpi__value metric">{{ duration(d.totalSeconds) }}</span>
+      <span class="field-hint">cumulé sur {{ d.days }} jours</span>
+    </div>
+    <div class="card au-kpi">
+      <span class="stat-label">Comptes mesurés</span>
+      <span class="au-kpi__value metric">{{ d.activeUsers | number }}</span>
+      <span class="field-hint">coachs et athlètes, hors admin</span>
+    </div>
+    <div class="card au-kpi">
+      <span class="stat-label">Par compte</span>
+      <span class="au-kpi__value metric">
+        {{ d.activeUsers ? duration(d.totalSeconds / d.activeUsers) : '—' }}
+      </span>
+      <span class="field-hint">en moyenne sur la période</span>
+    </div>
+    <div class="card au-kpi">
+      <span class="stat-label">Écrans ouverts</span>
+      <span class="au-kpi__value metric">{{ d.routes.length }}</span>
+      <span class="field-hint">{{ neverOpened().length }} jamais ouvert{{ neverOpened().length > 1 ? 's' : '' }}</span>
+    </div>
+  </div>
+
+  <section class="card au-chart">
+    <header class="au-chart__hd">
+      <h2>Temps actif par jour</h2>
+      <p class="field-hint">
+        @if (hovered(); as h) {
+          <strong>{{ h.day | date: 'EEEE d MMMM' }}</strong> — {{ duration(h.seconds) }},
+          {{ h.users }} compte{{ h.users > 1 ? 's' : '' }}
+        } @else {
+          Survole une barre pour son détail.
+        }
+      </p>
+    </header>
+    <svg class="au-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + (chartHeight + 2)"
+         preserveAspectRatio="none" role="img" aria-label="Temps actif quotidien">
+      @for (b of bars(); track b.p.day) {
+        <rect class="au-hit" [attr.x]="b.x" y="0" [attr.width]="b.width" [attr.height]="chartHeight"
+              (mouseenter)="hovered.set(b.p)" (mouseleave)="hovered.set(null)" />
+        @if (b.h > 0) {
+          <rect class="au-bar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width"
+                [attr.height]="b.h" rx="2" [class.au-bar--on]="hovered()?.day === b.p.day" />
+        }
+      }
+      <line class="au-axis" x1="0" [attr.y1]="chartHeight" [attr.x2]="chartWidth" [attr.y2]="chartHeight" />
+    </svg>
+  </section>
+
+  <div class="al-filters au-space" role="group" aria-label="Espace">
+    <button type="button" class="btn btn-sm" [class.btn-primary]="space() === 'all'"
+            [class.btn-ghost]="space() !== 'all'" (click)="space.set('all')">Tous les écrans</button>
+    <button type="button" class="btn btn-sm" [class.btn-primary]="space() === 'coach'"
+            [class.btn-ghost]="space() !== 'coach'" (click)="space.set('coach')">Espace coach</button>
+    <button type="button" class="btn btn-sm" [class.btn-primary]="space() === 'athlete'"
+            [class.btn-ghost]="space() !== 'athlete'" (click)="space.set('athlete')">Espace athlète</button>
+  </div>
+
+  <section class="card au-block">
+    <h2>Écrans, du plus au moins utilisé</h2>
+    @if (routes().length) {
+      <div class="au-table-wrap">
+        <table class="data-table au-table">
+          <thead>
+            <tr>
+              <th>Écran</th>
+              <th class="au-bar-col">Temps actif</th>
+              <th class="au-num">Arrivées</th>
+              <th class="au-num">Comptes</th>
+              <th class="au-num" title="Temps actif moyen par arrivée">Par visite</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of routes(); track r.route) {
+              <tr>
+                <td>
+                  <div class="al-name">
+                    <strong>{{ label(r.route) }}</strong>
+                    <span class="al-sub au-mono">{{ r.route }}</span>
+                  </div>
+                </td>
+                <td class="au-bar-col">
+                  <span class="au-share" aria-hidden="true">
+                    <span class="au-share__fill" [style.width.%]="share(r)"></span>
+                  </span>
+                  <span class="metric">{{ duration(r.seconds) }}</span>
+                </td>
+                <td class="au-num metric">{{ r.views | number }}</td>
+                <td class="au-num metric">{{ r.users | number }}</td>
+                <td class="au-num metric">{{ perView(r) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="field-hint">
+        Aucune mesure sur la période. Le temps s'enregistre à partir de la mise en service de cette
+        version, et seulement pour les comptes coach et athlète.
+      </p>
+    }
+  </section>
+
+  <div class="au-grid">
+    <section class="card au-block">
+      <h2>Jamais ouverts</h2>
+      <p class="field-hint">
+        Écrans de l'application que personne n'a ouverts sur {{ d.days }} jours : candidats à
+        mieux mettre en avant, ou à retirer.
+      </p>
+      @if (neverOpened().length) {
+        <ul class="au-list">
+          @for (r of neverOpened(); track r) {
+            <li><span>{{ label(r) }}</span> <span class="al-sub au-mono">{{ r }}</span></li>
+          }
+        </ul>
+      } @else {
+        <p class="field-hint">Tous les écrans ont été ouverts au moins une fois.</p>
+      }
+    </section>
+
+    <section class="card au-block">
+      <h2>Ouverts puis quittés</h2>
+      <p class="field-hint">
+        Au moins 5 arrivées et moins de 10 s en moyenne : un écran de passage, ou un écran qui ne
+        donne pas ce qu'on y cherchait.
+      </p>
+      @if (bounced().length) {
+        <ul class="au-list">
+          @for (r of bounced(); track r.route) {
+            <li>
+              <span>{{ label(r.route) }}</span>
+              <span class="al-sub metric">{{ r.views }} arrivées · {{ perView(r) }} par visite</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="field-hint">Aucun écran dans ce cas.</p>
+      }
+    </section>
+  </div>
+
+  <section class="card au-block">
+    <h2>Par compte</h2>
+    @if (d.users.length) {
+      <div class="au-table-wrap">
+        <table class="data-table au-table">
+          <thead>
+            <tr>
+              <th>Compte</th>
+              <th>Rôle</th>
+              <th class="au-num">Temps actif</th>
+              <th class="au-num">Écrans</th>
+              <th>Écran principal</th>
+              <th>Dernier jour</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of d.users; track u.userId) {
+              <tr>
+                <td>
+                  <div class="al-name">
+                    <a [routerLink]="['/admin/users', u.userId]">{{ u.fullName || 'Compte supprimé' }}</a>
+                    @if (u.email) { <span class="al-sub">{{ u.email }}</span> }
+                  </div>
+                </td>
+                <td>{{ roleLabel(u.role) }}</td>
+                <td class="au-num metric">{{ duration(u.seconds) }}</td>
+                <td class="au-num metric">{{ u.pages }}</td>
+                <td>
+                  {{ label(u.topRoute) }}
+                  <span class="al-sub metric">{{ duration(u.topRouteSeconds) }}</span>
+                </td>
+                <td class="al-nowrap">{{ u.lastDay | date: 'd MMM' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="field-hint">Aucun compte mesuré sur la période.</p>
+    }
+  </section>
+
+  <p class="field-hint au-privacy">
+    <app-icon name="shield-check" [size]="14" />
+    Mesure sobre : temps actif (onglet visible, interaction dans les deux dernières minutes),
+    cumulé par jour et par écran. Ni URL réelle, ni contenu, ni cookie ; ni comptes
+    d'administration, ni sessions empruntées. Effacé au bout de 90 jours et avec le compte.
+  </p>
+}

@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { formatDuration, routeLabel } from './route-label';
 import {
+  AdminUserPageRow,
   AdminUserDetail,
   ClubAdmin,
   ROLE_LABELS,
@@ -67,6 +69,10 @@ export class AdminUserDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly failed = signal(false);
   readonly busy = signal(false);
+  /** Ses écrans sur 30 jours (hub de pilotage). Chargé à part : la fiche ne doit pas l'attendre. */
+  readonly pages = signal<AdminUserPageRow[] | null>(null);
+  readonly label = routeLabel;
+  readonly duration = formatDuration;
 
   readonly roleLabels = ROLE_LABELS;
   readonly statusLabels = USER_STATUS_LABELS;
@@ -108,6 +114,10 @@ export class AdminUserDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.admin.userPageUsage(this.id(), 30).subscribe({
+      next: (rows) => this.pages.set(rows),
+      error: () => this.pages.set(null),
+    });
     this.admin.clubs(undefined, 0, undefined, 200).subscribe({
       next: (p) => this.clubs.set(p.content),
       error: () => this.clubs.set([]),
@@ -381,5 +391,10 @@ export class AdminUserDetailComponent implements OnInit {
 
   categoryLabel(code: string): string {
     return AdminUserDetailComponent.CATEGORY_LABELS[code] ?? code;
+  }
+
+  /** STRAVA → Strava, GARMIN → Garmin, COROS → COROS. */
+  watchLabel(provider: string): string {
+    return provider === 'COROS' ? 'COROS' : provider.charAt(0) + provider.slice(1).toLowerCase();
   }
 }

@@ -560,6 +560,18 @@ export const routes: Routes = [
           import('./features/admin/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
       },
       {
+        // Temps actif par écran et par compte : quels écrans servent, lesquels personne n'ouvre.
+        path: 'usage',
+        loadComponent: () =>
+          import('./features/admin/admin-usage.component').then((m) => m.AdminUsageComponent),
+      },
+      {
+        // Journal d'erreurs serveur et navigateur, regroupées, à traiter.
+        path: 'errors',
+        loadComponent: () =>
+          import('./features/admin/admin-errors.component').then((m) => m.AdminErrorsComponent),
+      },
+      {
         path: 'clubs',
         loadComponent: () =>
           import('./features/admin/admin-clubs.component').then((m) => m.AdminClubsComponent),

@@ -106,7 +106,7 @@
       <thead>
         <tr>
           <th>Compte</th><th>Rôle</th><th>Statut</th><th>Club</th>
-          <th>Dernière visite</th><th></th>
+          <th>Montres</th><th>Dernière visite</th><th></th>
         </tr>
       </thead>
       <tbody>
@@ -135,6 +135,18 @@
               {{ u.clubName || '—' }}
               @if (u.additionalClubs?.length) {
                 <span class="al-sub"> +{{ u.additionalClubs?.length }}</span>
+              }
+            </td>
+            <td>
+              <!-- Strava, Garmin, COROS : toutes les fiches du compte confondues. -->
+              @if (u.watchProviders?.length) {
+                <span class="al-flags">
+                  @for (p of u.watchProviders; track p) {
+                    <span class="badge badge-success">{{ watchLabel(p) }}</span>
+                  }
+                </span>
+              } @else if (u.watchProviders) {
+                <span class="al-muted">—</span>
               }
             </td>
             <td class="al-nowrap">

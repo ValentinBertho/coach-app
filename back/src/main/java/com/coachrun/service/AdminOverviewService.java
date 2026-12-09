@@ -78,6 +78,9 @@ public class AdminOverviewService {
     private final AdminAuditService auditService;
     private final ClockService clock;
     private final StravaClient stravaClient;
+    private final com.coachrun.integration.GarminClient garminClient;
+    private final com.coachrun.integration.CorosMcpClient corosClient;
+    private final com.coachrun.repository.ErrorEventRepository errorEventRepository;
     private final ModerationQueueService moderation;
 
     @Value("${app.mail.enabled:false}")
@@ -163,6 +166,18 @@ public class AdminOverviewService {
                                               long mailToday, long mailMonth, long mailFailed7d,
                                               Instant now) {
         List<AdminSignalResponse> out = new ArrayList<>();
+
+        // --- Erreurs : celles qui reviennent après correction d'abord, puis le reste. ---
+        long openErrors24h = errorEventRepository.countByStatusAndLastSeenAtAfter(
+                com.coachrun.entity.enums.ErrorEventStatus.OPEN, now.minus(Duration.ofHours(24)));
+        if (openErrors24h > 0) {
+            out.add(AdminSignalResponse.of("errors-open", AdminSignalResponse.WARNING,
+                    openErrors24h + " erreur" + plural(openErrors24h) + " à traiter vue"
+                            + plural(openErrors24h) + " ces dernières 24 h",
+                    "Erreurs serveur ou navigateur pas encore regardées. Une erreur marquée "
+                            + "résolue qui revient repasse en tête de file.",
+                    "Voir les erreurs", "/admin/errors", openErrors24h));
+        }
 
         // --- Canal e-mail : c'est lui qui casse en premier, et en silence. ---
         addQuotaSignal(out, "mail-daily", "quotidien", mailToday, mailDailyQuota);
@@ -346,6 +361,16 @@ public class AdminOverviewService {
         return clubRepository.count() - withCoach.size();
     }
 
+    private static AdminIntegrationResponse watchIntegration(String key, String label, boolean configured,
+                                                             long connections) {
+        return new AdminIntegrationResponse(key, label,
+                configured ? AdminIntegrationResponse.OK : AdminIntegrationResponse.OFF,
+                configured
+                        ? connections + " compte" + plural(connections) + " connecté" + plural(connections) + "."
+                        : "Non configuré sur cette instance : la connexion n'est pas proposée.",
+                connections);
+    }
+
     private List<AdminIntegrationResponse> integrations(long mailToday, long mailFailed7d) {
         List<AdminIntegrationResponse> out = new ArrayList<>();
 
@@ -361,6 +386,12 @@ public class AdminOverviewService {
                         ? "Remontée en direct possible (webhook configuré)."
                         : "Remontée horaire seulement : le webhook n'est pas configuré.",
                 stravaConnections));
+
+        // Garmin et COROS : le nombre de montres branchées n'était visible nulle part.
+        out.add(watchIntegration("garmin", "Garmin", garminClient.isConfigured(),
+                deviceConnectionRepository.countByProvider(DeviceProvider.GARMIN)));
+        out.add(watchIntegration("coros", "COROS", corosClient.isConfigured(),
+                deviceConnectionRepository.countByProvider(DeviceProvider.COROS)));
 
         out.add(new AdminIntegrationResponse("mail", "E-mail",
                 !mailEnabled ? AdminIntegrationResponse.OFF

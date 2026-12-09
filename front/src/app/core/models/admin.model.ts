@@ -254,6 +254,8 @@ export interface AdminUser {
   lastSeenAt?: string | null;
   lastLoginAt?: string | null;
   invitePending?: boolean;
+  /** Montres branchées (STRAVA, GARMIN, COROS), toutes fiches du compte confondues. */
+  watchProviders?: string[] | null;
 }
 
 /** Fiche compte : tout ce qu'un ticket de support demande, en un seul appel. */
@@ -332,6 +334,8 @@ export interface AdminUserUsage {
     /** Strava a-t-il accordé l'écriture ? Distinct du consentement coché dans Darilab. */
     canRenameOnProvider: boolean;
     renameOptIn: boolean;
+    /** Une ligne par fournisseur branché (Strava, Garmin, COROS). Absent sur un ancien serveur. */
+    connections?: AdminWatchConnection[];
   };
   engagement: {
     lastLoginAt: string | null;
@@ -541,4 +545,87 @@ export interface MailLogEntry {
   sent: boolean;
   errorMessage: string | null;
   sentAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Hub de pilotage : montres, usage des écrans, journal d'erreurs
+// ---------------------------------------------------------------------------
+
+export interface AdminWatchConnection {
+  provider: 'STRAVA' | 'GARMIN' | 'COROS' | string;
+  connectedAt: string | null;
+  lastImportAt: string | null;
+  lastSyncAt: string | null;
+}
+
+export interface AdminPageUsage {
+  days: number;
+  since: string;
+  totalSeconds: number;
+  activeUsers: number;
+  daily: { day: string; seconds: number; users: number }[];
+  routes: AdminPageUsageRoute[];
+  users: AdminPageUsageUser[];
+}
+
+export interface AdminPageUsageRoute {
+  route: string;
+  seconds: number;
+  views: number;
+  users: number;
+  coachSeconds: number;
+  athleteSeconds: number;
+}
+
+export interface AdminPageUsageUser {
+  userId: string;
+  fullName: string | null;
+  email: string | null;
+  role: UserRole | null;
+  seconds: number;
+  views: number;
+  pages: number;
+  topRoute: string;
+  topRouteSeconds: number;
+  lastDay: string | null;
+}
+
+export interface AdminUserPageRow {
+  route: string;
+  seconds: number;
+  views: number;
+  lastDay: string | null;
+}
+
+export type ErrorEventStatus = 'OPEN' | 'RESOLVED' | 'IGNORED';
+export type ErrorEventSource = 'SERVER' | 'CLIENT';
+
+export interface AdminErrorEvent {
+  id: string;
+  source: ErrorEventSource;
+  status: ErrorEventStatus;
+  title: string;
+  logger: string | null;
+  exceptionClass: string | null;
+  lastMessage: string | null;
+  stackTrace: string | null;
+  lastPath: string | null;
+  lastMethod: string | null;
+  lastCorrelationId: string | null;
+  lastAppVersion: string | null;
+  lastUserAgent: string | null;
+  lastUserId: string | null;
+  occurrences: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  resolvedAt: string | null;
+  reopened: boolean;
+  note: string | null;
+}
+
+export interface AdminErrorSummary {
+  open: number;
+  openLast24h: number;
+  resolved: number;
+  ignored: number;
 }
