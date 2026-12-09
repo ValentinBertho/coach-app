@@ -21,6 +21,12 @@
       <p class="subtitle metric">{{ c.slug }}</p>
       <div class="acd-badges">
         <span class="badge" [class]="statusBadge(c.status)">{{ statusLabels[c.status] }}</span>
+        @if (c.offer) {
+          <span class="badge" [class]="c.offer === 'PAID' ? 'badge-success' : c.offer === 'FREE' ? 'badge-neutral' : 'badge-info'">
+            {{ offerLabels[c.offer] }}
+            @if (c.offerEndsAt) { jusqu'au {{ c.offerEndsAt | date: 'd MMM y' }} }
+          </span>
+        }
         <span class="badge badge-neutral">Créé le {{ c.createdAt | date: 'd MMM y' }}</span>
         @if (c.lastActivityDate) {
           <span class="badge badge-neutral">
@@ -128,6 +134,30 @@
         <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save()">
           {{ busy() ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
+      </section>
+
+      <section class="card">
+        <h2 class="acd-h2">Offre</h2>
+        <div class="form-group">
+          <label for="cd-offer">Formule</label>
+          <select id="cd-offer" class="form-control" [(ngModel)]="offerDraft.offer">
+            @for (o of offers; track o) { <option [value]="o">{{ offerLabels[o] }}</option> }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cd-offer-end">Échéance</label>
+          <input id="cd-offer-end" class="form-control" type="date" [(ngModel)]="offerDraft.endsAt" />
+          <p class="field-hint">Fin de l'essai ou du pilote. Vide pour une offre sans échéance.</p>
+        </div>
+        <div class="form-group">
+          <label for="cd-offer-note">Note</label>
+          <textarea id="cd-offer-note" class="form-control" rows="2" maxlength="500"
+                    [(ngModel)]="offerDraft.note" placeholder="Tarif convenu, contact, conditions…"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary" [disabled]="offerBusy()" (click)="saveOffer()">
+          {{ offerBusy() ? 'Enregistrement…' : 'Enregistrer l\'offre' }}
+        </button>
+        <p class="field-hint">Sans effet sur les accès pour l'instant : sert au suivi dans le tableau de bord.</p>
       </section>
 
       <section class="card acd-danger">

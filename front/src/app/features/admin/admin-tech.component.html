@@ -1,0 +1,193 @@
+<section class="page-header">
+  <div>
+    <h1 class="display-sm">Santé technique</h1>
+    <p class="subtitle">Les sorties des montres arrivent-elles, et l'app répond-elle vite ?</p>
+  </div>
+</section>
+
+<!-- 7. Synchros par fournisseur -->
+<section class="au-block">
+  <h2>Synchros des montres</h2>
+  @if (syncFailed()) {
+    <div class="card alert alert-danger al-error">
+      <strong>L'état des synchros n'a pas pu être chargé.</strong>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadSync()">Réessayer</button>
+    </div>
+  } @else if (sync(); as s) {
+    <div class="au-kpis">
+      @for (p of s.providers; track p.provider) {
+        <div class="card au-kpi at-provider" [class.at-provider--bad]="p.inError > 0 || p.stale > 0">
+          <span class="stat-label">{{ providerName(p.provider) }}
+            @if (!p.configured) { <span class="badge badge-neutral">non configuré</span> }
+          </span>
+          <span class="au-kpi__value metric">{{ p.connections }}</span>
+          <span class="field-hint">connexion{{ p.connections > 1 ? 's' : '' }}</span>
+          <ul class="at-facts">
+            @if (p.provider !== 'GARMIN') {
+              <li>{{ p.syncedLast24h }} synchronisée{{ p.syncedLast24h > 1 ? 's' : '' }} sur 24 h</li>
+            } @else {
+              <li>Garmin envoie les sorties lui-même</li>
+            }
+            @if (p.inError) { <li class="at-bad">{{ p.inError }} en erreur</li> }
+            @if (p.stale) { <li class="at-warn">{{ p.stale }} sans synchro depuis plus de 24 h</li> }
+            <li>Dernière sortie reçue :
+              {{ p.lastActivityAt ? (p.lastActivityAt | date: 'd MMM, HH:mm') : 'aucune' }}</li>
+          </ul>
+        </div>
+      }
+    </div>
+
+    <section class="card">
+      <h3>Connexions à regarder</h3>
+      @if (s.issues.length) {
+        <div class="au-table-wrap">
+          <table class="table au-table">
+            <thead>
+              <tr><th>Athlète</th><th>Espace</th><th>Fournisseur</th><th>État</th>
+                <th>Dernière synchro réussie</th><th>Dernière erreur</th></tr>
+            </thead>
+            <tbody>
+              @for (i of s.issues; track i.athleteId + i.provider) {
+                <tr>
+                  <td>{{ i.athleteName }}</td>
+                  <td>{{ i.clubName || '—' }}</td>
+                  <td>{{ providerName(i.provider) }}</td>
+                  <td>
+                    @if (i.kind === 'ERROR') {
+                      <span class="badge badge-danger">En erreur</span>
+                    } @else {
+                      <span class="badge badge-warning">Sans synchro</span>
+                    }
+                  </td>
+                  <td>{{ i.lastSyncAt ? (i.lastSyncAt | date: 'd MMM, HH:mm') : 'jamais' }}</td>
+                  <td>
+                    @if (i.lastError) {
+                      <span class="field-hint" [title]="i.lastError">
+                        {{ i.lastErrorAt | date: 'd MMM, HH:mm' }} — {{ i.lastError }}
+                      </span>
+                    } @else { — }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="field-hint">Toutes les connexions se synchronisent normalement.</p>
+      }
+    </section>
+  } @else {
+    <div class="card"><div class="skeleton" style="height: 120px;"></div></div>
+  }
+</section>
+
+<!-- 8. Temps de réponse -->
+<section class="card au-block">
+  <header class="at-hd">
+    <div>
+      <h2>Temps de réponse de l'API</h2>
+      @if (timings(); as t) {
+        <p class="field-hint">
+          {{ t.calls | number }} appels sur la version {{ t.currentVersion || '?' }}@if (t.previousVersion) {, comparée à la {{ t.previousVersion }}}.
+          Les plus lents en tête.
+        </p>
+      }
+    </div>
+    <div class="au-period" role="group" aria-label="Période">
+      @for (p of periods; track p) {
+        <button type="button" class="btn btn-sm" [class.btn-primary]="days() === p"
+                [class.btn-ghost]="days() !== p" (click)="setDays(p)">
+          {{ p === 1 ? "Aujourd'hui" : p + ' jours' }}
+        </button>
+      }
+    </div>
+  </header>
+  @if (timingsFailed()) {
+    <p class="alert alert-danger">Les temps de réponse n'ont pas pu être chargés.</p>
+  } @else if (timings(); as t) {
+    @if (t.routes.length) {
+      <div class="au-table-wrap">
+        <table class="table au-table">
+          <thead>
+            <tr><th>Appel</th><th class="au-num">Appels</th><th class="au-num">Moyenne</th>
+              <th class="au-num">95 % sous</th><th class="au-num">Max</th>
+              <th class="au-num">&gt; 1 s</th><th class="au-num">Erreurs 5xx</th></tr>
+          </thead>
+          <tbody>
+            @for (r of visibleRoutes(); track r.method + r.route) {
+              <tr>
+                <td class="au-mono">{{ r.method }} {{ r.route }}</td>
+                <td class="au-num">{{ r.calls | number }}</td>
+                <td class="au-num">
+                  {{ r.avgMs }} ms
+                  @switch (trend(r)) {
+                    @case ('slower') { <span class="at-bad" title="Plus lent qu'avant">▲ {{ r.previousAvgMs }} ms</span> }
+                    @case ('faster') { <span class="at-good" title="Plus rapide qu'avant">▼ {{ r.previousAvgMs }} ms</span> }
+                  }
+                </td>
+                <td class="au-num"><span class="badge" [class]="p95Class(r)">{{ p95Label(r) }}</span></td>
+                <td class="au-num">{{ r.maxMs | number }} ms</td>
+                <td class="au-num">{{ r.slowShare ? (r.slowShare | percent: '1.0-1') : '—' }}</td>
+                <td class="au-num" [class.at-bad]="r.serverErrors > 0">{{ r.serverErrors || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (t.routes.length > 25) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="showAll.set(!showAll())">
+          {{ showAll() ? 'Voir les 25 plus lents' : 'Voir les ' + t.routes.length + ' appels' }}
+        </button>
+      }
+    } @else {
+      <p class="field-hint">Aucune mesure encore : les temps sont enregistrés toutes les 5 minutes.</p>
+    }
+  } @else {
+    <div class="skeleton" style="height: 200px;"></div>
+  }
+  <p class="field-hint au-privacy">
+    <app-icon name="lock" [size]="14" />
+    Mesuré par modèle d'adresse (« /athletes/&#123;id&#125; »), jamais par compte ni par adresse réelle.
+  </p>
+</section>
+
+<!-- Tâches planifiées : la seule trace de leur bonne marche était dans les journaux. -->
+<section class="card au-block" id="taches">
+  <h2>Tâches planifiées</h2>
+  @if (tasksFailed()) {
+    <div class="alert alert-danger al-error">
+      <strong>La liste des tâches n'a pas pu être chargée.</strong>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadTasks()">Réessayer</button>
+    </div>
+  } @else if (tasks(); as t) {
+    <p class="field-hint">
+      Compteurs depuis le dernier démarrage du serveur ({{ t.since | date: 'd MMM HH:mm' }}).
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Tâche</th><th>Fréquence</th><th>Dernier passage</th><th>État</th>
+            <th class="num">Passages</th><th class="num">Échecs</th><th class="num">Durée</th><th>Prochain</th></tr>
+        </thead>
+        <tbody>
+          @for (task of t.tasks; track task.key) {
+            <tr>
+              <td><code>{{ task.key }}</code>
+                @if (task.lastError) { <div class="field-hint at-task-error">{{ task.lastError }}</div> }
+              </td>
+              <td>{{ task.schedule }}</td>
+              <td class="metric">{{ task.lastRunAt ? (task.lastRunAt | date: 'd MMM HH:mm') : '—' }}</td>
+              <td><span class="badge" [class]="taskStatus(task.lastStatus).badge">{{ taskStatus(task.lastStatus).label }}</span></td>
+              <td class="num metric">{{ task.runs | number }}</td>
+              <td class="num metric" [class.at-bad]="task.failures > 0">{{ task.failures | number }}</td>
+              <td class="num metric" [title]="'Maximum : ' + duration(task.maxDurationMs)">{{ duration(task.lastDurationMs) }}</td>
+              <td class="metric">{{ task.nextRunAt ? (task.nextRunAt | date: 'd MMM HH:mm') : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="field-hint">Chargement…</p>
+  }
+</section>

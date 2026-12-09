@@ -1,0 +1,126 @@
+<section class="page-header">
+  <div>
+    <h1 class="display-sm">Annonces</h1>
+    <p class="subtitle">
+      Un bandeau en haut de l'app, pour une nouveauté ou une maintenance prévue. Chacun peut le fermer.
+    </p>
+  </div>
+  @if (!formOpen()) {
+    <button type="button" class="btn btn-primary btn-sm" (click)="newAnnouncement()">
+      <app-icon name="plus" [size]="14" /> Nouvelle annonce
+    </button>
+  }
+</section>
+
+@if (formOpen()) {
+  <form class="card au-block an-form" (ngSubmit)="save()">
+    <h2>{{ editingId() ? "Modifier l'annonce" : 'Nouvelle annonce' }}</h2>
+    <label class="field">
+      <span class="field-label">Titre</span>
+      <input class="form-control" name="title" maxlength="120" required [(ngModel)]="draft.title"
+             placeholder="Nouveau : le calendrier en vue mois" />
+    </label>
+    <label class="field">
+      <span class="field-label">Texte <span class="field-hint">(facultatif)</span></span>
+      <textarea class="form-control" name="body" rows="2" maxlength="1000" [(ngModel)]="draft.body"></textarea>
+    </label>
+    <div class="an-row">
+      <label class="field">
+        <span class="field-label">Pour</span>
+        <select class="form-control" name="audience" [(ngModel)]="draft.audience">
+          <option value="ALL">Tout le monde</option>
+          <option value="COACHES">Les coachs</option>
+          <option value="ATHLETES">Les athlètes</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Lien <span class="field-hint">(/chemin ou https://)</span></span>
+        <input class="form-control" name="linkUrl" maxlength="255" [(ngModel)]="draft.linkUrl"
+               placeholder="/help" />
+      </label>
+      <label class="field">
+        <span class="field-label">Texte du lien</span>
+        <input class="form-control" name="linkLabel" maxlength="60" [(ngModel)]="draft.linkLabel"
+               placeholder="Découvrir" [disabled]="!draft.linkUrl" />
+      </label>
+    </div>
+    <div class="an-row">
+      <label class="field">
+        <span class="field-label">Début <span class="field-hint">(vide = maintenant)</span></span>
+        <input class="form-control" type="datetime-local" name="startsAt" [(ngModel)]="draft.startsAt" />
+      </label>
+      <label class="field">
+        <span class="field-label">Fin <span class="field-hint">(vide = jusqu'au retrait)</span></span>
+        <input class="form-control" type="datetime-local" name="endsAt" [(ngModel)]="draft.endsAt" />
+      </label>
+    </div>
+
+    <p class="field-label">Aperçu</p>
+    <div class="an-preview" role="status">
+      <app-icon name="megaphone" [size]="16" />
+      <div class="an-preview__text">
+        <strong>{{ draft.title || 'Titre de l’annonce' }}</strong>
+        @if (draft.body) { <span>{{ draft.body }}</span> }
+      </div>
+      @if (draft.linkUrl) { <span class="an-preview__link">{{ draft.linkLabel || 'En savoir plus' }}</span> }
+      <app-icon name="x" [size]="14" />
+    </div>
+
+    <div class="an-actions">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="cancel()">Annuler</button>
+      <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving() || !draft.title.trim()">
+        {{ editingId() ? 'Enregistrer' : 'Publier' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (failed()) {
+  <div class="card alert alert-danger al-error">
+    <strong>Les annonces n'ont pas pu être chargées.</strong>
+    <button type="button" class="btn btn-primary btn-sm" (click)="load()">Réessayer</button>
+  </div>
+} @else if (list(); as items) {
+  @if (items.length) {
+    <div class="card au-table-wrap">
+      <table class="table au-table">
+        <thead>
+          <tr><th>Annonce</th><th>Pour</th><th>Période</th><th>État</th>
+            <th class="au-num">Vue</th><th class="au-num">Cliquée</th><th class="au-num">Fermée</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (a of items; track a.id) {
+            <tr>
+              <td><strong>{{ a.title }}</strong>
+                @if (a.body) { <br /><span class="field-hint">{{ a.body }}</span> }</td>
+              <td>{{ audienceLabels[a.audience] }}</td>
+              <td class="an-dates">{{ a.startsAt | date: 'd MMM, HH:mm' }}
+                → {{ a.endsAt ? (a.endsAt | date: 'd MMM, HH:mm') : '…' }}</td>
+              <td><span class="badge" [class]="status(a).cls">{{ status(a).label }}</span></td>
+              <td class="au-num">{{ a.seen | number }}</td>
+              <td class="au-num">{{ a.clicked | number }}
+                @if (rate(a.clicked, a.seen); as r) { <span class="field-hint">({{ r | percent }})</span> }</td>
+              <td class="au-num">{{ a.dismissed | number }}</td>
+              <td class="an-row-actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="edit(a)">Modifier</button>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="toggleActive(a)">
+                  {{ a.active ? 'Retirer' : 'Réactiver' }}</button>
+                <button type="button" class="btn btn-sm"
+                        [class.btn-danger]="confirmDelete() === a.id" [class.btn-ghost]="confirmDelete() !== a.id"
+                        (click)="remove(a)">
+                  {{ confirmDelete() === a.id ? 'Confirmer' : 'Supprimer' }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="field-hint">« Vue » compte les comptes qui ont eu le bandeau sous les yeux, une fois chacun.</p>
+  } @else if (!formOpen()) {
+    <div class="card empty-state">
+      <p>Aucune annonce publiée pour l'instant.</p>
+    </div>
+  }
+} @else {
+  <div class="card"><div class="skeleton" style="height: 120px;"></div></div>
+}

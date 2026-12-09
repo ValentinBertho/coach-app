@@ -34,6 +34,7 @@ public class StravaSyncScheduler {
     private final StravaClient client;
     private final DeviceConnectionRepository connectionRepository;
     private final StravaService stravaService;
+    private final com.coachrun.service.SyncHealthService syncHealth;
 
     @Scheduled(cron = "${app.strava.sync-cron:0 30 * * * *}")
     @SchedulerLock(name = "syncConnectedAthletes", lockAtLeastFor = "PT5M", lockAtMostFor = "PT50M")
@@ -52,6 +53,7 @@ public class StravaSyncScheduler {
             } catch (RuntimeException ex) {
                 failures++;
                 log.warn("Synchro Strava échouée pour l'athlète {} : {}", c.getAthleteId(), ex.getMessage());
+                syncHealth.recordFailure(c.getAthleteId(), DeviceProvider.STRAVA, ex.getMessage());
             }
         }
         if (!connections.isEmpty()) {

@@ -18,6 +18,7 @@ import { ToastComponent } from './shared/components/toast/toast.component';
 import { UpdateBannerComponent } from './shared/components/update-banner/update-banner.component';
 import { HelpSearchOverlayComponent } from './features/help/help-search-overlay.component';
 import { CommandPaletteComponent } from './features/search/command-palette.component';
+import { AnnouncementBannerComponent } from './shared/components/announcement-banner/announcement-banner.component';
 import { ImpersonationBannerComponent } from './shared/components/impersonation-banner/impersonation-banner.component';
 import { TrialBannerComponent } from './shared/components/trial-banner/trial-banner.component';
 
@@ -41,6 +42,7 @@ import { TrialBannerComponent } from './shared/components/trial-banner/trial-ban
     InstallGuideComponent,
     ImpersonationBannerComponent,
     TrialBannerComponent,
+    AnnouncementBannerComponent,
   ],
   template: `
     <!-- Avant tout le reste : une session empruntée doit se voir dès le premier pixel, sur les
@@ -48,6 +50,8 @@ import { TrialBannerComponent } from './shared/components/trial-banner/trial-ban
     <app-impersonation-banner />
     <!-- Espace d'essai : jetable, il doit le dire partout, et offrir l'autre côté de l'app. -->
     <app-trial-banner />
+    <!-- Annonce publiée depuis le back-office (nouveauté, maintenance), que chacun peut fermer. -->
+    <app-announcement-banner />
     <router-outlet />
     <app-toast />
     <app-celebration-overlay />

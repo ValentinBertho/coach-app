@@ -1,245 +1,309 @@
 <section class="page-header">
   <div>
     <h1 class="display-sm">Pilotage</h1>
-    <p class="subtitle">L'état de la plateforme, et ce qui demande une décision.</p>
+    <p class="subtitle">
+      Est-ce que l'application sert, est-ce qu'elle tient, et qui faut-il aller voir.
+      @if (loadedAt(); as at) { <span class="ck-at">Mis à jour à {{ at | date: 'HH:mm' }}.</span> }
+    </p>
   </div>
-  <button type="button" class="btn btn-ghost btn-sm" (click)="load()" [disabled]="loading()">
+  <button type="button" class="btn btn-ghost btn-sm" (click)="load()">
     <app-icon name="refresh-cw" [size]="15" /> Actualiser
   </button>
 </section>
 
-@if (loading()) {
-  <div class="card"><app-skeleton shape="table" [rows]="4" [columns]="4" /></div>
-} @else if (failed()) {
-  <div class="card alert alert-danger ad-error">
-    <div>
-      <strong>Le tableau de bord n'a pas pu être chargé.</strong>
-      <p class="field-hint">
-        Les chiffres ci-dessous seraient faux : rien n'est affiché plutôt qu'un zéro trompeur.
-      </p>
-    </div>
-    <button type="button" class="btn btn-primary btn-sm" (click)="load()">Réessayer</button>
-  </div>
-} @else {
-  @if (overview(); as o) {
+<!-- 1. Santé de l'exploitation, en une ligne. -->
+<section class="ck-health card" [attr.data-state]="healthState()" data-testid="cockpit-health">
+  @if (health().data; as h) {
+    <span class="ck-health__state">
+      <app-icon [name]="healthState() === 'ok' ? 'check' : 'alert-triangle'" [size]="16" />
+      {{ healthState() === 'ok' ? 'Tout tourne' : healthState() === 'warn' ? 'À surveiller' : 'Incident en cours' }}
+    </span>
+    <a class="ck-health__item" routerLink="/admin/errors">
+      <strong>{{ h.openErrors | number }}</strong> erreur{{ h.openErrors > 1 ? 's' : '' }} ouverte{{ h.openErrors > 1 ? 's' : '' }}
+      @if (h.openErrors24h) { <span class="ck-bad">dont {{ h.openErrors24h }} sur 24 h</span> }
+    </a>
+    <a class="ck-health__item" routerLink="/admin/tech">
+      @if (h.syncIssues < 0) { synchros non lues }
+      @else { <strong>{{ h.syncIssues | number }}</strong> montre{{ h.syncIssues > 1 ? 's' : '' }} en échec de synchro }
+    </a>
+    <a class="ck-health__item" routerLink="/admin/tech" fragment="taches">
+      @if (h.failingTasks) {
+        <strong class="ck-bad">{{ h.failingTasks }}</strong> tâche{{ h.failingTasks > 1 ? 's' : '' }} planifiée{{ h.failingTasks > 1 ? 's' : '' }} en échec
+      } @else {
+        <strong>{{ h.tasks }}</strong> tâches planifiées, aucune en échec
+      }
+    </a>
+    <span class="ck-health__item ck-health__version">
+      Version {{ h.version }} · en ligne {{ since(h.startedAt) }}
+    </span>
+  } @else if (health().failed) {
+    <span class="ck-health__item">La santé de l'exploitation n'a pas pu être lue.</span>
+  } @else {
+    <span class="ck-health__item">Lecture de l'état…</span>
+  }
+</section>
 
-  <!-- 1. Ce qui ne va pas. Un signal ne s'affiche que s'il appelle une action. -->
-  <section class="ad-block">
-    <h2 class="ad-h2">À traiter</h2>
-    @if (hasSignals()) {
-      <ul class="ad-signals">
-        @for (s of o.signals; track s.key) {
-          <li class="card ad-signal" [attr.data-sev]="s.severity">
-            <span class="ad-signal__icon"><app-icon [name]="signalIcon(s)" [size]="18" /></span>
-            <div class="ad-signal__body">
+<!-- 2. Les six indicateurs. -->
+<section class="ck-block">
+  <header class="ck-block__hd">
+    <h2 class="ck-h2">Indicateurs clés <span class="ck-sub">7 derniers jours, tendance sur 12 semaines</span></h2>
+    <a class="btn btn-ghost btn-sm" routerLink="/admin/insights">
+      Tous les indicateurs <app-icon name="arrow-right" [size]="14" />
+    </a>
+  </header>
+  @if (kpis().loading && !tiles().length) {
+    <div class="card"><app-skeleton shape="table" [rows]="2" [columns]="3" /></div>
+  } @else if (kpis().failed) {
+    <div class="card ck-fail">
+      Les indicateurs n'ont pas pu être calculés.
+      <button type="button" class="btn btn-ghost btn-sm" (click)="reloadKpis()">Réessayer</button>
+    </div>
+  } @else {
+    <div class="ck-kpis">
+      @for (t of tiles(); track t.key) {
+        <article class="card ck-kpi" [attr.data-key]="t.key" data-testid="cockpit-kpi">
+          <header class="ck-kpi__hd">
+            <span class="stat-label" [title]="t.hint">{{ t.label }}</span>
+            @if (t.link) {
+              <a class="ck-kpi__go" [routerLink]="t.link" [attr.aria-label]="'Détail : ' + t.label">
+                <app-icon name="arrow-right" [size]="14" />
+              </a>
+            }
+          </header>
+          <div class="ck-kpi__main">
+            <span class="metric ck-kpi__value">{{ t.value }}</span>
+            @if (t.delta) {
+              <span class="ck-delta" [attr.data-trend]="t.trend"
+                    [title]="t.key === 'new-coaches' ? 'Par rapport aux 30 jours d\'avant' : 'Par rapport aux 7 jours d\'avant'">
+                <app-icon [name]="t.trend === 'up' ? 'trending-up' : t.trend === 'down' ? 'trending-down' : 'minus'" [size]="14" />
+                {{ t.delta }}
+              </span>
+            }
+          </div>
+          @if (t.spark; as sp) {
+            <svg class="ck-spark" [attr.viewBox]="'0 0 ' + sparkW + ' ' + sparkH" preserveAspectRatio="none"
+                 role="img" [attr.aria-label]="'Tendance sur 12 semaines : ' + t.label">
+              <path class="ck-spark__area" [attr.d]="sp.area" />
+              @if (sp.targetY != null) {
+                <line class="ck-spark__target" x1="0" [attr.x2]="sparkW" [attr.y1]="sp.targetY" [attr.y2]="sp.targetY" />
+              }
+              <path class="ck-spark__line" [attr.d]="sp.line" />
+              @for (d of sp.dots; track $index) {
+                <circle [attr.cx]="d.x" [attr.cy]="d.y" r="3" [class.ck-spark__dot--partial]="d.partial" class="ck-spark__dot" />
+              }
+            </svg>
+            <div class="ck-spark__axis"><span>{{ sp.first }}</span><span>{{ sp.last }}</span></div>
+          } @else {
+            <p class="field-hint ck-kpi__nospark">
+              {{ t.key === 'paid-clubs' ? 'Courbe disponible au fil des semaines : l\'offre est suivie depuis cette version.' : 'Pas encore assez de données pour une tendance.' }}
+            </p>
+          }
+          @if (t.detail) { <p class="field-hint ck-kpi__detail">{{ t.detail }}</p> }
+          <footer class="ck-kpi__target" [attr.data-state]="t.targetState">
+            @if (editing() === t.key) {
+              <form class="ck-target-form" (ngSubmit)="saveTarget(t)">
+                <label class="sr-only" [for]="'target-' + t.key">Cible</label>
+                <input [id]="'target-' + t.key" class="form-control ck-target-input" type="number" min="0"
+                       [step]="1" name="target" [(ngModel)]="targetInput"
+                       [placeholder]="t.unit === 'percent' ? 'en %' : 'nombre'" />
+                @if (t.unit === 'percent') { <span>%</span> }
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">OK</button>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="cancelTarget()">Annuler</button>
+              </form>
+            } @else {
+              <app-icon name="target" [size]="13" />
+              @if (t.target) {
+                <span>Cible {{ t.target }}{{ t.targetState === 'met' ? ' · atteinte' : '' }}</span>
+              } @else {
+                <span class="ck-muted">Pas de cible</span>
+              }
+              <button type="button" class="ck-link" (click)="editTarget(t)">
+                {{ t.target ? 'modifier' : 'fixer' }}
+              </button>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<!-- 3. À traiter + fil du jour. -->
+<section class="ck-block ck-two">
+  <div>
+    <h2 class="ck-h2">À traiter</h2>
+    @if (overview().loading && !signals().length) {
+      <div class="card"><app-skeleton shape="table" [rows]="3" [columns]="1" /></div>
+    } @else if (overview().failed) {
+      <div class="card ck-fail">Les signaux n'ont pas pu être lus.</div>
+    } @else if (signals().length) {
+      <ul class="ck-signals">
+        @for (s of signals(); track s.key) {
+          <li class="card ck-signal" [attr.data-sev]="s.severity">
+            <span class="ck-signal__icon"><app-icon [name]="signalIcon(s)" [size]="16" /></span>
+            <div class="ck-signal__body">
               <strong>{{ s.title }}</strong>
               <p class="field-hint">{{ s.detail }}</p>
             </div>
             @if (s.actionRoute && s.actionLabel) {
-              <a class="btn btn-ghost btn-sm" [routerLink]="signalPath(s)"
-                 [queryParams]="signalParams(s)">
-                {{ s.actionLabel }} <app-icon name="arrow-right" [size]="14" />
+              <a class="btn btn-ghost btn-sm" [routerLink]="signalPath(s)" [queryParams]="signalParams(s)">
+                {{ s.actionLabel }}
               </a>
             }
           </li>
         }
       </ul>
     } @else {
-      <div class="card ad-clear">
-        <app-icon name="check" [size]="18" />
-        <div>
-          <strong>Rien à signaler.</strong>
-          <p class="field-hint">
-            Plafonds d'envoi sous contrôle, aucun compte bloqué sur sa vérification, aucune
-            invitation périmée, tous les clubs encadrés.
-          </p>
+      <div class="card ck-clear">
+        <app-icon name="check" [size]="16" />
+        <span>Rien à traiter : plafonds d'envoi, vérifications, invitations et clubs sont en ordre.</span>
+      </div>
+    }
+  </div>
+
+  <div>
+    <h2 class="ck-h2">Fil des 48 dernières heures</h2>
+    <div class="card ck-feed">
+      @if (feed().loading && !feedItems().length) {
+        <app-skeleton shape="table" [rows]="4" [columns]="1" />
+      } @else if (feed().failed) {
+        <p class="field-hint">Le fil n'a pas pu être lu.</p>
+      } @else if (feedItems().length) {
+        <ul>
+          @for (f of feedItems(); track f.kind + f.refId + f.at) {
+            <li class="ck-feed__item" [attr.data-kind]="f.kind">
+              <span class="ck-feed__icon"><app-icon [name]="feedIcon(f.kind)" [size]="14" /></span>
+              <div class="ck-feed__body">
+                @if (f.link) { <a [routerLink]="f.link">{{ f.title }}</a> } @else { {{ f.title }} }
+                @if (f.detail) { <span class="field-hint">{{ f.detail }}</span> }
+              </div>
+              <time class="ck-feed__at" [title]="f.at | date: 'd MMM HH:mm'">{{ since(f.at) }}</time>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="field-hint">Rien de neuf depuis deux jours : ni inscription, ni montre, ni retour, ni nouvelle erreur.</p>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- 4. Coachs à relancer + activation. -->
+<section class="ck-block ck-two">
+  <div>
+    <header class="ck-block__hd">
+      <h2 class="ck-h2">Coachs à relancer</h2>
+      <a class="btn btn-ghost btn-sm" routerLink="/admin/insights">Tous <app-icon name="arrow-right" [size]="14" /></a>
+    </header>
+    <div class="card ck-list">
+      @if (atRisk().loading && !coachesToCall().length) {
+        <app-skeleton shape="table" [rows]="3" [columns]="2" />
+      } @else if (atRisk().failed) {
+        <p class="field-hint">La liste n'a pas pu être lue.</p>
+      } @else if (coachesToCall().length) {
+        <ul>
+          @for (c of coachesToCall(); track c.userId) {
+            <li>
+              <a [routerLink]="['/admin/users', c.userId]">{{ c.fullName || c.email }}</a>
+              <span class="field-hint">
+                {{ c.clubName || 'sans club' }} · {{ c.activeAthletes }} athlète{{ c.activeAthletes > 1 ? 's' : '' }}
+              </span>
+              <span class="badge badge-warning">{{ riskLabel(c.reasons) }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="field-hint">Aucun coach décroché : tous ont planifié et sont passés récemment.</p>
+      }
+    </div>
+  </div>
+
+  <div>
+    <header class="ck-block__hd">
+      <h2 class="ck-h2">Activation des nouveaux coachs <span class="ck-sub">30 jours</span></h2>
+    </header>
+    <div class="card ck-funnel">
+      @if (funnel().loading && !funnelSteps().length) {
+        <app-skeleton shape="table" [rows]="4" [columns]="1" />
+      } @else if (funnel().failed) {
+        <p class="field-hint">L'entonnoir n'a pas pu être lu.</p>
+      } @else {
+        <p class="field-hint">{{ funnel().data?.registered ?? 0 }} coach(s) inscrit(s) sur la période.</p>
+        @for (s of funnelSteps(); track s.key) {
+          <div class="ck-funnel__row" [title]="s.hint">
+            <span class="ck-funnel__label">{{ s.label }}</span>
+            <span class="ck-funnel__bar"><span [style.width.%]="s.pct"></span></span>
+            <span class="metric ck-funnel__n">{{ s.count }}</span>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</section>
+
+<!-- 5. Les compteurs d'avant, repliés : utiles pour une question précise, pas pour piloter. -->
+@if (overview().data; as o) {
+  <details class="ck-block ck-more">
+    <summary><app-icon name="chevron-down" [size]="14" /> Compteurs de la plateforme, intégrations et dernières actions</summary>
+    @if (o.counts) {
+      <div class="ck-tiles">
+        <a class="card ck-tile" routerLink="/admin/clubs">
+          <span class="stat-label">Clubs</span>
+          <span class="metric">{{ o.counts.clubs | number }}</span>
+          <span class="field-hint">{{ o.counts.clubsActive | number }} actifs</span>
+        </a>
+        <a class="card ck-tile" routerLink="/admin/users">
+          <span class="stat-label">Comptes</span>
+          <span class="metric">{{ o.counts.users | number }}</span>
+          <span class="field-hint">{{ o.counts.coaches + o.counts.headCoaches | number }} coachs · {{ o.counts.athleteAccounts | number }} athlètes</span>
+        </a>
+        <a class="card ck-tile" routerLink="/admin/athletes">
+          <span class="stat-label">Fiches athlètes</span>
+          <span class="metric">{{ o.counts.athletes | number }}</span>
+          <span class="field-hint">{{ o.counts.athletesActive | number }} actives</span>
+        </a>
+        <a class="card ck-tile" routerLink="/admin/invitations">
+          <span class="stat-label">Invitations en attente</span>
+          <span class="metric">{{ o.counts.pendingInvitations | number }}</span>
+        </a>
+        <div class="card ck-tile">
+          <span class="stat-label">Séances prescrites</span>
+          <span class="metric">{{ o.counts.workouts | number }}</span>
+          <span class="field-hint">{{ o.counts.activities | number }} sorties importées</span>
         </div>
       </div>
     }
-  </section>
-
-  <!-- 2. La photographie. Chaque tuile mène à sa liste filtrée. -->
-  <section class="ad-block">
-    <h2 class="ad-h2">Plateforme</h2>
-    <div class="ad-tiles">
-      <a class="card ad-tile" routerLink="/admin/clubs">
-        <span class="stat-label">Clubs</span>
-        <span class="metric ad-tile__value">{{ o.counts.clubs | number }}</span>
-        <span class="field-hint">
-          {{ o.counts.clubsActive | number }} actifs
-          @if (o.counts.clubsSuspended) { · {{ o.counts.clubsSuspended | number }} suspendus }
-        </span>
-      </a>
-      <a class="card ad-tile" routerLink="/admin/users">
-        <span class="stat-label">Comptes</span>
-        <span class="metric ad-tile__value">{{ o.counts.users | number }}</span>
-        <span class="field-hint">
-          {{ o.counts.headCoaches | number }} responsables · {{ o.counts.coaches | number }} coachs
-          · {{ o.counts.athleteAccounts | number }} athlètes
-        </span>
-      </a>
-      <a class="card ad-tile" routerLink="/admin/athletes">
-        <span class="stat-label">Athlètes</span>
-        <span class="metric ad-tile__value">{{ o.counts.athletes | number }}</span>
-        <span class="field-hint">
-          {{ o.counts.athletesActive | number }} actifs
-          @if (o.counts.athletesPaused) { · {{ o.counts.athletesPaused | number }} en pause }
-          @if (o.counts.athletesArchived) { · {{ o.counts.athletesArchived | number }} archivés }
-        </span>
-      </a>
-      <a class="card ad-tile" routerLink="/admin/invitations">
-        <span class="stat-label">Invitations en attente</span>
-        <span class="metric ad-tile__value">{{ o.counts.pendingInvitations | number }}</span>
-        <span class="field-hint">Athlètes invités qui ne se sont pas encore connectés.</span>
-      </a>
-      <div class="card ad-tile ad-tile--static">
-        <span class="stat-label">Séances prescrites</span>
-        <span class="metric ad-tile__value">{{ o.counts.workouts | number }}</span>
-        <span class="field-hint">{{ o.counts.activities | number }} sorties importées.</span>
-      </div>
-      <a class="card ad-tile" routerLink="/admin/users" [queryParams]="{ status: 'SUSPENDED' }">
-        <span class="stat-label">Comptes suspendus</span>
-        <span class="metric ad-tile__value">{{ o.counts.usersSuspended | number }}</span>
-        <span class="field-hint">
-          {{ o.counts.usersUnverified | number }} adresse(s) non vérifiée(s).
-        </span>
-      </a>
-    </div>
-  </section>
-
-  <!-- 3. L'usage réel. « Vu » s'appuie sur la dernière requête authentifiée, pas sur la
-       dernière connexion : une session PWA reste ouverte des semaines. -->
-  <section class="ad-block ad-two">
-    <div class="card">
-      <h2 class="ad-h2">Activité</h2>
-      <dl class="ad-kv">
-        <div><dt>Comptes vus (24 h)</dt><dd class="metric">{{ o.engagement.activeUsers24h | number }}</dd></div>
-        <div><dt>Comptes vus (7 jours)</dt><dd class="metric">{{ o.engagement.activeUsers7d | number }}</dd></div>
-        <div><dt>Comptes vus (30 jours)</dt><dd class="metric">{{ o.engagement.activeUsers30d | number }}</dd></div>
-        <div><dt>Sorties importées (7 j)</dt><dd class="metric">{{ o.engagement.activities7d | number }}</dd></div>
-        <div>
-          <dt>Séances de la semaine</dt>
-          <dd class="metric">
-            {{ o.engagement.workoutsCompleted7d | number }} / {{ o.engagement.workoutsPlanned7d | number }}
-          </dd>
-        </div>
-        <div><dt>Actions d'administration (7 j)</dt><dd class="metric">{{ o.engagement.adminActions7d | number }}</dd></div>
-      </dl>
-      <p class="field-hint ad-note">
-        « Vu » compte les comptes ayant réellement ouvert l'application, à un quart d'heure près —
-        pas seulement ceux qui se sont reconnectés.
-      </p>
-    </div>
-
-    <div class="card">
-      <h2 class="ad-h2">Croissance</h2>
-      <dl class="ad-kv">
-        <div><dt>Nouveaux comptes (7 jours)</dt><dd class="metric">{{ o.growth.newUsers7d | number }}</dd></div>
-        <div><dt>Nouveaux comptes (30 jours)</dt><dd class="metric">{{ o.growth.newUsers30d | number }}</dd></div>
-        <div><dt>Nouveaux clubs (30 jours)</dt><dd class="metric">{{ o.growth.newClubs30d | number }}</dd></div>
-        <div><dt>Nouveaux athlètes (30 jours)</dt><dd class="metric">{{ o.growth.newAthletes30d | number }}</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <!-- 4. Les canaux : état déduit de la configuration, sans appel sortant. -->
-  <section class="ad-block">
-    <h2 class="ad-h2">Intégrations & canaux</h2>
-    <div class="ad-integrations">
-      @for (i of o.integrations; track i.key) {
-        <div class="card ad-integration">
-          <header>
-            <strong>{{ i.label }}</strong>
-            <span class="badge" [class]="integrationBadge(i.status)">
-              {{ i.status === 'OK' ? 'Actif' : i.status === 'WARNING' ? 'Partiel' : 'Inactif' }}
+    @if (o.integrations && o.integrations.length) {
+      <div class="ck-tiles">
+        @for (i of o.integrations; track i.key) {
+          <div class="card ck-tile">
+            <span class="stat-label">{{ i.label }}
+              <span class="badge" [class]="integrationBadge(i.status)">
+                {{ i.status === 'OK' ? 'Actif' : i.status === 'WARNING' ? 'Partiel' : 'Inactif' }}
+              </span>
             </span>
-          </header>
-          <span class="metric ad-integration__count">{{ i.count | number }}</span>
-          <p class="field-hint">{{ i.detail }}</p>
-        </div>
-      }
-    </div>
-  </section>
-
-  <!-- 5. Le journal : qui a fait quoi, tout de suite lisible. -->
-  <section class="ad-block">
-    <header class="ad-block__hd">
-      <h2 class="ad-h2">Dernières actions d'administration</h2>
-      <a class="btn btn-ghost btn-sm" routerLink="/admin/audit">
-        Tout le journal <app-icon name="arrow-right" [size]="14" />
-      </a>
-    </header>
-    @if (o.recentActions.length) {
+            <span class="metric">{{ i.count | number }}</span>
+            <span class="field-hint">{{ i.detail }}</span>
+          </div>
+        }
+      </div>
+    }
+    @if (o.recentActions && o.recentActions.length) {
       <div class="card table-wrap">
         <table class="data-table">
           <thead><tr><th>Quand</th><th>Auteur</th><th>Action</th><th>Cible</th></tr></thead>
           <tbody>
             @for (a of o.recentActions; track a.id) {
-              <tr [class.ad-row--sensitive]="a.sensitive">
+              <tr>
                 <td class="metric">{{ a.occurredAt | date: 'd MMM HH:mm' }}</td>
                 <td>{{ a.actorEmail || '—' }}</td>
-                <td>
-                  {{ a.actionLabel }}
-                  @if (a.sensitive) { <span class="badge badge-warning">sensible</span> }
-                </td>
+                <td>{{ a.actionLabel }}</td>
                 <td>{{ a.targetLabel || a.targetTypeLabel }}</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-    } @else {
-      <div class="card"><p class="field-hint">Aucune action enregistrée pour l'instant.</p></div>
     }
-  </section>
-
-  <!--
-    Webhook Strava : sans abonnement, les activités remontent quand même — au rythme de la passe
-    horaire. Avec, en quelques secondes. Un seul abonnement par application Strava, d'où le geste
-    explicite depuis l'environnement qui doit recevoir le flux.
-  -->
-  @if (strava(); as sw) {
-    <div class="card danger-zone">
-      <div>
-        <strong>Synchronisation Strava en direct</strong>
-        @if (sw.subscriptions.length) {
-          <p class="field-hint">
-            Actif — Strava pousse les activités vers {{ sw.subscriptions[0].callbackUrl }}
-          </p>
-        } @else if (!sw.configured) {
-          <p class="field-hint">
-            Non configuré : poser <code>STRAVA_WEBHOOK_CALLBACK_URL</code> et
-            <code>STRAVA_WEBHOOK_VERIFY_TOKEN</code>, puis redéployer. En attendant, les activités
-            remontent par la synchronisation horaire.
-          </p>
-        } @else if (sw.callbackUrlProblem) {
-          <!-- L'adresse est posée mais ne peut pas marcher. On le dit AVANT le bouton : sinon
-               Strava répond « callback url not verifiable », sans dire ce qu'il a appelé. -->
-          <p class="field-hint adash-bad">{{ sw.callbackUrlProblem }}</p>
-        } @else {
-          <p class="field-hint">
-            Inactif — les activités remontent à l'heure. Strava validera
-            {{ sw.callbackUrl }} dès la création : l'instance doit être joignable depuis l'extérieur.
-          </p>
-        }
-        @if (!sw.subscriptions.length) {
-          <p class="field-hint">
-            L'adresse doit se terminer par <code>{{ sw.expectedPath }}</code> — préfixe de contexte
-            de l'API compris.
-          </p>
-        }
-      </div>
-      @if (sw.subscriptions.length) {
-        <button type="button" class="btn btn-danger" [disabled]="stravaBusy()"
-                (click)="deleteStravaWebhook(sw.subscriptions[0].id)">Retirer</button>
-      } @else {
-        <button type="button" class="btn btn-primary"
-                [disabled]="stravaBusy() || !sw.configured || !!sw.callbackUrlProblem"
-                (click)="createStravaWebhook()">
-          {{ stravaBusy() ? 'Création…' : 'Activer' }}
-        </button>
-      }
-    </div>
-  }
-  }
+  </details>
 }

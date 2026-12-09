@@ -90,4 +90,14 @@ public class DeviceConnection extends BaseEntity {
      */
     @Column(name = "rename_on_provider", nullable = false)
     private boolean renameOnProvider = false;
+
+    /**
+     * Dernier échec d'une synchro planifiée (Strava, COROS), pour le tableau de santé technique.
+     * Une connexion est « en erreur » quand cet horodatage est plus récent que {@link #lastSyncAt}.
+     */
+    @Column(name = "last_sync_error_at")
+    private java.time.Instant lastSyncErrorAt;
+
+    @Column(name = "last_sync_error", length = 500)
+    private String lastSyncError;
 }

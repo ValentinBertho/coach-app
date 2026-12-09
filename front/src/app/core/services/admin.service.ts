@@ -25,8 +25,25 @@ import {
   AdminUserUpdateRequest,
   ClubAdmin,
   ClubDetailAdmin,
+  ClubOfferRequest,
+  CockpitFeedItem,
+  CockpitHealth,
+  CockpitKpis,
+  CockpitMetric,
+  CockpitTasks,
   ClubRequest,
   ClubStatus,
+  ActivationFunnel,
+  AdminAnnouncement,
+  Adoption,
+  AnnouncementRequest,
+  ApiTimings,
+  CoachAtRisk,
+  CoachUnplanned,
+  FeedbackRate,
+  PilotageDigest,
+  RetentionCohorts,
+  SyncHealth,
   InvitationAdmin,
   InvitationLink,
   MailLogEntry,
@@ -95,6 +112,61 @@ export class AdminService {
     return this.http.patch<AdminErrorEvent>(`${this.base}/errors/${id}`, { status, note });
   }
 
+  // --- Hub de pilotage : indicateurs, santé technique, résumé, annonces ---
+  funnel(days = 90): Observable<ActivationFunnel> {
+    return this.http.get<ActivationFunnel>(`${this.base}/insights/funnel`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  cohorts(role: 'ALL' | 'COACH' | 'ATHLETE', weeks = 12): Observable<RetentionCohorts> {
+    return this.http.get<RetentionCohorts>(`${this.base}/insights/cohorts`, {
+      params: new HttpParams().set('role', role).set('weeks', weeks),
+    });
+  }
+  adoption(days = 30): Observable<Adoption> {
+    return this.http.get<Adoption>(`${this.base}/insights/adoption`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  coachesAtRisk(): Observable<CoachAtRisk[]> {
+    return this.http.get<CoachAtRisk[]>(`${this.base}/insights/at-risk`);
+  }
+  unplannedAthletes(): Observable<CoachUnplanned[]> {
+    return this.http.get<CoachUnplanned[]>(`${this.base}/insights/unplanned`);
+  }
+  feedbackRate(days = 30): Observable<FeedbackRate> {
+    return this.http.get<FeedbackRate>(`${this.base}/insights/feedback`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  syncHealth(): Observable<SyncHealth> {
+    return this.http.get<SyncHealth>(`${this.base}/tech/sync`);
+  }
+  apiTimings(days = 7): Observable<ApiTimings> {
+    return this.http.get<ApiTimings>(`${this.base}/tech/timings`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+  digestPreview(): Observable<PilotageDigest> {
+    return this.http.get<PilotageDigest>(`${this.base}/digest/preview`);
+  }
+  /** Envoie tout de suite le résumé hebdomadaire à l'administrateur connecté. */
+  sendDigest(): Observable<void> {
+    return this.http.post<void>(`${this.base}/digest/send`, {});
+  }
+  announcements(): Observable<AdminAnnouncement[]> {
+    return this.http.get<AdminAnnouncement[]>(`${this.base}/announcements`);
+  }
+  createAnnouncement(body: AnnouncementRequest): Observable<AdminAnnouncement> {
+    return this.http.post<AdminAnnouncement>(`${this.base}/announcements`, body);
+  }
+  updateAnnouncement(id: string, body: AnnouncementRequest): Observable<AdminAnnouncement> {
+    return this.http.put<AdminAnnouncement>(`${this.base}/announcements/${id}`, body);
+  }
+  deleteAnnouncement(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/announcements/${id}`);
+  }
+
   /** Configuration de l'instance, en lecture seule et sans aucune valeur de secret. */
   platform(): Observable<AdminPlatform> {
     return this.http.get<AdminPlatform>(`${this.base}/platform`);
@@ -150,6 +222,29 @@ export class AdminService {
     });
   }
 
+  // --- Cockpit ---
+  // Un appel par bloc du tableau de bord : un bloc en échec n'emporte pas les autres.
+  cockpitKpis(): Observable<CockpitKpis> {
+    return this.http.get<CockpitKpis>(`${this.base}/cockpit/kpis`);
+  }
+  setCockpitTarget(metric: CockpitMetric, value: number): Observable<void> {
+    return this.http.put<void>(`${this.base}/cockpit/targets/${metric}`, { value });
+  }
+  clearCockpitTarget(metric: CockpitMetric): Observable<void> {
+    return this.http.delete<void>(`${this.base}/cockpit/targets/${metric}`);
+  }
+  cockpitHealth(): Observable<CockpitHealth> {
+    return this.http.get<CockpitHealth>(`${this.base}/cockpit/health`);
+  }
+  cockpitTasks(): Observable<CockpitTasks> {
+    return this.http.get<CockpitTasks>(`${this.base}/cockpit/tasks`);
+  }
+  cockpitFeed(hours = 48): Observable<CockpitFeedItem[]> {
+    return this.http.get<CockpitFeedItem[]>(`${this.base}/cockpit/feed`, {
+      params: new HttpParams().set('hours', hours),
+    });
+  }
+
   // --- Webhook Strava ---
   // Un abonnement par application Strava, posé une fois par environnement : il n'a rien à faire
   // dans un démarrage automatique (prod et préprod se voleraient le flux), d'où ces trois appels.
@@ -183,6 +278,10 @@ export class AdminService {
   }
   updateClub(id: string, body: ClubRequest): Observable<ClubAdmin> {
     return this.http.put<ClubAdmin>(`${this.base}/clubs/${id}`, body);
+  }
+  /** Offre du club (essai, pilote, gratuit, payant) : renvoie la fiche à jour. */
+  updateClubOffer(id: string, body: ClubOfferRequest): Observable<ClubDetailAdmin> {
+    return this.http.put<ClubDetailAdmin>(`${this.base}/clubs/${id}/offer`, body);
   }
   deleteClub(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/clubs/${id}`);

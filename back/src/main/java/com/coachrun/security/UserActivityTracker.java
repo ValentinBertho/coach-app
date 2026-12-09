@@ -51,10 +51,18 @@ public class UserActivityTracker {
     private final UserRepository userRepository;
     private final TransactionTemplate transactions;
     private final Map<UUID, Instant> lastWrite = new ConcurrentHashMap<>();
+    private final com.coachrun.repository.UserActivityDayRepository activityDays;
+    private final com.coachrun.service.ClockService clock;
+    /** Dernier jour d'activité inscrit par compte : une écriture par jour, pas par quart d'heure. */
+    private final Map<UUID, java.time.LocalDate> lastDay = new ConcurrentHashMap<>();
 
     public UserActivityTracker(UserRepository userRepository,
-                               PlatformTransactionManager transactionManager) {
+                               PlatformTransactionManager transactionManager,
+                               com.coachrun.repository.UserActivityDayRepository activityDays,
+                               com.coachrun.service.ClockService clock) {
         this.userRepository = userRepository;
+        this.activityDays = activityDays;
+        this.clock = clock;
         this.transactions = new TransactionTemplate(transactionManager);
         // L'appel vient d'un filtre, hors de toute transaction métier ; s'il en existait une,
         // cette écriture ne doit ni la rejoindre ni la faire échouer.
@@ -106,6 +114,35 @@ public class UserActivityTracker {
             });
         } catch (RuntimeException ex) {
             log.debug("last_seen_at non mis à jour pour {} : {}", userId, ex.getMessage());
+        }
+        recordActivityDay(userId);
+    }
+
+    /**
+     * Inscrit le jour d'activité du compte (cohortes de rétention du back-office). Même robinet,
+     * même discrétion : au plus une écriture par jour et par compte, et un échec — une course
+     * entre deux instances sur la contrainte d'unicité, typiquement — est oublié.
+     */
+    private void recordActivityDay(UUID userId) {
+        java.time.LocalDate today = clock.today();
+        if (today.equals(lastDay.get(userId))) {
+            return;
+        }
+        if (lastDay.size() > MAX_TRACKED) {
+            lastDay.clear();
+        }
+        lastDay.put(userId, today);
+        try {
+            transactions.executeWithoutResult(status -> {
+                if (!activityDays.existsByUserIdAndActivityDay(userId, today)) {
+                    com.coachrun.entity.UserActivityDay day = new com.coachrun.entity.UserActivityDay();
+                    day.setUserId(userId);
+                    day.setActivityDay(today);
+                    activityDays.save(day);
+                }
+            });
+        } catch (RuntimeException ex) {
+            log.debug("Jour d'activité non inscrit pour {} : {}", userId, ex.getMessage());
         }
     }
 

@@ -1229,6 +1229,53 @@ public class NotificationService {
         send(admin.getEmail(), subject, html, Audience.ADMIN, MailKind.MODERATION_DIGEST);
     }
 
+    /**
+     * Résumé hebdomadaire du hub de pilotage. Chaque ligne renvoie vers l'écran qui détaille son
+     * chiffre : l'e-mail dit où regarder, l'écran dit quoi faire.
+     */
+    public void notifyPilotageDigest(User admin, com.coachrun.service.AdminDigestService.Digest d) {
+        if (admin == null || d == null || admin.getEmail() == null) {
+            return;
+        }
+        String trend = d.activeUsersPrevious() == null ? ""
+                : " (semaine d'avant : " + d.activeUsersPrevious() + ")";
+        StringBuilder items = new StringBuilder();
+        items.append(digestLine(plural(d.activeUsers(), "compte actif", "comptes actifs") + trend,
+                "/admin/insights"));
+        items.append(digestLine("Inscriptions : " + plural(d.newCoaches(), "coach", "coachs") + ", "
+                + plural(d.newAthletes(), "athlète", "athlètes"), "/admin/insights"));
+        if (d.coachesAtRisk() > 0) {
+            items.append(digestLine(plural(d.coachesAtRisk(), "coach à relancer", "coachs à relancer"),
+                    "/admin/insights"));
+        }
+        if (d.athletesWithoutPlan() > 0) {
+            items.append(digestLine(plural(d.athletesWithoutPlan(), "athlète sans séance la semaine prochaine",
+                    "athlètes sans séance la semaine prochaine"), "/admin/insights"));
+        }
+        if (d.feedbackRate() != null) {
+            items.append(digestLine("Retours des athlètes : " + Math.round(d.feedbackRate() * 100)
+                    + " % des " + plural(d.doneSessions(), "séance faite", "séances faites"), "/admin/insights"));
+        }
+        items.append(digestLine(plural(d.openErrors(), "erreur ouverte", "erreurs ouvertes")
+                + (d.errorsThisWeek() > 0 ? ", dont " + d.errorsThisWeek() + " vue(s) cette semaine" : ""),
+                "/admin/errors"));
+        if (d.syncIssues() > 0) {
+            items.append(digestLine(plural(d.syncIssues(), "montre à regarder", "montres à regarder"),
+                    "/admin/tech"));
+        }
+        String subject = "Pilotage de la semaine : " + plural(d.activeUsers(), "compte actif", "comptes actifs")
+                + (d.openErrors() > 0 ? ", " + plural(d.openErrors(), "erreur", "erreurs") : "");
+        String html = "<p>Bonjour,</p><p>Les 7 derniers jours sur Darilab, jusqu'au "
+                + d.to().format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.FRENCH))
+                + " :</p><ul>"
+                + items + "</ul>" + cta("Ouvrir le hub de pilotage", frontendUrl + "/admin/insights");
+        send(admin.getEmail(), subject, html, Audience.ADMIN, MailKind.PILOTAGE_DIGEST);
+    }
+
+    private String digestLine(String text, String path) {
+        return "<li><a href=\"" + frontendUrl + path + "\">" + esc(text) + "</a></li>";
+    }
+
     /** « 1 signalement » / « 3 signalements » — le compte et son mot, accordés. */
     private static String plural(long count, String singular, String plural) {
         return count + " " + (count > 1 ? plural : singular);

@@ -10,7 +10,9 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
+  CLUB_OFFER_LABELS,
   CLUB_STATUS_LABELS,
+  ClubOffer,
   ClubDetailAdmin,
   ClubStatus,
   clubStatusBadge,
@@ -66,6 +68,12 @@ export class AdminClubDetailComponent implements OnInit {
 
   draft = { name: '', status: 'ACTIVE' as ClubStatus };
 
+  /** Offre commerciale : réglée à la main, elle alimente l'indicateur « Clubs payants ». */
+  readonly offers: ClubOffer[] = ['TRIAL', 'PILOT', 'FREE', 'PAID'];
+  readonly offerLabels = CLUB_OFFER_LABELS;
+  offerDraft: { offer: ClubOffer; endsAt: string; note: string } = { offer: 'FREE', endsAt: '', note: '' };
+  readonly offerBusy = signal(false);
+
   ngOnInit(): void {
     this.load();
   }
@@ -77,6 +85,11 @@ export class AdminClubDetailComponent implements OnInit {
       next: (c) => {
         this.club.set(c);
         this.draft = { name: c.name, status: c.status };
+        this.offerDraft = {
+          offer: c.offer ?? 'FREE',
+          endsAt: c.offerEndsAt ?? '',
+          note: c.offerNote ?? '',
+        };
         this.loading.set(false);
       },
       error: () => {
@@ -102,6 +115,26 @@ export class AdminClubDetailComponent implements OnInit {
           this.load();
         },
         error: () => this.busy.set(false),
+      });
+  }
+
+  saveOffer(): void {
+    const c = this.club();
+    if (!c) return;
+    this.offerBusy.set(true);
+    this.admin
+      .updateClubOffer(c.id, {
+        offer: this.offerDraft.offer,
+        endsAt: this.offerDraft.endsAt || null,
+        note: this.offerDraft.note.trim() || null,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.club.set(updated);
+          this.toast.success('Offre enregistrée.');
+          this.offerBusy.set(false);
+        },
+        error: () => this.offerBusy.set(false),
       });
   }
 

@@ -566,6 +566,24 @@ export const routes: Routes = [
           import('./features/admin/admin-usage.component').then((m) => m.AdminUsageComponent),
       },
       {
+        // Indicateurs produit : activation, rétention, adoption, coachs et athlètes à relancer.
+        path: 'insights',
+        loadComponent: () =>
+          import('./features/admin/admin-insights.component').then((m) => m.AdminInsightsComponent),
+      },
+      {
+        // Santé technique : synchros des montres, temps de réponse de l'API.
+        path: 'tech',
+        loadComponent: () =>
+          import('./features/admin/admin-tech.component').then((m) => m.AdminTechComponent),
+      },
+      {
+        // Bandeaux d'annonce affichés dans l'app.
+        path: 'announcements',
+        loadComponent: () =>
+          import('./features/admin/admin-announcements.component').then((m) => m.AdminAnnouncementsComponent),
+      },
+      {
         // Journal d'erreurs serveur et navigateur, regroupées, à traiter.
         path: 'errors',
         loadComponent: () =>

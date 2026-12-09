@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CorosActivityImportScheduler {
 
+    private final com.coachrun.service.SyncHealthService syncHealth;
     private final CorosMcpClient client;
     private final DeviceConnectionRepository connectionRepository;
     private final CorosActivityService importService;
@@ -37,9 +38,18 @@ public class CorosActivityImportScheduler {
                 CorosActivityService.Result r = importService.importAthlete(c.getAthleteId());
                 imported += r.imported();
                 failed += r.failed();
+                if (r.skipped()) {
+                    // Rien tenté : ni succès ni échec à noter.
+                } else if (r.failed() == 0) {
+                    syncHealth.recordSuccess(c.getAthleteId(), DeviceProvider.COROS);
+                } else {
+                    syncHealth.recordFailure(c.getAthleteId(), DeviceProvider.COROS,
+                            r.failed() + " sortie(s) non importée(s)");
+                }
             } catch (RuntimeException ex) {
                 failed++;
                 log.warn("Import COROS échoué pour l'athlète {} : {}", c.getAthleteId(), ex.getMessage());
+                syncHealth.recordFailure(c.getAthleteId(), DeviceProvider.COROS, ex.getMessage());
             }
         }
         if (imported + failed > 0) {

@@ -1,0 +1,140 @@
+# ============================================================================
+# 136 — Hub de pilotage, suite : indicateurs, santé technique, annonces.
+#
+#   user_activity_days : un jour d'activité par compte (pas d'heure, pas d'écran).
+#     Seule façon de mesurer une rétention : last_seen_at ne garde que la dernière
+#     visite. Purgé au-delà de 13 mois, supprimé avec le compte.
+#   device_connections.last_sync_error(_at) : dernier échec de synchro planifiée,
+#     pour voir une panne avant que les athlètes ne la signalent.
+#   api_timing_daily : temps de réponse agrégés par jour, version, route (modèle).
+#     Aucune donnée personnelle. Purgé au-delà de 90 jours.
+#   announcements / announcement_receipts : annonces dans l'application, ciblées
+#     coachs ou athlètes, et qui les a vues, ouvertes ou fermées.
+#
+#   Additif : tables et colonnes nouvelles, nullables, aucune donnée existante touchée.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 136-user-activity-days
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: user_activity_days
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_user_activity_days_user
+                    references: users(id)
+                    deleteCascade: true
+              - column: { name: activity_day, type: DATE, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: user_activity_days
+            columnNames: user_id, activity_day
+            constraintName: uq_user_activity_day
+        - createIndex:
+            tableName: user_activity_days
+            indexName: idx_user_activity_days_day
+            columns:
+              - column: { name: activity_day }
+
+  - changeSet:
+      id: 136-device-sync-error
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: device_connections
+            columns:
+              - column: { name: last_sync_error_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: last_sync_error, type: VARCHAR(500) }
+
+  - changeSet:
+      id: 136-api-timing-daily
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: api_timing_daily
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: timing_day, type: DATE, constraints: { nullable: false } }
+              - column: { name: app_version, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: method, type: VARCHAR(8), constraints: { nullable: false } }
+              - column: { name: route, type: VARCHAR(200), constraints: { nullable: false } }
+              - column: { name: calls, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: total_ms, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: max_ms, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: server_errors, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: under_100, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: under_300, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: under_1000, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: under_3000, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: over_3000, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: api_timing_daily
+            columnNames: timing_day, app_version, method, route
+            constraintName: uq_api_timing_day_version_route
+        - createIndex:
+            tableName: api_timing_daily
+            indexName: idx_api_timing_day
+            columns:
+              - column: { name: timing_day }
+
+  - changeSet:
+      id: 136-announcements
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: announcements
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: title, type: VARCHAR(120), constraints: { nullable: false } }
+              - column: { name: body, type: VARCHAR(1000) }
+              - column: { name: audience, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: link_url, type: VARCHAR(255) }
+              - column: { name: link_label, type: VARCHAR(60) }
+              - column: { name: starts_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: ends_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: active, type: BOOLEAN, defaultValueBoolean: true, constraints: { nullable: false } }
+              - column: { name: created_by, type: UUID }
+        - createTable:
+            tableName: announcement_receipts
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column:
+                  name: announcement_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_announcement_receipts_announcement
+                    references: announcements(id)
+                    deleteCascade: true
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_announcement_receipts_user
+                    references: users(id)
+                    deleteCascade: true
+              - column: { name: seen_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: clicked_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: dismissed_at, type: TIMESTAMP WITH TIME ZONE }
+        - addUniqueConstraint:
+            tableName: announcement_receipts
+            columnNames: announcement_id, user_id
+            constraintName: uq_announcement_receipt
