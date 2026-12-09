@@ -34,7 +34,12 @@ public record AdminClubDetailResponse(
         long deviceConnections,
         /** Dernière sortie enregistrée : dit d'un coup d'œil si le club est encore vivant. */
         LocalDate lastActivityDate,
-        List<Member> members) {
+        List<Member> members,
+        /** Offre commerciale (essai, pilote, gratuit, payant), réglée à la main depuis la fiche. */
+        String offer,
+        String offerLabel,
+        LocalDate offerEndsAt,
+        String offerNote) {
 
     /** Un encadrant du club, avec ce qu'il faut pour décider s'il faut le contacter. */
     public record Member(

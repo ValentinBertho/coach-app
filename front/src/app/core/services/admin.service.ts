@@ -25,6 +25,12 @@ import {
   AdminUserUpdateRequest,
   ClubAdmin,
   ClubDetailAdmin,
+  ClubOfferRequest,
+  CockpitFeedItem,
+  CockpitHealth,
+  CockpitKpis,
+  CockpitMetric,
+  CockpitTasks,
   ClubRequest,
   ClubStatus,
   ActivationFunnel,
@@ -216,6 +222,29 @@ export class AdminService {
     });
   }
 
+  // --- Cockpit ---
+  // Un appel par bloc du tableau de bord : un bloc en échec n'emporte pas les autres.
+  cockpitKpis(): Observable<CockpitKpis> {
+    return this.http.get<CockpitKpis>(`${this.base}/cockpit/kpis`);
+  }
+  setCockpitTarget(metric: CockpitMetric, value: number): Observable<void> {
+    return this.http.put<void>(`${this.base}/cockpit/targets/${metric}`, { value });
+  }
+  clearCockpitTarget(metric: CockpitMetric): Observable<void> {
+    return this.http.delete<void>(`${this.base}/cockpit/targets/${metric}`);
+  }
+  cockpitHealth(): Observable<CockpitHealth> {
+    return this.http.get<CockpitHealth>(`${this.base}/cockpit/health`);
+  }
+  cockpitTasks(): Observable<CockpitTasks> {
+    return this.http.get<CockpitTasks>(`${this.base}/cockpit/tasks`);
+  }
+  cockpitFeed(hours = 48): Observable<CockpitFeedItem[]> {
+    return this.http.get<CockpitFeedItem[]>(`${this.base}/cockpit/feed`, {
+      params: new HttpParams().set('hours', hours),
+    });
+  }
+
   // --- Webhook Strava ---
   // Un abonnement par application Strava, posé une fois par environnement : il n'a rien à faire
   // dans un démarrage automatique (prod et préprod se voleraient le flux), d'où ces trois appels.
@@ -249,6 +278,10 @@ export class AdminService {
   }
   updateClub(id: string, body: ClubRequest): Observable<ClubAdmin> {
     return this.http.put<ClubAdmin>(`${this.base}/clubs/${id}`, body);
+  }
+  /** Offre du club (essai, pilote, gratuit, payant) : renvoie la fiche à jour. */
+  updateClubOffer(id: string, body: ClubOfferRequest): Observable<ClubDetailAdmin> {
+    return this.http.put<ClubDetailAdmin>(`${this.base}/clubs/${id}/offer`, body);
   }
   deleteClub(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/clubs/${id}`);

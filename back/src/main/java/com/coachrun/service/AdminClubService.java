@@ -1,5 +1,6 @@
 package com.coachrun.service;
 
+import com.coachrun.dto.request.ClubOfferRequest;
 import com.coachrun.dto.request.ClubRequest;
 import com.coachrun.dto.response.AdminClubDetailResponse;
 import com.coachrun.dto.response.ClubResponse;
@@ -84,7 +85,9 @@ public class AdminClubService {
                 activityRepository.countByClubIdAndActivityDateAfter(id, today.minusDays(30)),
                 deviceConnectionRepository.countByClub(id),
                 activityRepository.findLastActivityDate(id).orElse(null),
-                members);
+                members,
+                club.getOffer().name(), AdminCockpitService.offerLabel(club.getOffer()),
+                club.getOfferEndsAt(), club.getOfferNote());
     }
 
     @Transactional
@@ -154,6 +157,33 @@ public class AdminClubService {
             case "ATHLETE" -> "Athlète";
             default -> role;
         };
+    }
+
+    /**
+     * Change l'offre d'un club. Le statut n'a aucun effet sur les droits pour l'instant : il sert
+     * au pilotage (combien de clubs payent, quels pilotes arrivent à échéance).
+     */
+    @Transactional
+    public AdminClubDetailResponse updateOffer(UUID id, ClubOfferRequest request) {
+        Club club = require(id);
+        String note = request.note() == null || request.note().isBlank() ? null : request.note().trim();
+        StringBuilder changes = new StringBuilder();
+        if (club.getOffer() != request.offer()) {
+            changes.append(AdminCockpitService.offerLabel(club.getOffer())).append(" → ")
+                    .append(AdminCockpitService.offerLabel(request.offer()));
+        }
+        if (!java.util.Objects.equals(club.getOfferEndsAt(), request.endsAt())) {
+            if (!changes.isEmpty()) changes.append(", ");
+            changes.append(request.endsAt() == null ? "sans échéance" : "échéance " + request.endsAt());
+        }
+        club.setOffer(request.offer());
+        club.setOfferEndsAt(request.endsAt());
+        club.setOfferNote(note);
+        if (!changes.isEmpty()) {
+            audit.record(AdminAuditAction.CLUB_OFFER_CHANGED, AdminAuditTarget.CLUB,
+                    club.getId(), club.getName(), changes.toString());
+        }
+        return detail(id);
     }
 
     private Club require(UUID id) {

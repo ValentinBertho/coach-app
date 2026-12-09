@@ -180,7 +180,7 @@ public class AdminInsightsService {
     }
 
     /** Pour chaque compte, les lundis des semaines où il a été actif. */
-    private Map<UUID, Set<LocalDate>> activeWeeksSince(LocalDate firstMonday) {
+    public Map<UUID, Set<LocalDate>> activeWeeksSince(LocalDate firstMonday) {
         Map<UUID, Set<LocalDate>> out = new HashMap<>();
         java.util.function.BiConsumer<UUID, LocalDate> add = (id, day) -> {
             if (id != null && day != null) {

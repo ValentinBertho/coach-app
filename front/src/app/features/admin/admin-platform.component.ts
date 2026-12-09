@@ -23,10 +23,12 @@ import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.com
  * montre qu'un réglage est posé, jamais ce qu'il contient. La variable d'environnement est
  * nommée pour savoir où agir ; sa valeur reste où elle doit être.</p>
  */
+import { AdminStravaWebhookComponent } from './admin-strava-webhook.component';
+
 @Component({
   selector: 'app-admin-platform',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SkeletonComponent, IconComponent, RouterLink, DecimalPipe],
+  imports: [SkeletonComponent, IconComponent, RouterLink, DecimalPipe, AdminStravaWebhookComponent],
   templateUrl: './admin-platform.component.html',
   styleUrl: './admin-platform.component.scss',
 })

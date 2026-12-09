@@ -63,6 +63,22 @@ public class Club extends BaseEntity {
     @Column(name = "trial_expires_at")
     private java.time.Instant trialExpiresAt;
 
+    /**
+     * Offre du club côté plateforme (essai, pilote, gratuit, payant), fixée par l'équipe depuis le
+     * back-office. Rien ne dépend encore d'elle dans l'application : elle prépare le payant et
+     * segmente le cockpit.
+     */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "offer", nullable = false, length = 16)
+    private com.coachrun.entity.enums.ClubOffer offer = com.coachrun.entity.enums.ClubOffer.FREE;
+
+    /** Fin de l'essai ou de la période pilote ; rien de plus qu'un repère pour relancer. */
+    @Column(name = "offer_ends_at")
+    private java.time.LocalDate offerEndsAt;
+
+    @Column(name = "offer_note", length = 500)
+    private String offerNote;
+
     public boolean isTrial() {
         return trialExpiresAt != null;
     }

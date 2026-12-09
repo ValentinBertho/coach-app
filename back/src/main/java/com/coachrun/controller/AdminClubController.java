@@ -1,5 +1,6 @@
 package com.coachrun.controller;
 
+import com.coachrun.dto.request.ClubOfferRequest;
 import com.coachrun.dto.request.ClubRequest;
 import com.coachrun.dto.response.AdminClubDetailResponse;
 import com.coachrun.dto.response.ClubResponse;
@@ -54,6 +55,11 @@ public class AdminClubController {
     @GetMapping("/{id}/detail")
     public AdminClubDetailResponse detail(@PathVariable UUID id) {
         return adminClubService.detail(id);
+    }
+
+    @PutMapping("/{id}/offer")
+    public AdminClubDetailResponse updateOffer(@PathVariable UUID id, @Valid @RequestBody ClubOfferRequest request) {
+        return adminClubService.updateOffer(id, request);
     }
 
     @PostMapping

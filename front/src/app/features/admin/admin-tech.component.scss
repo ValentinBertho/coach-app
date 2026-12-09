@@ -9,3 +9,7 @@
 .at-good { color: var(--success-text); }
 .au-num .at-bad, .au-num .at-good { display: block; font-size: var(--text-2xs, 0.7rem); }
 h3 { margin: 0 0 var(--sp-2); }
+
+.at-task-error { color: var(--danger); max-width: 420px; white-space: normal; }
+.at-bad { color: var(--danger); font-weight: 600; }
+.at-task-badge, #taches .badge { white-space: nowrap; }

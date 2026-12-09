@@ -1,0 +1,36 @@
+# ============================================================================
+# 137 — Cockpit du back-office : offre de chaque club, objectifs chiffrés.
+#
+#   clubs.offer / offer_ends_at / offer_note : où en est chaque club côté offre
+#     (essai, pilote, gratuit, payant). Préparation du payant ; segmente le cockpit.
+#     Les clubs existants partent en FREE : à requalifier depuis leur fiche.
+#   admin_targets : la cible fixée par l'équipe pour chaque indicateur du cockpit.
+#
+#   Additif : une table et trois colonnes, aucune donnée existante modifiée.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 137-club-offer
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: clubs
+            columns:
+              - column: { name: offer, type: VARCHAR(16), defaultValue: FREE, constraints: { nullable: false } }
+              - column: { name: offer_ends_at, type: DATE }
+              - column: { name: offer_note, type: VARCHAR(500) }
+
+  - changeSet:
+      id: 137-admin-targets
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: admin_targets
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: metric, type: VARCHAR(40), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_admin_target_metric } }
+              - column: { name: target_value, type: DOUBLE PRECISION, constraints: { nullable: false } }
+              - column: { name: updated_by, type: UUID }

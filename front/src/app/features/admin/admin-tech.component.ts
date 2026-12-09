@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ApiTimings, RouteTiming, SyncHealth } from '../../core/models/admin.model';
+import { ApiTimings, CockpitTasks, RouteTiming, SyncHealth } from '../../core/models/admin.model';
 import { AdminService } from '../../core/services/admin.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
@@ -24,6 +24,8 @@ export class AdminTechComponent implements OnInit {
   readonly syncFailed = signal(false);
   readonly timings = signal<ApiTimings | null>(null);
   readonly timingsFailed = signal(false);
+  readonly tasks = signal<CockpitTasks | null>(null);
+  readonly tasksFailed = signal(false);
   readonly days = signal(7);
   readonly periods = [1, 7, 30];
   readonly showAll = signal(false);
@@ -39,6 +41,38 @@ export class AdminTechComponent implements OnInit {
   ngOnInit(): void {
     this.loadSync();
     this.loadTimings();
+    this.loadTasks();
+  }
+
+  /**
+   * Les tâches planifiées (imports Strava, rappels, résumés, purges) tournaient sans témoin : une
+   * tâche en échec ne se voyait que dans les journaux Railway. Compteurs en mémoire, remis à zéro
+   * à chaque démarrage.
+   */
+  loadTasks(): void {
+    this.tasksFailed.set(false);
+    this.admin.cockpitTasks().subscribe({
+      next: (v) => this.tasks.set(v),
+      error: () => this.tasksFailed.set(true),
+    });
+  }
+
+  taskStatus(s: string): { label: string; badge: string } {
+    switch (s) {
+      case 'SUCCESS':
+        return { label: 'OK', badge: 'badge-success' };
+      case 'ERROR':
+        return { label: 'Échec', badge: 'badge-danger' };
+      case 'STARTED':
+        return { label: 'En cours', badge: 'badge-info' };
+      default:
+        return { label: 'Pas encore lancée', badge: 'badge-neutral' };
+    }
+  }
+
+  duration(ms: number | null): string {
+    if (ms == null) return '—';
+    return ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)} s` : `${ms} ms`;
   }
 
   loadSync(): void {

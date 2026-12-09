@@ -150,3 +150,44 @@
     Mesuré par modèle d'adresse (« /athletes/&#123;id&#125; »), jamais par compte ni par adresse réelle.
   </p>
 </section>
+
+<!-- Tâches planifiées : la seule trace de leur bonne marche était dans les journaux. -->
+<section class="card au-block" id="taches">
+  <h2>Tâches planifiées</h2>
+  @if (tasksFailed()) {
+    <div class="alert alert-danger al-error">
+      <strong>La liste des tâches n'a pas pu être chargée.</strong>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadTasks()">Réessayer</button>
+    </div>
+  } @else if (tasks(); as t) {
+    <p class="field-hint">
+      Compteurs depuis le dernier démarrage du serveur ({{ t.since | date: 'd MMM HH:mm' }}).
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Tâche</th><th>Fréquence</th><th>Dernier passage</th><th>État</th>
+            <th class="num">Passages</th><th class="num">Échecs</th><th class="num">Durée</th><th>Prochain</th></tr>
+        </thead>
+        <tbody>
+          @for (task of t.tasks; track task.key) {
+            <tr>
+              <td><code>{{ task.key }}</code>
+                @if (task.lastError) { <div class="field-hint at-task-error">{{ task.lastError }}</div> }
+              </td>
+              <td>{{ task.schedule }}</td>
+              <td class="metric">{{ task.lastRunAt ? (task.lastRunAt | date: 'd MMM HH:mm') : '—' }}</td>
+              <td><span class="badge" [class]="taskStatus(task.lastStatus).badge">{{ taskStatus(task.lastStatus).label }}</span></td>
+              <td class="num metric">{{ task.runs | number }}</td>
+              <td class="num metric" [class.at-bad]="task.failures > 0">{{ task.failures | number }}</td>
+              <td class="num metric" [title]="'Maximum : ' + duration(task.maxDurationMs)">{{ duration(task.lastDurationMs) }}</td>
+              <td class="metric">{{ task.nextRunAt ? (task.nextRunAt | date: 'd MMM HH:mm') : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="field-hint">Chargement…</p>
+  }
+</section>

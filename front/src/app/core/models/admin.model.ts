@@ -227,6 +227,26 @@ export interface ClubDetailAdmin {
   deviceConnections: number;
   lastActivityDate: string | null;
   members: ClubMemberAdmin[];
+  /** Offre commerciale, réglée à la main depuis la fiche. */
+  offer?: ClubOffer;
+  offerLabel?: string;
+  offerEndsAt?: string | null;
+  offerNote?: string | null;
+}
+
+export type ClubOffer = 'TRIAL' | 'PILOT' | 'FREE' | 'PAID';
+
+export const CLUB_OFFER_LABELS: Record<ClubOffer, string> = {
+  TRIAL: 'Essai',
+  PILOT: 'Pilote',
+  FREE: 'Gratuit',
+  PAID: 'Payant',
+};
+
+export interface ClubOfferRequest {
+  offer: ClubOffer;
+  endsAt: string | null;
+  note: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -820,4 +840,97 @@ export interface AnnouncementRequest {
   startsAt?: string | null;
   endsAt?: string | null;
   active?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Cockpit du tableau de bord
+// ---------------------------------------------------------------------------
+
+export interface CockpitPoint {
+  weekStart: string;
+  value: number | null;
+  /** Semaine en cours, donc incomplète. */
+  partial: boolean;
+}
+
+export type CockpitMetric =
+  | 'coaches-active'
+  | 'athletes-active'
+  | 'sessions-done'
+  | 'feedback-rate'
+  | 'new-coaches'
+  | 'paid-clubs';
+
+export interface CockpitKpi {
+  key: CockpitMetric;
+  label: string;
+  hint: string;
+  value: number | null;
+  previous: number | null;
+  /** `count` : un nombre ; `percent` : une part entre 0 et 1. */
+  unit: 'count' | 'percent';
+  target: number | null;
+  points: CockpitPoint[];
+  detail: string | null;
+  link: string | null;
+}
+
+export interface CockpitOfferCount {
+  offer: ClubOffer;
+  label: string;
+  clubs: number;
+}
+
+export interface CockpitKpis {
+  weeks: number;
+  kpis: CockpitKpi[];
+  offers: CockpitOfferCount[];
+}
+
+export interface CockpitTask {
+  key: string;
+  schedule: string;
+  lastRunAt: string | null;
+  lastStatus: 'NONE' | 'STARTED' | 'SUCCESS' | 'ERROR' | string;
+  nextRunAt: string | null;
+  runs: number;
+  failures: number;
+  lastDurationMs: number | null;
+  maxDurationMs: number | null;
+  lastFailureAt: string | null;
+  lastError: string | null;
+}
+
+export interface CockpitTasks {
+  since: string;
+  tasks: CockpitTask[];
+}
+
+export interface CockpitHealth {
+  version: string;
+  startedAt: string;
+  openErrors: number;
+  openErrors24h: number;
+  /** -1 quand l'état des synchros n'a pas pu être lu. */
+  syncIssues: number;
+  failingTasks: number;
+  tasks: number;
+}
+
+export type CockpitFeedKind =
+  | 'SIGNUP_COACH'
+  | 'SIGNUP_ATHLETE'
+  | 'CLUB'
+  | 'ATHLETE'
+  | 'WATCH'
+  | 'FEEDBACK'
+  | 'ERROR';
+
+export interface CockpitFeedItem {
+  at: string;
+  kind: CockpitFeedKind;
+  title: string;
+  detail: string | null;
+  link: string | null;
+  refId: string | null;
 }
