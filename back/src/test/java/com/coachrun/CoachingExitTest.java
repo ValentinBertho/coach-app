@@ -211,6 +211,44 @@ class CoachingExitTest {
         assertThat(workoutRepository.findByAthleteIdAndStatusAndScheduledDateGreaterThanEqual(coachedId,
                 com.coachrun.entity.enums.WorkoutStatus.PLANNED, java.time.LocalDate.now()))
                 .as("plus de séances à venir sans coach pour les ajuster").isEmpty();
+        assertThat(athleteRepository.findById(coachedId).orElseThrow().getStatus())
+                .as("la fiche quittée restait « Active, aucun coach » chez l'ancien coach")
+                .isEqualTo(com.coachrun.entity.enums.AthleteStatus.ARCHIVED);
+        assertThat(athleteRepository.findById(personalId).orElseThrow().getStatus())
+                .isEqualTo(com.coachrun.entity.enums.AthleteStatus.ACTIVE);
+    }
+
+    /**
+     * Revenir chez un ancien coach rouvre sa fiche archivée — et le back-office dit que les deux
+     * lignes au même e-mail sont un seul compte, pas deux.
+     */
+    @Test
+    void returningToTheCoachReactivatesTheFicheAndAdminSeesOneAccount() throws Exception {
+        acceptCoachingRequest(sendRequest());
+        UUID coachedId = currentAthleteId();
+        mvc.perform(post("/me/coach/end").header("Authorization", bearer(athleteEmail, "password1234"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNoContent());
+
+        JsonNode rows = json(mvc.perform(get("/admin/athletes").param("q", athleteEmail)
+                        .header("Authorization", adminBearer))
+                .andExpect(status().isOk())).get("content");
+        JsonNode coachedRow = null;
+        for (JsonNode r : rows) {
+            if (r.get("id").asText().equals(coachedId.toString())) {
+                coachedRow = r;
+            }
+        }
+        assertThat(coachedRow).isNotNull();
+        assertThat(coachedRow.get("status").asText()).isEqualTo("ARCHIVED");
+        assertThat(coachedRow.get("otherFiches").asInt())
+                .as("sa fiche d'espace personnel est l'autre fiche du même compte").isEqualTo(1);
+        assertThat(coachedRow.get("spaceKind").asText()).isIn("CLUB", "SOLO");
+
+        acceptCoachingRequest(sendRequest());
+        assertThat(currentAthleteId()).as("on rouvre l'ancienne fiche").isEqualTo(coachedId);
+        assertThat(athleteRepository.findById(coachedId).orElseThrow().getStatus())
+                .isEqualTo(com.coachrun.entity.enums.AthleteStatus.ACTIVE);
     }
 
     /** Le coach annonce la fin : préavis, rappel la veille, annulation possible. */

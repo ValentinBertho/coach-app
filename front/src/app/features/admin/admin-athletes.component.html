@@ -57,10 +57,24 @@
               <span class="al-name">
                 <a [routerLink]="['/admin/athletes', a.id, 'edit']">{{ a.firstName }} {{ a.lastName }}</a>
                 @if (a.email) { <span class="al-sub">{{ a.email }}</span> }
+                <!-- Deux lignes au même e-mail passaient pour deux comptes : ce sont deux fiches
+                     d'une même personne, une par espace où elle a été suivie. -->
+                @if (a.otherFiches) {
+                  <button type="button" class="badge badge-info al-same"
+                          title="Une seule connexion : cette personne a une fiche par espace où elle a été suivie. Cliquer pour les voir toutes."
+                          (click)="showSameAccount(a)">
+                    même compte · {{ a.otherFiches + 1 }} fiches
+                  </button>
+                }
               </span>
             </td>
             <td>
               <a [routerLink]="['/admin/clubs', a.clubId]">{{ a.clubName }}</a>
+              @if (a.spaceKind === 'SOLO') {
+                <span class="al-sub al-block">coach indépendant</span>
+              } @else if (a.spaceKind === 'PERSONAL') {
+                <span class="al-sub al-block">espace perso (sans coach)</span>
+              }
             </td>
             <td>{{ a.level ? levelLabels[a.level] : '—' }}</td>
             <td>

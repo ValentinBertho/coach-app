@@ -31,14 +31,31 @@ public record AdminAthleteResponse(
          * ({@code CoachAthleteRelation}), pas les rattachements additionnels de
          * {@code athlete_coaches}, qui ne disent rien de l'encadrement effectif.
          */
-        int coachCount) {
+        int coachCount,
+        /**
+         * Nature de l'espace : {@code CLUB}, {@code SOLO} (coach indépendant) ou
+         * {@code PERSONAL} (espace sans coach de l'athlète). Le nom d'un espace solo est celui de
+         * son coach, ce qui le faisait passer pour un club au nom d'une personne.
+         */
+        String spaceKind,
+        /**
+         * Autres fiches du même compte athlète. Une personne a une fiche par espace où elle a
+         * été suivie : sans ce chiffre, deux lignes au même e-mail passaient pour deux comptes.
+         */
+        int otherFiches) {
 
     public static AdminAthleteResponse from(Athlete a, int coachCount) {
+        return from(a, coachCount, 0);
+    }
+
+    public static AdminAthleteResponse from(Athlete a, int coachCount, int otherFiches) {
         return new AdminAthleteResponse(
                 a.getId(), a.getFirstName(), a.getLastName(), a.getEmail(),
                 a.getClub().getId(), a.getClub().getName(),
                 a.getLevel(), a.getStatus(), a.getInviteToken() != null, a.getCreatedAt(),
                 a.getInviteExpiresAt(),
-                coachCount);
+                coachCount,
+                a.getClub().isPersonal() ? "PERSONAL" : a.getClub().isSoloPractice() ? "SOLO" : "CLUB",
+                otherFiches);
     }
 }

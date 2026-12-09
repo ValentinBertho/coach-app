@@ -98,6 +98,15 @@ export class AdminAthletesComponent implements OnInit {
     this.load();
   }
 
+  /** Filtre la liste sur l'e-mail : toutes les fiches de la personne, tous espaces confondus. */
+  showSameAccount(a: AdminAthlete): void {
+    if (!a.email) return;
+    this.search = a.email;
+    this.filterClub = '';
+    this.filterStatus = '';
+    this.onFilterChange();
+  }
+
   resetFilters(): void {
     this.search = '';
     this.filterClub = '';
