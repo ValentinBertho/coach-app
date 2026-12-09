@@ -229,6 +229,9 @@ class CoachingExitTest {
         mvc.perform(post("/me/coach/end").header("Authorization", bearer(athleteEmail, "password1234"))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNoContent());
+        // Quitter son coach invalide ses sessions (le jeton portait l'ancien espace) : l'ancien jeton
+        // ne passait que s'il avait été émis dans la même seconde, d'où un test qui échouait au hasard.
+        athleteBearer = bearer(athleteEmail, "password1234");
 
         JsonNode rows = json(mvc.perform(get("/admin/athletes").param("q", athleteEmail)
                         .header("Authorization", adminBearer))
