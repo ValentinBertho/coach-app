@@ -5,6 +5,12 @@ import { environment } from '../../../environments/environment';
 import { Athlete, AthleteRequest, PageResponse } from '../models/athlete.model';
 import { AthleteStatus } from '../models/athlete.model';
 import {
+  AdminErrorEvent,
+  AdminErrorSummary,
+  AdminPageUsage,
+  AdminUserPageRow,
+  ErrorEventSource,
+  ErrorEventStatus,
   AdminAthlete,
   AdminAuditAction,
   AdminAuditEntry,
@@ -53,6 +59,40 @@ export class AdminService {
     return this.http.get<AdminSearchResult>(`${this.base}/search`, {
       params: new HttpParams().set('q', q),
     });
+  }
+
+  // --- Hub de pilotage : usage des écrans, erreurs ---
+  /** Temps actif par écran et par compte sur `days` jours (1 à 90). */
+  pageUsage(days: number): Observable<AdminPageUsage> {
+    return this.http.get<AdminPageUsage>(`${this.base}/usage/pages`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+
+  /** Les écrans d'un compte. */
+  userPageUsage(userId: string, days = 30): Observable<AdminUserPageRow[]> {
+    return this.http.get<AdminUserPageRow[]>(`${this.base}/users/${userId}/page-usage`, {
+      params: new HttpParams().set('days', days),
+    });
+  }
+
+  errors(
+    status: ErrorEventStatus | null,
+    source: ErrorEventSource | null,
+    page = 0,
+  ): Observable<PageResponse<AdminErrorEvent>> {
+    let params = new HttpParams().set('page', page).set('size', 30);
+    if (status) params = params.set('status', status);
+    if (source) params = params.set('source', source);
+    return this.http.get<PageResponse<AdminErrorEvent>>(`${this.base}/errors`, { params });
+  }
+
+  errorSummary(): Observable<AdminErrorSummary> {
+    return this.http.get<AdminErrorSummary>(`${this.base}/errors/summary`);
+  }
+
+  updateError(id: string, status: ErrorEventStatus, note?: string | null): Observable<AdminErrorEvent> {
+    return this.http.patch<AdminErrorEvent>(`${this.base}/errors/${id}`, { status, note });
   }
 
   /** Configuration de l'instance, en lecture seule et sans aucune valeur de secret. */

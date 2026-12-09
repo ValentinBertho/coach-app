@@ -78,6 +78,9 @@ export class AdminLayoutComponent implements OnInit {
           icon: 'layout-dashboard',
           exact: true,
         },
+        // Le hub de pilotage : ce que les gens font de l'application, et ce qui y casse.
+        { path: '/admin/usage', label: 'Usage des écrans', icon: 'timer' },
+        { path: '/admin/errors', label: 'Erreurs', icon: 'bug' },
       ],
     },
     {

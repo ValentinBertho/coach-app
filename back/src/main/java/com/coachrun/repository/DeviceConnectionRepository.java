@@ -52,4 +52,31 @@ public interface DeviceConnectionRepository extends JpaRepository<DeviceConnecti
     /** Connexions d'appareil d'un club : « la synchro Strava est-elle en place ici ? ». */
     @Query("select count(c) from DeviceConnection c where c.athlete.club.id = :clubId")
     long countByClub(@Param("clubId") UUID clubId);
+
+    /**
+     * Fournisseurs branchés par compte, pour la liste du back-office.
+     *
+     * <p>Un compte peut avoir plusieurs fiches (espace perso, un coach, un club) : on regarde la
+     * fiche du compte <b>et</b> toutes celles de son compte athlète, sans quoi une montre branchée
+     * depuis l'espace d'un coach passerait pour absente.</p>
+     */
+    @Query("""
+            select distinct u.id as userId, c.provider as provider
+            from User u left join u.athlete ua, DeviceConnection c join c.athlete a left join a.account acc
+            where u.id in :userIds and (a = ua or acc.user = u)
+            """)
+    List<UserProvider> findProvidersByUserIds(@Param("userIds") java.util.Collection<UUID> userIds);
+
+    /** Toutes les connexions d'un compte, toutes fiches confondues (voir ci-dessus). */
+    @Query("""
+            select c from User u left join u.athlete ua, DeviceConnection c join c.athlete a left join a.account acc
+            where u.id = :userId and (a = ua or acc.user = u)
+            order by c.createdAt
+            """)
+    List<DeviceConnection> findAllForUser(@Param("userId") UUID userId);
+
+    interface UserProvider {
+        UUID getUserId();
+        DeviceProvider getProvider();
+    }
 }

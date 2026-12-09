@@ -1,0 +1,52 @@
+/* Usage des écrans : un écran d'exploitation, à scanner. */
+
+.au-period { display: flex; gap: var(--sp-2); }
+
+.au-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-4);
+  margin: var(--sp-4) 0 var(--sp-5);
+}
+.au-kpi { display: flex; flex-direction: column; gap: var(--sp-2); }
+.au-kpi__value { font-size: var(--text-2xl, 28px); font-weight: 800; line-height: 1; }
+
+.au-chart { margin-bottom: var(--sp-5); }
+.au-chart__hd { margin-bottom: var(--sp-3); }
+.au-chart__hd h2 { margin: 0 0 2px; }
+.au-chart__hd .field-hint { margin: 0; }
+.au-svg { width: 100%; height: 150px; display: block; }
+.au-bar { fill: var(--primary); pointer-events: none; }
+.au-bar--on { filter: brightness(1.15); }
+.au-hit { fill: transparent; cursor: crosshair; }
+.au-axis { stroke: var(--hairline); stroke-width: 1; }
+
+.au-space { margin-bottom: var(--sp-3); }
+
+.au-block { margin-bottom: var(--sp-5); }
+.au-block h2 { margin: 0 0 var(--sp-2); }
+.au-table-wrap { overflow-x: auto; }
+.au-table { width: 100%; }
+.au-num { text-align: right; white-space: nowrap; }
+.au-mono { font-family: var(--font-mono); font-size: var(--text-2xs, 0.7rem); }
+.au-bar-col { min-width: 200px; white-space: nowrap; }
+.au-share {
+  display: inline-block; vertical-align: middle;
+  width: 110px; height: 8px; margin-right: var(--sp-2);
+  border-radius: var(--radius-full); background: var(--paper-sunk); overflow: hidden;
+}
+.au-share__fill { display: block; height: 100%; background: var(--primary); border-radius: var(--radius-full); }
+
+.au-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--sp-4);
+}
+.au-list {
+  list-style: none; margin: var(--sp-3) 0 0; padding: 0;
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  max-height: 360px; overflow-y: auto;
+}
+.au-list li { display: flex; flex-direction: column; gap: 1px; font-size: var(--text-sm); }
+
+.au-privacy { display: flex; align-items: flex-start; gap: var(--sp-2); margin-top: var(--sp-2); }

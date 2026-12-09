@@ -86,9 +86,18 @@ public class AdminUserService {
     public PageResponse<AdminUserResponse> list(UserRole role, UserStatus status, UUID clubId,
                                                 Boolean verified, String q, Pageable pageable) {
         String query = (q == null || q.isBlank()) ? "" : q.trim();
-        return PageResponse.from(
-                userRepository.searchAdmin(role, status, clubId, verified, query, pageable),
-                AdminUserResponse::from);
+        var page = userRepository.searchAdmin(role, status, clubId, verified, query, pageable);
+        // Montres branchées, en une requête pour la page entière (pas une par ligne).
+        java.util.Map<UUID, List<String>> providers = new java.util.HashMap<>();
+        if (!page.isEmpty()) {
+            deviceConnectionRepository.findProvidersByUserIds(
+                            page.getContent().stream().map(User::getId).toList())
+                    .forEach(p -> providers.computeIfAbsent(p.getUserId(), k -> new java.util.ArrayList<>())
+                            .add(p.getProvider().name()));
+            providers.values().forEach(java.util.Collections::sort);
+        }
+        return PageResponse.from(page,
+                u -> AdminUserResponse.from(u, providers.getOrDefault(u.getId(), List.of())));
     }
 
     public AdminUserResponse get(UUID id) {
@@ -164,23 +173,41 @@ public class AdminUserService {
     }
 
     private AdminUserUsageResponse.WatchInfo watchInfo(User user) {
-        if (user.getAthlete() == null) {
-            return new AdminUserUsageResponse.WatchInfo(false, null, null, null, false, false);
+        // Toutes les fiches du compte : une montre branchée dans l'espace d'un coach compte aussi.
+        // Une ligne par fournisseur, la plus récemment synchronisée si plusieurs fiches en ont une.
+        java.util.Map<DeviceProvider, com.coachrun.entity.DeviceConnection> byProvider =
+                new java.util.EnumMap<>(DeviceProvider.class);
+        for (var c : deviceConnectionRepository.findAllForUser(user.getId())) {
+            byProvider.merge(c.getProvider(), c, (a, b) -> lastActivity(b) > lastActivity(a) ? b : a);
         }
-        return deviceConnectionRepository
-                .findByAthleteIdAndProvider(user.getAthlete().getId(), DeviceProvider.STRAVA)
-                .map(conn -> new AdminUserUsageResponse.WatchInfo(
-                        true,
-                        conn.getProvider().name(),
-                        conn.getCreatedAt(),
-                        conn.getLastImportEpoch() == null
-                                ? null : Instant.ofEpochSecond(conn.getLastImportEpoch()),
-                        // Le consentement ne vaut pas autorisation : seul le scope rendu par
-                        // Strava en décide, et c'est la confusion la plus fréquente au support.
-                        conn.getScope() != null && conn.getScope().contains("activity:write"),
-                        conn.isRenameOnProvider()))
-                .orElseGet(() -> new AdminUserUsageResponse.WatchInfo(
-                        false, null, null, null, false, false));
+        List<AdminUserUsageResponse.WatchConnection> connections = byProvider.values().stream()
+                .map(c -> new AdminUserUsageResponse.WatchConnection(
+                        c.getProvider().name(),
+                        c.getCreatedAt(),
+                        c.getLastImportEpoch() == null ? null : Instant.ofEpochSecond(c.getLastImportEpoch()),
+                        c.getLastSyncAt()))
+                .toList();
+        com.coachrun.entity.DeviceConnection strava = byProvider.get(DeviceProvider.STRAVA);
+        if (strava == null) {
+            return new AdminUserUsageResponse.WatchInfo(false, null, null, null, false, false, connections);
+        }
+        return new AdminUserUsageResponse.WatchInfo(
+                true,
+                strava.getProvider().name(),
+                strava.getCreatedAt(),
+                strava.getLastImportEpoch() == null
+                        ? null : Instant.ofEpochSecond(strava.getLastImportEpoch()),
+                // Le consentement ne vaut pas autorisation : seul le scope rendu par
+                // Strava en décide, et c'est la confusion la plus fréquente au support.
+                strava.getScope() != null && strava.getScope().contains("activity:write"),
+                strava.isRenameOnProvider(),
+                connections);
+    }
+
+    private static long lastActivity(com.coachrun.entity.DeviceConnection c) {
+        long sync = c.getLastSyncAt() == null ? 0 : c.getLastSyncAt().getEpochSecond();
+        long imp = c.getLastImportEpoch() == null ? 0 : c.getLastImportEpoch();
+        return Math.max(sync, imp);
     }
 
     private AdminUserUsageResponse.EngagementInfo engagementInfo(User user) {

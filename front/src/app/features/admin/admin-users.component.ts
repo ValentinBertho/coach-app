@@ -220,4 +220,9 @@ export class AdminUsersComponent implements OnInit {
         error: () => this.saving.set(false),
       });
   }
+
+  /** STRAVA → Strava, GARMIN → Garmin, COROS → COROS. */
+  watchLabel(provider: string): string {
+    return provider === 'COROS' ? 'COROS' : provider.charAt(0) + provider.slice(1).toLowerCase();
+  }
 }

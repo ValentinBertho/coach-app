@@ -1,7 +1,7 @@
 import { registerLocaleData, isPlatformBrowser } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeFr from '@angular/common/locales/fr';
-import { PLATFORM_ID, ApplicationConfig, ErrorHandler, LOCALE_ID, importProvidersFrom, inject } from '@angular/core';
+import { PLATFORM_ID, ApplicationConfig, ErrorHandler, Injector, LOCALE_ID, importProvidersFrom, inject } from '@angular/core';
 import * as Sentry from '@sentry/angular';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { environment } from '../environments/environment';
@@ -21,11 +21,12 @@ import {
   LayoutGrid, List, PanelLeft, Menu, GripVertical, ChevronDown, ChevronUp, Type,
   LifeBuoy, Search, Lightbulb, Info, CircleHelp, Rocket, ShieldCheck, Eye, Trash2, Plus, Ellipsis, Inbox, ArrowLeft, ArrowRight, ChevronLeft, RotateCcw, Square, GripHorizontal,
   EyeOff, MapPin, LineChart, Sun, WifiOff, Mail, DoorOpen, Tablet, Monitor, Share, SquarePlus, EllipsisVertical, Keyboard,
-  ExternalLink, QrCode, Link,
+  ExternalLink, QrCode, Link, Bug,
 } from 'lucide-angular';
 
 import { routes } from './app.routes';
 import { StaleChunkErrorHandler } from './core/errors/stale-chunk.error-handler';
+import { ClientErrorReporter } from './core/errors/client-error-reporter';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { prerenderBaseUrlInterceptor } from './core/interceptors/prerender-base-url.interceptor';
@@ -39,7 +40,7 @@ registerLocaleData(localeFr);
  * raison qui n'a rien à voir avec ce qu'il vérifie.
  */
 export const ICONS = {
-  ExternalLink, QrCode, Link,
+  ExternalLink, QrCode, Link, Bug,
   LayoutDashboard, Users, User, UsersRound, Calendar, CalendarDays, Library, GraduationCap,
   Dumbbell, Building2, RefreshCw, Settings, MessageSquare, House, TrendingUp, TrendingDown, Minus, Footprints,
   Mountain, MountainSnow, Bike, Moon, Timer, Gauge, Flame, Zap, Wind, Target, FlaskConical, Flag,
@@ -67,14 +68,19 @@ export const appConfig: ApplicationConfig = {
     {
       provide: ErrorHandler,
       useFactory: () => new StaleChunkErrorHandler(
-        // Sentry seulement dans un navigateur. Son extracteur d'erreurs lit `ErrorEvent`, un
-        // global que Node n'a pas : au pré-rendu des fiches coachs, il levait donc en essayant de
-        // rapporter une autre erreur — et masquait celle-ci derrière la sienne. Il n'y a de toute
-        // façon rien à remonter depuis une compilation : ce qui casse doit apparaître dans la
-        // sortie du build, pas dans le journal des incidents des utilisateurs réels.
-        environment.sentryDsn && isPlatformBrowser(inject(PLATFORM_ID))
-          ? Sentry.createErrorHandler({ showDialog: false })
-          : new ErrorHandler(),
+        // Au milieu : le journal d'erreurs du back-office (cf. ClientErrorReporter), qui consigne
+        // puis passe la main au gestionnaire suivant.
+        new ClientErrorReporter(
+          // Sentry seulement dans un navigateur. Son extracteur d'erreurs lit `ErrorEvent`, un
+          // global que Node n'a pas : au pré-rendu des fiches coachs, il levait donc en essayant
+          // de rapporter une autre erreur — et masquait celle-ci derrière la sienne. Il n'y a de
+          // toute façon rien à remonter depuis une compilation : ce qui casse doit apparaître dans
+          // la sortie du build, pas dans le journal des incidents des utilisateurs réels.
+          environment.sentryDsn && isPlatformBrowser(inject(PLATFORM_ID))
+            ? Sentry.createErrorHandler({ showDialog: false })
+            : new ErrorHandler(),
+          inject(Injector),
+        ),
       ),
     },
     importProvidersFrom(LucideAngularModule.pick(ICONS)),

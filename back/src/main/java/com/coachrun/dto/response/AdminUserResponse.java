@@ -31,9 +31,18 @@ public record AdminUserResponse(
         boolean emailVerified,
         Instant lastSeenAt,
         Instant lastLoginAt,
-        boolean invitePending) {
+        boolean invitePending,
+        List<String> watchProviders) {
 
     public static AdminUserResponse from(User u) {
+        return from(u, null);
+    }
+
+    /**
+     * @param watchProviders fournisseurs branchés (STRAVA, GARMIN, COROS), calculés pour la liste ;
+     *                       {@code null} quand l'appel ne les a pas cherchés (réponse d'une action)
+     */
+    public static AdminUserResponse from(User u, List<String> watchProviders) {
         List<RefResponse> additionalClubs = u.getAdditionalClubs().stream()
                 .map(c -> new RefResponse(c.getId(), c.getName()))
                 .sorted(Comparator.comparing(RefResponse::name, Comparator.nullsLast(String::compareTo)))
@@ -48,6 +57,7 @@ public record AdminUserResponse(
                 u.isEmailVerified(),
                 u.getLastSeenAt(),
                 u.getLastLoginAt(),
-                u.getInviteToken() != null);
+                u.getInviteToken() != null,
+                watchProviders);
     }
 }

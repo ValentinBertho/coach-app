@@ -87,7 +87,29 @@ public record AdminUserUsageResponse(
             Instant connectedAt,
             Instant lastImportAt,
             boolean canRenameOnProvider,
-            boolean renameOptIn) {
+            boolean renameOptIn,
+            List<WatchConnection> connections) {
+
+        /** Forme historique, sans le détail par fournisseur. */
+        public WatchInfo(boolean connected, String provider, Instant connectedAt, Instant lastImportAt,
+                         boolean canRenameOnProvider, boolean renameOptIn) {
+            this(connected, provider, connectedAt, lastImportAt, canRenameOnProvider, renameOptIn, List.of());
+        }
+    }
+
+    /**
+     * Une connexion, quel que soit le fournisseur. Les champs historiques de {@link WatchInfo} ne
+     * parlent que de Strava (ils restent, pour les fronts en cache) ; Garmin et COROS n'étaient
+     * visibles nulle part dans le back-office.
+     *
+     * @param lastImportAt dernière sortie importée (curseur d'import)
+     * @param lastSyncAt   dernière synchronisation réussie, même sans nouvelle sortie
+     */
+    public record WatchConnection(
+            String provider,
+            Instant connectedAt,
+            Instant lastImportAt,
+            Instant lastSyncAt) {
     }
 
     /**
