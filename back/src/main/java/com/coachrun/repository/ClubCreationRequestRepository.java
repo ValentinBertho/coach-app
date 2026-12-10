@@ -28,4 +28,18 @@ public interface ClubCreationRequestRepository extends JpaRepository<ClubCreatio
      */
     Optional<ClubCreationRequest> findFirstByEmailIgnoreCaseAndStatus(String email,
                                                                      ClubRequestStatus status);
+
+    /** La demande la plus récente d'une adresse : rattache un e-mail reçu à sa demande. */
+    Optional<ClubCreationRequest> findFirstByEmailIgnoreCaseOrderByCreatedAtDesc(String email);
+
+    /** Recherche par nom, club ou adresse, pour ouvrir une conversation depuis la messagerie. */
+    @org.springframework.data.jpa.repository.Query("""
+            select r from ClubCreationRequest r
+            where lower(r.email) like lower(concat('%', :q, '%'))
+               or lower(r.fullName) like lower(concat('%', :q, '%'))
+               or lower(r.clubName) like lower(concat('%', :q, '%'))
+            order by r.createdAt desc
+            """)
+    java.util.List<ClubCreationRequest> searchForInbox(@org.springframework.data.repository.query.Param("q") String q,
+                                                       Pageable pageable);
 }

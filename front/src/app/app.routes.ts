@@ -584,6 +584,12 @@ export const routes: Routes = [
           import('./features/admin/admin-tech.component').then((m) => m.AdminTechComponent),
       },
       {
+        // Messagerie : échanger depuis l'adresse Darilab avec comptes, demandes et prospects.
+        path: 'messages',
+        loadComponent: () =>
+          import('./features/admin/admin-inbox.component').then((m) => m.AdminInboxComponent),
+      },
+      {
         // Relation client : rappels, santé des clubs, étiquettes.
         path: 'relations',
         loadComponent: () =>

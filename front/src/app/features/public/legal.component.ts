@@ -341,6 +341,11 @@ type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
               nécessaire à son traitement — écran concerné, version de l'application, navigateur
               et référence de l'erreur affichée. Ces retours sont conservés jusqu'à
               <strong>12 mois</strong> après leur traitement, puis supprimés.<br />
+              <strong>Échanges par e-mail avec l'équipe</strong> : quand vous écrivez à l'équipe
+              Darilab ou lui répondez, votre adresse, votre nom et le texte de vos messages sont
+              conservés dans l'outil d'administration pour suivre l'échange (les pièces jointes ne
+              sont pas conservées). Ces échanges sont supprimés <strong>2 ans</strong> après le
+              dernier message, ou avec votre compte.<br />
               <strong>Mesure d'usage</strong> : pour savoir quels écrans servent et lesquels
               améliorer, l'application compte le <strong>temps actif</strong> passé sur chaque
               écran (onglet visible, utilisé dans les deux dernières minutes), cumulé par jour.
@@ -440,8 +445,9 @@ type LegalPage = 'confidentialite' | 'mentions-legales' | 'cgu' | 'support';
               e-mail de préavis. À la suppression du compte, les données sont effacées sans délai
               (suppression en cascade). Un compte athlète dont l'adresse e-mail n'a
               <strong>jamais été confirmée</strong> est supprimé au bout de 7 jours. Les sauvegardes techniques sont purgées selon leur cycle
-              de rotation (14 jours), et les retours envoyés depuis l'application sont conservés
-              12 mois après traitement.
+              de rotation (14 jours), les retours envoyés depuis l'application sont conservés
+              12 mois après traitement, et les échanges par e-mail avec l'équipe 2 ans après le
+              dernier message.
             </p>
             <p>
               Le <strong>retrait de votre consentement</strong> au traitement des données de

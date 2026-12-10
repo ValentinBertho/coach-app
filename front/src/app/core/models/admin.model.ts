@@ -1126,3 +1126,77 @@ export interface AppVersions {
     stuck: boolean;
   }[];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Messagerie de l'administration
+// ---------------------------------------------------------------------------------------------
+
+export type InboxFilter = 'inbox' | 'unread' | 'accounts' | 'requests' | 'others' | 'archived';
+export type InboxContactKind = 'COACH' | 'ATHLETE' | 'ADMIN' | 'REQUEST' | 'CONTACT';
+
+export interface InboxStatus {
+  sendEnabled: boolean;
+  from: string | null;
+  inboundEnabled: boolean;
+  replyAddress: string | null;
+  fallbackReplyTo: string | null;
+}
+
+export interface InboxContact {
+  kind: InboxContactKind;
+  name: string | null;
+  email: string;
+  label: string;
+  userId: string | null;
+  clubRequestId: string | null;
+}
+
+export interface InboxSummary {
+  id: string;
+  contact: InboxContact;
+  subject: string | null;
+  preview: string | null;
+  lastDirection: 'IN' | 'OUT' | null;
+  lastMessageAt: string;
+  unread: number;
+  status: 'OPEN' | 'ARCHIVED';
+}
+
+export interface InboxMessage {
+  id: string;
+  direction: 'IN' | 'OUT';
+  at: string;
+  subject: string | null;
+  body: string;
+  quoted: string | null;
+  otherSender: string | null;
+  attachments: string[];
+  authorName: string | null;
+  deliveryError: string | null;
+}
+
+export interface InboxDetail {
+  id: string;
+  contact: InboxContact;
+  subject: string | null;
+  status: 'OPEN' | 'ARCHIVED';
+  unread: number;
+  messages: InboxMessage[];
+}
+
+export interface InboxContactOption {
+  kind: 'USER' | 'REQUEST';
+  id: string;
+  name: string | null;
+  email: string;
+  label: string;
+}
+
+export interface InboxStartRequest {
+  userId?: string | null;
+  clubRequestId?: string | null;
+  email?: string | null;
+  name?: string | null;
+  subject: string;
+  body: string;
+}

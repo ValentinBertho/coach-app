@@ -1,18 +1,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
   OnInit,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, interval, merge, startWith, switchMap, catchError, of } from 'rxjs';
 import {
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { AdminService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LogoComponent } from '../../shared/components/logo/logo.component';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
@@ -27,6 +32,8 @@ interface NavLink {
   icon: string;
   /** Vrai pour l'accueil, dont la route est préfixe de toutes les autres. */
   exact?: boolean;
+  /** Clé d'un compteur affiché en pastille (messages non lus). */
+  badge?: 'inbox';
 }
 
 /** Un regroupement de liens : huit liens à plat ne se lisent plus. */
@@ -65,6 +72,10 @@ export class AdminLayoutComponent implements OnInit {
   readonly help = inject(HelpService);
 
   readonly user = this.auth.currentUser;
+  private readonly admin = inject(AdminService);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Messages reçus non lus : la pastille de « Messagerie ». */
+  readonly inboxUnread = signal(0);
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
 
@@ -90,6 +101,8 @@ export class AdminLayoutComponent implements OnInit {
     {
       label: 'Gestion',
       links: [
+        // La messagerie en tête : une réponse de client est ce qu'on traite en premier.
+        { path: '/admin/messages', label: 'Messagerie', icon: 'inbox', badge: 'inbox' },
         // La relation client : qui appeler, quel club décroche. En tête de la gestion, parce
         // que c'est par là qu'on commence la journée côté comptes.
         { path: '/admin/relations', label: 'Relation client', icon: 'users-round' },
@@ -132,6 +145,15 @@ export class AdminLayoutComponent implements OnInit {
     if (!this.auth.currentUser()) {
       this.auth.loadCurrentUser().subscribe({ error: () => this.logout() });
     }
+    // La pastille se relit à chaque changement d'écran et toutes les minutes : une réponse
+    // arrivée pendant qu'on travaille ailleurs dans l'admin se voit sans recharger.
+    merge(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)), interval(60_000))
+      .pipe(
+        startWith(null),
+        switchMap(() => this.admin.inboxUnread().pipe(catchError(() => of({ count: 0 })))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((u) => this.inboxUnread.set(u.count));
   }
 
   /**

@@ -9,7 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RelationPanel, RelationTarget, RelationTemplate } from '../../core/models/admin.model';
+import { RouterLink } from '@angular/router';
+import { InboxSummary, RelationPanel, RelationTarget } from '../../core/models/admin.model';
 import { AdminService } from '../../core/services/admin.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -31,15 +32,17 @@ export function fillTemplate(text: string, fullName: string | null | undefined):
 @Component({
   selector: 'app-admin-relation-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, IconComponent],
+  imports: [DatePipe, FormsModule, RouterLink, IconComponent],
   template: `
     <section class="card arp" data-testid="relation-panel">
       <header class="arp__hd">
         <h2 class="arp__h2">Relation</h2>
         @if (type() === 'users' && email()) {
-          <button type="button" class="btn btn-primary btn-sm" (click)="openCompose()">
+          <!-- Écrire ouvre la messagerie : le fil de ce compte s'il existe, sinon un message déjà adressé. -->
+          <a class="btn btn-primary btn-sm" routerLink="/admin/messages"
+             [queryParams]="{ user: targetId(), email: email(), name: fullName() }">
             <app-icon name="mail" [size]="14" /> Écrire
-          </button>
+          </a>
         }
       </header>
 
@@ -47,30 +50,18 @@ export function fillTemplate(text: string, fullName: string | null | undefined):
         <p class="field-hint">La relation n'a pas pu être chargée.</p>
       } @else if (panel(); as p) {
 
-        @if (composing()) {
-          <form class="arp__compose" (ngSubmit)="send()">
-            <div class="arp__templates" role="group" aria-label="Modèle">
-              @for (t of templates(); track t.key) {
-                <button type="button" class="btn btn-sm"
-                        [class.btn-primary]="template() === t.key" [class.btn-ghost]="template() !== t.key"
-                        (click)="useTemplate(t)">{{ t.label }}</button>
-              }
-            </div>
-            <label class="field-hint" for="arp-subject">À {{ email() }}</label>
-            <input id="arp-subject" class="form-control" name="subject" maxlength="200"
-                   placeholder="Sujet" [(ngModel)]="subject" required />
-            <label class="sr-only" for="arp-body">Message</label>
-            <textarea id="arp-body" class="form-control" name="body" rows="9" maxlength="8000"
-                      [(ngModel)]="body" required></textarea>
-            <p class="field-hint">Envoyé depuis l'adresse de Darilab ; la réponse arrive sur l'adresse de réponse configurée. Une trace reste ci-dessous.</p>
-            <div class="arp__actions">
-              <button type="button" class="btn btn-ghost btn-sm" (click)="composing.set(false)">Annuler</button>
-              <button type="submit" class="btn btn-primary btn-sm"
-                      [disabled]="busy() || !subject.trim() || !body.trim()">
-                {{ busy() ? 'Envoi…' : 'Envoyer' }}
-              </button>
-            </div>
-          </form>
+        @if (type() === 'users' && conversations().length) {
+          <ul class="arp__list arp__convs" data-testid="relation-conversations">
+            @for (c of conversations(); track c.id) {
+              <li>
+                <a routerLink="/admin/messages" [queryParams]="{ c: c.id }">
+                  <app-icon name="inbox" [size]="13" /> {{ c.subject || 'Conversation' }}
+                </a>
+                <span class="field-hint">{{ c.lastMessageAt | date: 'd MMM' }}</span>
+                @if (c.unread) { <span class="arp__unread">{{ c.unread }} non lu(s)</span> }
+              </li>
+            }
+          </ul>
         }
 
         <div class="arp__tags">
@@ -175,6 +166,9 @@ export function fillTemplate(text: string, fullName: string | null | undefined):
     .arp__notes p { margin: 2px 0 0; white-space: pre-wrap; font-size: var(--text-sm); color: var(--ink); }
     .arp__note-hd { display: flex; align-items: center; gap: var(--sp-1); flex-wrap: wrap; }
     .arp__note--mail { border-left: 3px solid var(--primary); padding-left: var(--sp-2) !important; }
+    .arp__convs li { display: flex; gap: var(--sp-2); align-items: center; font-size: var(--text-sm); }
+    .arp__convs a { display: inline-flex; gap: 4px; align-items: center; }
+    .arp__unread { font-size: var(--text-xs, 12px); font-weight: 700; color: var(--primary); }
     .arp__compose { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3);
       border: 1px solid var(--hairline); border-radius: var(--radius-md, 8px); }
     .arp__templates { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
@@ -194,11 +188,9 @@ export class AdminRelationPanelComponent implements OnInit {
 
   readonly panel = signal<RelationPanel | null>(null);
   readonly failed = signal(false);
-  readonly busy = signal(false);
   readonly suggestions = signal<string[]>([]);
-  readonly templates = signal<RelationTemplate[]>([]);
-  readonly composing = signal(false);
-  readonly template = signal<string | null>(null);
+  /** Les fils de la messagerie avec ce compte. */
+  readonly conversations = signal<InboxSummary[]>([]);
 
   readonly openReminders = computed(() => (this.panel()?.reminders ?? []).filter((r) => !r.doneAt));
   readonly doneReminders = computed(() => (this.panel()?.reminders ?? []).filter((r) => !!r.doneAt));
@@ -207,12 +199,13 @@ export class AdminRelationPanelComponent implements OnInit {
   note = '';
   reminderDue = '';
   reminderBody = '';
-  subject = '';
-  body = '';
 
   ngOnInit(): void {
     this.load();
     this.admin.suggestedTags().subscribe({ next: (s) => this.suggestions.set(s), error: () => undefined });
+    if (this.type() === 'users') {
+      this.admin.inboxForUser(this.targetId()).subscribe({ next: (c) => this.conversations.set(c), error: () => undefined });
+    }
   }
 
   load(): void {
@@ -276,38 +269,5 @@ export class AdminRelationPanelComponent implements OnInit {
     });
     if (!ok) return;
     this.admin.deleteRelationNote(id).subscribe(() => this.load());
-  }
-
-  openCompose(): void {
-    this.composing.set(true);
-    if (!this.templates().length) {
-      this.admin.emailTemplates().subscribe({
-        next: (t) => {
-          this.templates.set(t);
-          if (t.length && !this.template()) this.useTemplate(t[0]);
-        },
-        error: () => undefined,
-      });
-    }
-  }
-
-  useTemplate(t: RelationTemplate): void {
-    this.template.set(t.key);
-    this.subject = t.subject;
-    this.body = fillTemplate(t.body, this.fullName());
-  }
-
-  send(): void {
-    if (!this.subject.trim() || !this.body.trim()) return;
-    this.busy.set(true);
-    this.admin.sendUserEmail(this.targetId(), this.subject.trim(), this.body).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.composing.set(false);
-        this.toast.success('E-mail envoyé.');
-        this.load();
-      },
-      error: () => this.busy.set(false),
-    });
   }
 }
