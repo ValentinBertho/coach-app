@@ -76,6 +76,13 @@ public enum MailKind {
     /** Relance automatique d'un coach qui n'a pas démarré (aucun athlète, aucune séance). */
     AUTO_NUDGE(false),
 
+    /**
+     * Un contact a répondu dans la messagerie d'administration : prévient l'équipe, sans le
+     * contenu (qui se lit dans l'admin). Routine : le push passe en premier, l'e-mail n'est
+     * qu'un repli plafonné.
+     */
+    INBOX_ALERT(false),
+
     OTHER(false);
 
     private final boolean transactional;
@@ -108,6 +115,7 @@ public enum MailKind {
             case FEEDBACK_REPLY -> "Réponse à un retour";
             case ERROR_ALERT -> "Alerte d'erreurs";
             case AUTO_NUDGE -> "Relance automatique";
+            case INBOX_ALERT -> "Réponse reçue (messagerie)";
             case OTHER -> "Non classé";
         };
     }

@@ -1283,6 +1283,22 @@ public class NotificationService {
         send(to.getEmail(), subject, paragraphs(text), audienceOf(to), MailKind.ADMIN_MESSAGE);
     }
 
+    /**
+     * Un contact a répondu dans la messagerie d'administration. Le message lui-même ne voyage pas
+     * dans cette alerte : il se lit dans l'admin, et l'alerte part vers la boîte de
+     * l'administrateur, qui peut être personnelle.
+     */
+    public void notifyInboxReply(User admin, String contact, java.util.UUID conversationId) {
+        if (admin == null || admin.getEmail() == null) {
+            return;
+        }
+        String url = frontendUrl + "/admin/messages?c=" + conversationId;
+        String html = "<p>Bonjour,</p><p><b>" + esc(contact) + "</b> a répondu dans la messagerie Darilab.</p>"
+                + cta("Lire et répondre", url)
+                + "<p style=\"color:#6b7280\">Le message n'est pas recopié ici : il reste dans l'administration.</p>";
+        send(admin.getEmail(), "Nouvelle réponse de " + contact, html, Audience.ADMIN, MailKind.INBOX_ALERT);
+    }
+
     /** Une erreur en pic, pour l'alerte : titre, occurrences dans l'heure, lien vers sa fiche. */
     public record ErrorSpike(java.util.UUID id, String title, long count, String path) {
     }

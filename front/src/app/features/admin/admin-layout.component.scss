@@ -91,6 +91,19 @@
 }
 .alay__link:hover { background: var(--paper-sunk); color: var(--ink); }
 .alay__link--on { background: var(--primary-wash); color: var(--primary); }
+.alay__badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: var(--text-xs, 12px);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
 
 .alay__content { padding: var(--sp-8) var(--sp-6); min-width: 0; }
 

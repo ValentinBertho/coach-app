@@ -93,7 +93,37 @@ public class MailTemplate {
      */
     public Rendered render(String subject, String bodyHtml, Audience audience) {
         String preferencesUrl = frontendUrl + audience.preferencesPath;
-        String html = """
+        String footer = """
+                <p style="margin:0 0 6px;">%s — plateforme de coaching en course à pied.</p>
+                <p style="margin:0;">Vous recevez cet e-mail parce que vous avez un compte Darilab.
+                  <a href="%s" style="color:%s;">Gérer mes notifications</a>.</p>"""
+                .formatted(esc(publisher), preferencesUrl, PRIMARY);
+        String text = toText(bodyHtml)
+                + "\n\n--\n" + publisher + " — plateforme de coaching en course à pied.\n"
+                + "Gérer mes notifications : " + preferencesUrl + "\n";
+        return new Rendered(layout(subject, bodyHtml, footer), text);
+    }
+
+    /**
+     * Gabarit d'un message de la messagerie d'administration : un échange d'une personne à une
+     * autre, pas une notification. Pas de lien « Gérer mes notifications » (le destinataire n'a
+     * pas forcément de compte : un prospect, l'auteur d'une demande de club), et l'invitation à
+     * répondre directement, puisque la réponse revient dans le fil.
+     */
+    public Rendered renderConversation(String subject, String bodyHtml) {
+        String footer = """
+                <p style="margin:0 0 6px;">%s — plateforme de coaching en course à pied.</p>
+                <p style="margin:0;">Répondez simplement à cet e-mail : votre message nous parvient directement.
+                  <a href="%s" style="color:%s;">%s</a></p>"""
+                .formatted(esc(publisher), frontendUrl, PRIMARY, esc(frontendUrl.replaceFirst("^https?://", "")));
+        String text = toText(bodyHtml)
+                + "\n\n--\n" + publisher + " — plateforme de coaching en course à pied.\n"
+                + frontendUrl + "\n";
+        return new Rendered(layout(subject, bodyHtml, footer), text);
+    }
+
+    private String layout(String subject, String bodyHtml, String footerHtml) {
+        return """
                 <!doctype html>
                 <html lang="fr"><head>
                 <meta charset="utf-8">
@@ -122,22 +152,14 @@ public class MailTemplate {
                       <tr><td style="padding:20px 32px;border-top:1px solid %s;
                                      font-family:Helvetica,Arial,sans-serif;font-size:12px;
                                      line-height:18px;color:%s;">
-                        <p style="margin:0 0 6px;">%s — plateforme de coaching en course à pied.</p>
-                        <p style="margin:0;">Vous recevez cet e-mail parce que vous avez un compte Darilab.
-                          <a href="%s" style="color:%s;">Gérer mes notifications</a>.</p>
+                        %s
                       </td></tr>
                     </table>
                   </td></tr>
                 </table>
                 </body></html>"""
                 .formatted(esc(subject), PAGE_BG, esc(subject), PAGE_BG, PAPER, HAIRLINE, HAIRLINE,
-                        frontendUrl, INK, PRIMARY, INK_2, bodyHtml, HAIRLINE, INK_3,
-                        esc(publisher), preferencesUrl, PRIMARY);
-
-        String text = toText(bodyHtml)
-                + "\n\n--\n" + publisher + " — plateforme de coaching en course à pied.\n"
-                + "Gérer mes notifications : " + preferencesUrl + "\n";
-        return new Rendered(html, text);
+                        frontendUrl, INK, PRIMARY, INK_2, bodyHtml, HAIRLINE, INK_3, footerHtml);
     }
 
     /**

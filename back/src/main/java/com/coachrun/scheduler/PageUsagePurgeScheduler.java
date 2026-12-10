@@ -37,6 +37,7 @@ public class PageUsagePurgeScheduler {
     private final ApiTimingDailyRepository apiTimingRepository;
     private final ClockService clock;
     private final com.coachrun.service.AdminRelationService relations;
+    private final com.coachrun.service.AdminInboxService inbox;
 
     @Value("${app.usage.activity-retention-months:13}")
     private int activityRetentionMonths;
@@ -80,5 +81,9 @@ public class PageUsagePurgeScheduler {
         // Notes, étiquettes et rappels n'ont pas de clé étrangère (ils visent un compte OU un
         // club) : ce qui vise un compte ou un club supprimé part ici.
         relations.purgeOrphans();
+        int conversations = inbox.purgeExpired();
+        if (conversations > 0) {
+            log.info("Messagerie : {} fil(s) inactif(s) purgé(s)", conversations);
+        }
     }
 }

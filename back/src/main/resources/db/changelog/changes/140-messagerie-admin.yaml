@@ -1,0 +1,101 @@
+# ============================================================================
+# 140 — Messagerie de l'administration.
+#
+#   admin_conversations          : un fil d'échange par contact (compte, demande de club ou
+#                                  simple adresse), écrit depuis l'adresse Darilab.
+#   admin_conversation_messages  : les messages du fil, envoyés (OUT) ou reçus (IN).
+#
+#   Un compte supprimé emporte ses fils (clé étrangère en cascade) ; une demande de club
+#   supprimée laisse le fil, détaché. Les fils sans activité depuis la durée de conservation
+#   (deux ans par défaut) sont purgés la nuit. Additif : aucune donnée existante modifiée.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 140-admin-conversations
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: admin_conversations
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: email, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: contact_name, type: VARCHAR(160) }
+              - column: { name: user_id, type: UUID }
+              - column: { name: club_request_id, type: UUID }
+              - column: { name: subject, type: VARCHAR(200) }
+              - column: { name: reply_token, type: VARCHAR(40), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_admin_conversation_token } }
+              - column: { name: status, type: VARCHAR(16), defaultValue: OPEN, constraints: { nullable: false } }
+              - column: { name: unread_count, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: last_message_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: last_direction, type: VARCHAR(8) }
+              - column: { name: last_preview, type: VARCHAR(200) }
+        - addForeignKeyConstraint:
+            constraintName: fk_admin_conversations_user
+            baseTableName: admin_conversations
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            constraintName: fk_admin_conversations_club_request
+            baseTableName: admin_conversations
+            baseColumnNames: club_request_id
+            referencedTableName: club_creation_request
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - createIndex:
+            tableName: admin_conversations
+            indexName: idx_admin_conversations_email
+            columns:
+              - column: { name: email }
+        - createIndex:
+            tableName: admin_conversations
+            indexName: idx_admin_conversations_last
+            columns:
+              - column: { name: status }
+              - column: { name: last_message_at }
+        - createIndex:
+            tableName: admin_conversations
+            indexName: idx_admin_conversations_user
+            columns:
+              - column: { name: user_id }
+
+  - changeSet:
+      id: 140-admin-conversation-messages
+      author: coachrun
+      changes:
+        - createTable:
+            tableName: admin_conversation_messages
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: conversation_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: direction, type: VARCHAR(8), constraints: { nullable: false } }
+              - column: { name: from_email, type: VARCHAR(255) }
+              - column: { name: subject, type: VARCHAR(200) }
+              - column: { name: body, type: VARCHAR(20000), constraints: { nullable: false } }
+              - column: { name: quoted, type: VARCHAR(20000) }
+              - column: { name: attachments, type: VARCHAR(1000) }
+              - column: { name: author_id, type: UUID }
+              - column: { name: author_name, type: VARCHAR(160) }
+              - column: { name: provider_id, type: VARCHAR(100), constraints: { unique: true, uniqueConstraintName: uq_admin_message_provider } }
+              - column: { name: message_id, type: VARCHAR(500) }
+              - column: { name: delivery_error, type: VARCHAR(500) }
+        - addForeignKeyConstraint:
+            constraintName: fk_admin_messages_conversation
+            baseTableName: admin_conversation_messages
+            baseColumnNames: conversation_id
+            referencedTableName: admin_conversations
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: admin_conversation_messages
+            indexName: idx_admin_messages_conversation
+            columns:
+              - column: { name: conversation_id }
+              - column: { name: created_at }

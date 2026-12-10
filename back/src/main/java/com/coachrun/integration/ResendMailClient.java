@@ -73,4 +73,38 @@ public class ResendMailClient {
         restClient.post().uri("/emails").body(body).retrieve().toBodilessEntity();
         log.debug("Email envoyé à {} (sujet: {})", to, subject);
     }
+
+    /**
+     * Envoi d'un message de la messagerie d'administration : expéditeur propre (l'adresse de
+     * contact, pas {@code no-reply}), adresse de réponse du fil, en-têtes d'enfilage.
+     *
+     * @return l'identifiant attribué par Resend, ou {@code null} si la réponse n'en porte pas
+     */
+    public String sendConversation(String fromAddress, String to, String subject, String html, String text,
+                                   String replyTo, Map<String, String> headers) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("from", StringUtils.hasText(fromAddress) ? fromAddress : from);
+        body.put("to", List.of(to));
+        body.put("subject", subject);
+        body.put("html", html);
+        body.put("text", text);
+        if (StringUtils.hasText(replyTo)) {
+            body.put("reply_to", replyTo);
+        }
+        if (headers != null && !headers.isEmpty()) {
+            body.put("headers", headers);
+        }
+        Map<?, ?> response = restClient.post().uri("/emails").body(body).retrieve().body(Map.class);
+        Object id = response == null ? null : response.get("id");
+        return id == null ? null : id.toString();
+    }
+
+    /**
+     * Contenu complet d'un e-mail reçu : le webhook {@code email.received} ne porte que des
+     * métadonnées, le corps se lit ici.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> fetchReceived(String emailId) {
+        return restClient.get().uri("/emails/receiving/{id}", emailId).retrieve().body(Map.class);
+    }
 }

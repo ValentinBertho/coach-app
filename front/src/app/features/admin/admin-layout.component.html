@@ -43,6 +43,9 @@
                class="alay__link" (click)="menuOpen.set(false)">
               <app-icon [name]="l.icon" [size]="17" />
               <span>{{ l.label }}</span>
+              @if (l.badge === 'inbox' && inboxUnread() > 0) {
+                <span class="alay__badge" [attr.aria-label]="inboxUnread() + ' non lu(s)'">{{ inboxUnread() }}</span>
+              }
             </a>
           }
         </div>

@@ -151,6 +151,18 @@ app:
     # Pied de page et en-têtes du gabarit transactionnel.
     publisher: ${MAIL_PUBLISHER:Darilab}
     reply-to: ${MAIL_REPLY_TO:}
+    # Messagerie de l'administration (/admin/messages) : échanger avec coachs, athlètes, demandes
+    # de club et prospects depuis l'adresse Darilab, pas depuis une boîte personnelle.
+    inbox:
+      # Expéditeur des messages écrits à la main. Doit être sur le domaine vérifié chez Resend.
+      from: ${MAIL_ADMIN_FROM:Darilab <contact@darilab.app>}
+      # Sous-domaine de réception Resend (enregistrement MX), ex. « in.darilab.app ». Vide : pas
+      # de réception, les réponses vont à MAIL_REPLY_TO comme avant.
+      inbound-domain: ${MAIL_INBOUND_DOMAIN:}
+      # Secret de signature du webhook « email.received » (whsec_…), copié depuis Resend.
+      webhook-secret: ${RESEND_WEBHOOK_SECRET:}
+      # Un fil sans activité depuis ce nombre de jours est purgé. Zéro : jamais.
+      retention-days: ${MAIL_INBOX_RETENTION_DAYS:730}
   audit:
     # Le journal consigne désormais les connexions : ce sont des données de connexion, qui se
     # bornent (six mois à un an recommandés). Un an couvre un contrôle ou un litige sans tenir un

@@ -65,6 +65,12 @@ import {
   StravaSubscription,
   StravaWebhookState,
   UserStatus,
+  InboxContactOption,
+  InboxDetail,
+  InboxFilter,
+  InboxStartRequest,
+  InboxStatus,
+  InboxSummary,
 } from '../models/admin.model';
 import { User, UserRole } from '../models/user.model';
 
@@ -305,6 +311,49 @@ export class AdminService {
   tagged(tag: string): Observable<RelationTagged[]> {
     return this.http.get<RelationTagged[]>(`${this.base}/relations/tagged`, { params: new HttpParams().set('tag', tag) });
   }
+  // --- Messagerie ---------------------------------------------------------------------------
+  inboxStatus(): Observable<InboxStatus> {
+    return this.http.get<InboxStatus>(`${this.base}/inbox/status`);
+  }
+  inboxUnread(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(`${this.base}/inbox/unread`);
+  }
+  inboxConversations(filter: InboxFilter, q = ''): Observable<InboxSummary[]> {
+    let params = new HttpParams().set('filter', filter);
+    if (q.trim()) params = params.set('q', q.trim());
+    return this.http.get<InboxSummary[]>(`${this.base}/inbox/conversations`, { params });
+  }
+  inboxConversation(id: string): Observable<InboxDetail> {
+    return this.http.get<InboxDetail>(`${this.base}/inbox/conversations/${id}`);
+  }
+  inboxStart(request: InboxStartRequest): Observable<InboxDetail> {
+    return this.http.post<InboxDetail>(`${this.base}/inbox/conversations`, request);
+  }
+  inboxReply(id: string, body: string): Observable<InboxDetail> {
+    return this.http.post<InboxDetail>(`${this.base}/inbox/conversations/${id}/messages`, { body });
+  }
+  inboxRetry(messageId: string): Observable<InboxDetail> {
+    return this.http.post<InboxDetail>(`${this.base}/inbox/messages/${messageId}/retry`, {});
+  }
+  inboxSetStatus(id: string, status: 'OPEN' | 'ARCHIVED'): Observable<void> {
+    return this.http.patch<void>(`${this.base}/inbox/conversations/${id}`, null, { params: { status } });
+  }
+  inboxMarkUnread(id: string): Observable<void> {
+    return this.http.patch<void>(`${this.base}/inbox/conversations/${id}`, null, { params: { unread: 'true' } });
+  }
+  inboxDelete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/inbox/conversations/${id}`);
+  }
+  inboxContacts(q: string): Observable<InboxContactOption[]> {
+    return this.http.get<InboxContactOption[]>(`${this.base}/inbox/contacts`, { params: { q } });
+  }
+  inboxForClubRequest(requestId: string): Observable<InboxSummary[]> {
+    return this.http.get<InboxSummary[]>(`${this.base}/inbox/club-requests/${requestId}`);
+  }
+  inboxForUser(userId: string): Observable<InboxSummary[]> {
+    return this.http.get<InboxSummary[]>(`${this.base}/inbox/users/${userId}`);
+  }
+
   emailTemplates(): Observable<RelationTemplate[]> {
     return this.http.get<RelationTemplate[]>(`${this.base}/relations/templates`);
   }

@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -68,7 +69,7 @@ const STATUS_BADGES: Record<ClubRequestStatus, string> = {
 @Component({
   selector: 'app-admin-club-requests',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, IconComponent],
+  imports: [DatePipe, IconComponent, RouterLink],
   template: `
     <header class="page-head">
       <div>
@@ -182,6 +183,12 @@ const STATUS_BADGES: Record<ClubRequestStatus, string> = {
 
             @if (r.status === 'PENDING') {
               <div class="acr__actions">
+                <!-- Une question avant de valider : on l'écrit depuis l'adresse Darilab, et la
+                     réponse revient dans la messagerie. -->
+                <a class="btn btn-ghost btn-sm" routerLink="/admin/messages"
+                   [queryParams]="{ request: r.id, email: r.email, name: r.fullName }">
+                  <app-icon name="mail" [size]="14" /> Écrire
+                </a>
                 <button
                   type="button"
                   class="btn btn-ghost btn-sm"
@@ -204,6 +211,10 @@ const STATUS_BADGES: Record<ClubRequestStatus, string> = {
                 </button>
               </div>
             } @else {
+              <a class="btn btn-ghost btn-sm acr__write" routerLink="/admin/messages"
+                 [queryParams]="{ request: r.id, email: r.email, name: r.fullName }">
+                <app-icon name="mail" [size]="14" /> Écrire
+              </a>
               <p class="field-hint acr__verdict">
                 {{ statusLabels[r.status] }}
                 @if (r.reviewedAt) {
