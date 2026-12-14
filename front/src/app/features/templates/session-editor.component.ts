@@ -1,3 +1,4 @@
+import { formatSplitRange } from '../../core/utils/prescription-format';
 import { Observable } from 'rxjs';
 import { ColorSwatchesComponent } from '../../shared/components/color-swatches/color-swatches.component';
 import { DecimalPipe } from '@angular/common';
@@ -1414,8 +1415,8 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
   }
 
   /** Cible compacte d'une étape, lue dans la même table que celle des blocs (clé = son id). */
-  stepTargetLabel(stepId: string): string | null {
-    return this.compactTarget(this.calc()[stepId]);
+  stepTargetLabel(st: CourseStep): string | null {
+    return this.compactTarget(this.calc()[st.id], st);
   }
 
   // --- Récupération inter-répétitions (fractionnés) --------------------------
@@ -1833,17 +1834,29 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
   }
 
   /** Cible compacte d'un bloc (« 3:35–3:45/km · 178–185 bpm ») pour affichage en regard de la zone. */
-  targetLabel(blockId: string): string | null {
-    return this.compactTarget(this.calc()[blockId]);
+  targetLabel(b: CourseBlock): string | null {
+    return this.compactTarget(this.calc()[b.id], b);
   }
   recoveryTargetLabel(blockId: string): string | null {
     return this.compactTarget(this.recCalc()[blockId]);
   }
-  private compactTarget(c: CalculatedBlock | undefined): string | null {
+  /**
+   * @param unit volume d'une répétition : quand il est donné, l'allure est suivie de ce qu'elle
+   *   donne sur la répétition (« 3:24–3:28/km · soit 1'22–1'23 » pour un 400 m).
+   */
+  private compactTarget(
+    c: CalculatedBlock | undefined,
+    unit?: { distanceM?: number | null; durationS?: number | null },
+  ): string | null {
     if (!c?.computable) return null;
     const parts: string[] = [];
-    if (c.paceMinLabel && c.paceMaxLabel)
+    if (c.paceMinLabel && c.paceMaxLabel) {
       parts.push(`${c.paceMinLabel}–${c.paceMaxLabel}/km`);
+      const split = unit
+        ? formatSplitRange(c.paceMinSecPerKm, c.paceMaxSecPerKm, unit.distanceM, unit.durationS)
+        : '';
+      if (split) parts.push(`soit ${split}`);
+    }
     if (c.hrMin && c.hrMax) parts.push(`${c.hrMin}–${c.hrMax} bpm`);
     if (c.rpeMin && c.rpeMax)
       parts.push(

@@ -43,6 +43,7 @@ import {
 import {
   formatBlockSets,
   formatBlockVolume,
+  formatSplitRange,
 } from '../../core/utils/prescription-format';
 import {
   DataOriginTagComponent,
@@ -66,6 +67,7 @@ import { CycleBannerComponent } from '../../shared/components/cycle-banner/cycle
 import { CalendarNote } from '../../core/models/calendar-note.model';
 import { WeekOutlook } from '../../core/models/decision.model';
 import {
+  CalculatedBlock,
   CalculatedBlockEntry,
   CalculatedStepEntry,
   courseBlockTypeLabel,
@@ -717,7 +719,7 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
                             ><app-icon name="footprints" [size]="13" />
                             {{ e.calc!.paceMinLabel }}–{{
                               e.calc!.paceMaxLabel
-                            }}/km</span
+                            }}/km@if (split(e.calc, e.block); as sp) { · {{ sp }} }</span
                           >
                         }
                         @if (e.calc!.hrMin != null) {
@@ -750,7 +752,7 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
                                 ><app-icon name="footprints" [size]="13" />
                                 {{ se.calc!.paceMinLabel }}–{{
                                   se.calc!.paceMaxLabel
-                                }}/km</span
+                                }}/km@if (split(se.calc, se.step); as sp) { · {{ sp }} }</span
                               >
                             }
                             @if (se.calc!.hrMin != null) {
@@ -2341,6 +2343,16 @@ export class AthleteCalendarComponent implements OnInit {
   chainRecoveryVol(se: CalculatedStepEntry): string {
     const r = se.step.recovery;
     return r ? formatBlockVolume(r.distanceM, r.durationS, r.open) : '';
+  }
+
+  /** Temps d'une répétition en distance (ou distance d'une répétition en durée) à l'allure prescrite. */
+  split(
+    calc: CalculatedBlock | null | undefined,
+    unit: { distanceM?: number | null; durationS?: number | null },
+  ): string {
+    return calc?.computable
+      ? formatSplitRange(calc.paceMinSecPerKm, calc.paceMaxSecPerKm, unit.distanceM, unit.durationS)
+      : '';
   }
 
   recoveryVol(e: CalculatedBlockEntry): string {
