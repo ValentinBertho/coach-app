@@ -125,3 +125,74 @@ export function formatChain(block: BlockVolume): string {
     .filter((v) => !!v);
   return parts.length ? `(${parts.join(' / ')})` : '';
 }
+
+/** Bornes de ce que l'allure donne sur une répétition : un temps (s) ou une distance (m). */
+export interface SplitBounds {
+  kind: 'time' | 'distance';
+  lo: number;
+  hi: number;
+}
+
+/**
+ * Bornes du temps d'une répétition en distance, ou de la distance d'une répétition en durée, pour
+ * la fourchette d'allure donnée. La distance prime, comme pour le volume.
+ *
+ * @returns null sans allure calculée ou sans volume
+ */
+export function splitBounds(
+  paceMinSecPerKm: number | null | undefined,
+  paceMaxSecPerKm: number | null | undefined,
+  distanceM: number | null | undefined,
+  durationS: number | null | undefined,
+): SplitBounds | null {
+  const paces = [paceMinSecPerKm, paceMaxSecPerKm].filter(
+    (p): p is number => p != null && Number.isFinite(p) && p > 0,
+  );
+  if (!paces.length) return null;
+  const fast = Math.min(...paces);
+  const slow = Math.max(...paces);
+  if (distanceM != null && Number.isFinite(distanceM) && distanceM > 0) {
+    return {
+      kind: 'time',
+      lo: Math.round((distanceM / 1000) * fast),
+      hi: Math.round((distanceM / 1000) * slow),
+    };
+  }
+  if (durationS != null && Number.isFinite(durationS) && durationS > 0) {
+    // Arrondi aux 10 m : au mètre près, ce serait une précision que l'allure n'a pas.
+    const lo = Math.round(((durationS / slow) * 1000) / 10) * 10;
+    const hi = Math.round(((durationS / fast) * 1000) / 10) * 10;
+    return lo > 0 ? { kind: 'distance', lo, hi } : null;
+  }
+  return null;
+}
+
+/**
+ * Ce que la fourchette d'allure donne **sur la répétition** : le temps d'une distance
+ * (« 400 m à 3:24–3:28/km » → « 1'22–1'23 »), ou la distance d'une durée
+ * (« 3 min à 4:00–4:10/km » → « 720–750 m »).
+ *
+ * <p>Le coureur sur piste raisonne au chrono du tour, pas en min/km : c'est la demande d'un coach
+ * (« afficher la durée des distances en plus des allures »).</p>
+ *
+ * @returns chaîne vide sans allure calculée ou sans volume
+ */
+export function formatSplitRange(
+  paceMinSecPerKm: number | null | undefined,
+  paceMaxSecPerKm: number | null | undefined,
+  distanceM: number | null | undefined,
+  durationS: number | null | undefined,
+): string {
+  const b = splitBounds(paceMinSecPerKm, paceMaxSecPerKm, distanceM, durationS);
+  if (!b) return '';
+  const { lo, hi } = b;
+  if (b.kind === 'time') {
+    if (lo === hi) return formatBlockDuration(lo);
+    if (hi < 60) return `${lo}–${hi} s`;
+    return `${formatBlockDuration(lo)}–${formatBlockDuration(hi)}`;
+  }
+  if (lo === hi) return formatBlockDistance(lo);
+  if (hi < 1000) return `${lo}–${hi} m`;
+  if (lo >= 1000) return `${formatBlockDistance(lo).replace(' km', '')}–${formatBlockDistance(hi)}`;
+  return `${formatBlockDistance(lo)}–${formatBlockDistance(hi)}`;
+}

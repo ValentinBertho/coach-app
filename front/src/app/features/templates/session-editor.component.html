@@ -364,7 +364,7 @@
                   </span>
                 </div>
 
-                @if (stepTargetLabel(st.id); as t) {
+                @if (stepTargetLabel(st); as t) {
                   <p class="block-cible metric">{{ t }}</p>
                 }
 
@@ -434,7 +434,7 @@
             </div>
           </div>
         }
-        @if (targetLabel(b.id); as t) {
+        @if (targetLabel(b); as t) {
           <p class="block-cible metric">{{ t }}</p>
         } @else if (calc()[b.id] && !calc()[b.id].computable) {
           <p class="block-cible block-cible--na">

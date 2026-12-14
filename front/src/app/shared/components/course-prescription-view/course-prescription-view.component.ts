@@ -16,8 +16,12 @@ import {
 } from '../../../core/models/course.model';
 import { RangePrescriptionPillComponent } from '../range-prescription-pill/range-prescription-pill.component';
 import {
+  formatBlockDistance,
+  formatBlockDuration,
   formatBlockSets,
   formatBlockVolume,
+  SplitBounds,
+  splitBounds,
 } from '../../../core/utils/prescription-format';
 
 interface Section {
@@ -91,6 +95,14 @@ interface Section {
                                   >estimée</span
                                 >
                               }
+                            }
+                            @if (splitOf(se.calc, se.step); as sp) {
+                              <app-range-prescription-pill
+                                [label]="sp.kind === 'time' ? 'Temps' : 'Distance'"
+                                [min]="sp.lo"
+                                [max]="sp.hi"
+                                [format]="sp.kind === 'time' ? timeFmt : distFmt"
+                              />
                             }
                             @if (
                               se.calc?.computable &&
@@ -166,6 +178,14 @@ interface Section {
                           >estimée</span
                         >
                       }
+                    }
+                    @if (splitOf(e.calc, e.block); as sp) {
+                      <app-range-prescription-pill
+                        [label]="sp.kind === 'time' ? 'Temps' : 'Distance'"
+                        [min]="sp.lo"
+                        [max]="sp.hi"
+                        [format]="sp.kind === 'time' ? timeFmt : distFmt"
+                      />
                     }
                     @if (
                       e.calc?.computable &&
@@ -440,6 +460,21 @@ export class CoursePrescriptionViewComponent {
       ? (this.distOrTime(r.distanceM ?? null, r.durationS ?? null, r.open) ?? '')
       : '';
   }
+
+  /**
+   * Temps d'une répétition en distance (« 400 m » → 1'22–1'23), ou distance d'une répétition en
+   * durée, à l'allure prescrite. Le volume de l'unité est celui d'une répétition.
+   */
+  splitOf(
+    calc: CalculatedBlock | null,
+    unit: { distanceM?: number | null; durationS?: number | null },
+  ): SplitBounds | null {
+    if (!calc?.computable) return null;
+    return splitBounds(calc.paceMinSecPerKm, calc.paceMaxSecPerKm, unit.distanceM, unit.durationS);
+  }
+
+  readonly timeFmt = (s: number): string => formatBlockDuration(s);
+  readonly distFmt = (m: number): string => formatBlockDistance(m);
 
   readonly paceFmt = (secPerKm: number): string => {
     const m = Math.floor(secPerKm / 60);

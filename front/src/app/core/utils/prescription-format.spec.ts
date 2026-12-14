@@ -1,5 +1,5 @@
 import {
-  formatBlockDistance, formatBlockDuration, formatBlockSets, formatBlockVolume,
+  formatBlockDistance, formatBlockDuration, formatBlockSets, formatBlockVolume, formatSplitRange,
 } from './prescription-format';
 
 /**
@@ -128,5 +128,34 @@ describe('prescription-format — durée libre (bouton Lap)', () => {
 
   it('ne change rien à un bloc fermé', () => {
     expect(formatBlockVolume(null, 1200, null)).toBe('20 min');
+  });
+});
+
+/** Ce que l'allure donne sur une répétition — la demande d'un coach : « la durée des distances ». */
+describe('prescription-format — temps ou distance d’une répétition', () => {
+  it('400 m à 3:24–3:28/km → 1\'22–1\'23', () => {
+    expect(formatSplitRange(204, 208, 400, null)).toBe("1'22–1'23");
+  });
+
+  it('accepte des bornes dans le désordre', () => {
+    expect(formatSplitRange(208, 204, 400, null)).toBe("1'22–1'23");
+  });
+
+  it('sous la minute, une seule unité', () => {
+    expect(formatSplitRange(180, 190, 200, null)).toBe('36–38 s');
+  });
+
+  it('une durée donne une distance arrondie aux 10 m', () => {
+    expect(formatSplitRange(240, 250, null, 180)).toBe('720–750 m');
+    expect(formatSplitRange(240, 250, null, 600)).toBe('2,4–2,5 km');
+  });
+
+  it('la distance prime quand les deux sont donnés', () => {
+    expect(formatSplitRange(240, 240, 1000, 300)).toBe('4 min');
+  });
+
+  it('rien sans allure ni volume', () => {
+    expect(formatSplitRange(null, null, 400, null)).toBe('');
+    expect(formatSplitRange(204, 208, null, null)).toBe('');
   });
 });
