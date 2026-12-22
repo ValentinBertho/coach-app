@@ -17,6 +17,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 import { Performance, Vdot } from '../../core/models/physio.model';
 import { PhysioService } from '../../core/services/physio.service';
 import { ToastService } from '../../core/services/toast.service';
+import { TermHelpComponent } from '../../shared/components/term-help/term-help.component';
 
 /** Distances de référence saisissables (éligibles au calcul VDOT). */
 const DISTANCES: { value: string; label: string }[] = [
@@ -38,20 +39,20 @@ const DISTANCES: { value: string; label: string }[] = [
 @Component({
   selector: 'app-athlete-records-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, FormsModule, DatePipe, IconComponent, TrendChartComponent],
+  imports: [TermHelpComponent, DecimalPipe, FormsModule, DatePipe, IconComponent, TrendChartComponent],
   template: `
     <section class="card records">
       <header class="rec-head">
         <div>
           <h2>Records</h2>
           <p class="field-hint">
-            Un chrono saisi met à jour le VDOT et les allures dérivées
-            (utilisées comme ancres « Allure 800 m … marathon » dans les zones).
+            Un chrono suffit : ses allures d'entraînement et ses zones s'en déduisent.
           </p>
         </div>
         @if (vdot()?.vdot != null) {
           <span class="vdot-badge"
-            >VDOT <strong class="metric">{{ vdot()!.vdot | number: '1.1-1' }}</strong></span
+            >Niveau (VDOT) <strong class="metric">{{ vdot()!.vdot | number: '1.1-1' }}</strong>
+            <app-term-help term="vdot" /></span
           >
         }
       </header>
@@ -91,7 +92,7 @@ const DISTANCES: { value: string; label: string }[] = [
         <div class="skeleton" style="height:80px"></div>
       } @else if (records().length === 0) {
         <p class="empty-hint">
-          Aucun record enregistré. Saisis un chrono pour amorcer le VDOT.
+          Aucun record enregistré. Saisis un chrono pour obtenir ses allures.
         </p>
       } @else {
         <ul class="rec-list">

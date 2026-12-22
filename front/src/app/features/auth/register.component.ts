@@ -136,7 +136,7 @@ export class RegisterComponent implements OnInit {
       next: () => {
         this.toast.success(this.solo() ? 'Espace créé, bienvenue sur Darilab'
                                        : 'Club créé, bienvenue sur Darilab');
-        this.router.navigate(['/app']);
+        this.router.navigate(['/app/journee']);
       },
       error: (err) => {
         this.submitting.set(false);

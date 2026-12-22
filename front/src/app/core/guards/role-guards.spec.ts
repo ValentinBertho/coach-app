@@ -116,7 +116,7 @@ describe('gardes de rôle', () => {
 
     it('renvoie un coach vers son cockpit', () => {
       signIn('COACH');
-      expect(redirectOf(run(athleteGuard))).toBe('/app');
+      expect(redirectOf(run(athleteGuard))).toBe('/app/journee');
     });
   });
 
@@ -134,7 +134,7 @@ describe('gardes de rôle', () => {
 
     it('renvoie un coach vers son cockpit', () => {
       signIn('COACH');
-      expect(redirectOf(run(adminGuard))).toBe('/app');
+      expect(redirectOf(run(adminGuard))).toBe('/app/journee');
     });
   });
 });

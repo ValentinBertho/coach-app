@@ -7,7 +7,7 @@ import java.util.UUID;
  * (douleur, charge à risque, séances manquées, silence). Triées par gravité côté service.
  *
  * @param severity {@code RED} (critique) ou {@code ORANGE} (à surveiller)
- * @param type     code stable de la règle déclenchée (PAIN, ACWR_HIGH, ACWR_LOW, MONOTONY, MISSED, SILENCE)
+ * @param type     code stable de la règle déclenchée (PAIN, FATIGUE, ACWR_HIGH, ACWR_LOW, MONOTONY, MISSED, SILENCE)
  * @param action   ce que le coach peut faire d'ici, sans changer d'écran — ou {@code null} quand
  *                 l'alerte n'appelle que de la lecture
  */

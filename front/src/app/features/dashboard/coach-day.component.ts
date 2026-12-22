@@ -23,6 +23,7 @@ import {
   CoachDashboardService,
   CoachDaySession,
   FeedbackQueueItem,
+  GettingStarted,
 } from '../../core/services/coach-dashboard.service';
 import {
   ConversationService,
@@ -47,6 +48,8 @@ import {
   CoachScope,
   CoachScopeService,
 } from '../../core/services/coach-scope.service';
+import { AlertGroup, groupAlerts } from '../../core/utils/alert-groups';
+import { GettingStartedComponent } from './getting-started.component';
 import { FeedbackQueueComponent } from './feedback-queue.component';
 import { ProposalListComponent } from '../../shared/components/proposal-list/proposal-list.component';
 
@@ -86,6 +89,7 @@ const STAMP_KEY = 'coach-day-loaded-at';
     ReplySheetComponent,
     ProposalListComponent,
     FeedbackQueueComponent,
+    GettingStartedComponent,
   ],
   templateUrl: './coach-day.component.html',
   styleUrl: './coach-day.component.scss',
@@ -111,6 +115,13 @@ export class CoachDayComponent implements OnInit {
   readonly alerts = signal<CoachAlert[]>([]);
   /** Taille de la file des retours, remontée par la file elle-même (null tant qu'inconnue). */
   readonly reviewCount = signal<number | null>(null);
+  /** Étapes de démarrage d'un nouveau coach ; `null` dès qu'une séance porte une allure. */
+  readonly guide = signal<GettingStarted | null>(null);
+  /** Aucun athlète encore : l'écran ne montre que les étapes. */
+  readonly newcomer = computed(() => {
+    const g = this.guide();
+    return g !== null && g.athleteId === null;
+  });
   readonly conversations = signal<ConversationSummary[]>([]);
   readonly sessions = signal<CoachDaySession[]>([]);
 
@@ -154,16 +165,21 @@ export class CoachDayComponent implements OnInit {
    */
   private static readonly SHOWN = 5;
   readonly alertsExpanded = signal(false);
-  readonly topAlerts = computed(() =>
+  /** Une ligne par athlète, dans l'ordre d'urgence du serveur. */
+  readonly toSee = computed(() => groupAlerts(this.alerts()));
+  readonly topToSee = computed(() =>
     this.alertsExpanded()
-      ? this.alerts()
-      : this.alerts().slice(0, CoachDayComponent.SHOWN),
+      ? this.toSee()
+      : this.toSee().slice(0, CoachDayComponent.SHOWN),
   );
+  otherReasons(g: AlertGroup): string {
+    return [...new Set(g.others.map((o) => o.title.toLowerCase()))].join(', ');
+  }
   readonly topUnread = computed(() =>
     this.unread().slice(0, CoachDayComponent.SHOWN),
   );
-  readonly moreAlerts = computed(() =>
-    Math.max(0, this.alerts().length - this.topAlerts().length),
+  readonly moreToSee = computed(() =>
+    Math.max(0, this.toSee().length - this.topToSee().length),
   );
   readonly moreUnread = computed(() =>
     Math.max(0, this.unread().length - CoachDayComponent.SHOWN),
@@ -244,6 +260,10 @@ export class CoachDayComponent implements OnInit {
     this.messages.inbox().subscribe({
       next: (c) => this.conversations.set(c),
       error: () => this.conversations.set([]),
+    });
+    this.dashboard.get(scope).subscribe({
+      next: (d) => this.guide.set(d.gettingStarted),
+      error: () => this.guide.set(null),
     });
     this.loadProposals();
     this.loadDay();

@@ -92,7 +92,9 @@ public class AlertDigestScheduler {
      */
     @Transactional
     public boolean digestForClub(UUID clubId) {
-        List<CoachAlertResponse> alerts = dashboardService.alerts(clubId, "all", null);
+        List<CoachAlertResponse> alerts = dashboardService.alerts(clubId, "all", null).stream()
+                .filter(a -> !isMildFatigue(a))
+                .toList();
         if (alerts.isEmpty()) {
             return false;
         }
@@ -163,6 +165,14 @@ public class AlertDigestScheduler {
             }
         }
         return fresh;
+    }
+
+    /**
+     * Une fatigue de 5 à 7 sur 10 est ordinaire dans un bloc de travail : elle se lit sur « Ma
+     * journée », mais ne mérite pas un message chaque matin.
+     */
+    private static boolean isMildFatigue(CoachAlertResponse a) {
+        return CoachDashboardService.FATIGUE.equals(a.type()) && !"RED".equals(a.severity());
     }
 
     private static String key(UUID athleteId, String type) {

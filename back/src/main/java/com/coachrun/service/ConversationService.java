@@ -317,7 +317,7 @@ public class ConversationService {
      */
     @Transactional
     public List<ConversationSummaryResponse> inbox(AuthPrincipal principal) {
-        List<Conversation> candidates = new ArrayList<>(mine(principal));
+        List<Conversation> candidates = new ArrayList<>(mine(principal, true));
         List<ConversationSummaryResponse> out = new ArrayList<>();
         for (Conversation c : candidates) {
             Message last = messageRepository.findFirstByConversationIdOrderByCreatedAtDesc(c.getId())
@@ -335,18 +335,27 @@ public class ConversationService {
         return out;
     }
 
-    /** Somme des non-lus, tous fils confondus : la pastille de la navigation. */
-    @Transactional
+    /**
+     * Somme des non-lus, tous fils confondus : la pastille de la navigation.
+     *
+     * <p>Lecture seule : un fil qui n'existe pas n'a pas de non-lu. Le créer ici mettait la pastille
+     * et la boîte de réception en concurrence à la première connexion d'un coach, chacune créant le
+     * fil du club, et la perdante répondait 409.</p>
+     */
     public long unreadCount(AuthPrincipal principal) {
         long total = 0;
-        for (Conversation c : mine(principal)) {
+        for (Conversation c : mine(principal, false)) {
             total += unreadFor(principal.userId(), c);
         }
         return total;
     }
 
-    /** Les fils auxquels cette personne participe aujourd'hui. */
-    private List<Conversation> mine(AuthPrincipal principal) {
+    /**
+     * Les fils auxquels cette personne participe aujourd'hui.
+     *
+     * @param create ouvrir au passage les fils de groupe et de club qui n'existent pas encore
+     */
+    private List<Conversation> mine(AuthPrincipal principal, boolean create) {
         Map<UUID, Conversation> found = new LinkedHashMap<>();
         if (principal.role() == UserRole.ATHLETE) {
             if (principal.athleteId() == null) {
@@ -363,12 +372,11 @@ public class ConversationService {
                     .forEach(c -> found.put(c.getId(), c));
             athleteRepository.findById(principal.athleteId()).ifPresent(a -> {
                 if (a.getGroup() != null) {
-                    found.put(group(a.getGroup().getId()).getId(), group(a.getGroup().getId()));
+                    groupThread(a.getGroup().getId(), create).ifPresent(c -> found.put(c.getId(), c));
                 }
                 // Un espace personnel n'a pas de fil d'annonces : personne n'y annonce rien.
                 if (a.getClub() != null && !a.getClub().isPersonal()) {
-                    Conversation club = club(a.getClub().getId());
-                    found.put(club.getId(), club);
+                    clubThread(a.getClub().getId(), create).ifPresent(c -> found.put(c.getId(), c));
                 }
             });
         } else {
@@ -379,16 +387,24 @@ public class ConversationService {
             for (UUID clubId : coachClubs(principal)) {
                 for (TrainingGroup g : groupRepository.findByClubIdOrderByNameAsc(clubId)) {
                     if (g.isVisibleTo(principal.userId())) {
-                        Conversation conv = group(g.getId());
-                        found.put(conv.getId(), conv);
+                        groupThread(g.getId(), create).ifPresent(c -> found.put(c.getId(), c));
                     }
                 }
-                Conversation club = club(clubId);
-                found.put(club.getId(), club);
+                clubThread(clubId, create).ifPresent(c -> found.put(c.getId(), c));
             }
         }
         // Dernier filtre : la règle d'accès a le dernier mot, y compris sur d'anciens fils.
         return found.values().stream().filter(c -> canRead(principal, c)).toList();
+    }
+
+    private Optional<Conversation> groupThread(UUID groupId, boolean create) {
+        return create ? Optional.of(group(groupId))
+                : conversationRepository.findByDedupKey(Conversation.groupKey(groupId));
+    }
+
+    private Optional<Conversation> clubThread(UUID clubId, boolean create) {
+        return create ? Optional.of(club(clubId))
+                : conversationRepository.findByDedupKey(Conversation.clubKey(clubId));
     }
 
     /** Clubs d'un coach : son club principal et ceux dont il est membre. */

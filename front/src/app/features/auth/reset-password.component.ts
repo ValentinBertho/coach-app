@@ -148,6 +148,6 @@ export class ResetPasswordComponent implements OnInit {
       ? '/admin'
       : role === 'ATHLETE'
         ? '/athlete/today'
-        : '/app';
+        : '/app/journee';
   }
 }

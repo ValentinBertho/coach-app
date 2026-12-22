@@ -87,6 +87,29 @@ class ConversationPersistenceTest {
                 .isPresent();
     }
 
+    /**
+     * La pastille des non-lus ne crée rien. À la première connexion elle part en même temps que la
+     * boîte de réception : les deux créaient le fil du club, et la seconde échouait en 409.
+     */
+    @Test
+    void theUnreadBadgeCreatesNothing() throws Exception {
+        String unique = UUID.randomUUID().toString().substring(0, 8);
+        JsonNode auth = objectMapper.readTree(mvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"neo-" + unique + "@example.com\",\"password\":\"password1234\","
+                                + "\"fullName\":\"Neo Test\",\"clubName\":\"Club " + unique
+                                + "\",\"termsAccepted\":true}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+
+        mvc.perform(get("/me/conversations/unread-count")
+                        .header("Authorization", "Bearer " + auth.get("accessToken").asText()))
+                .andExpect(status().isOk());
+
+        assertThat(conversationRepository.findByDedupKey(
+                Conversation.clubKey(UUID.fromString(auth.get("user").get("clubId").asText()))))
+                .isEmpty();
+    }
+
     private JsonNode login(String email) throws Exception {
         return objectMapper.readTree(mvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

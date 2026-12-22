@@ -1484,7 +1484,7 @@ public class NotificationService {
     /** Catégorie générique (sans détail de santé) d'une alerte, pour l'email. */
     private String category(String type) {
         return switch (type) {
-            case "PAIN" -> "à surveiller";
+            case "PAIN", "FATIGUE" -> "à surveiller";
             case "ACWR_HIGH", "ACWR_LOW", "MONOTONY" -> "charge à surveiller";
             case "MISSED" -> "séances manquées";
             case "SILENCE" -> "sans retour récent";

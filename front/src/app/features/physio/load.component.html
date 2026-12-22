@@ -1,8 +1,7 @@
 <section class="page-header">
   <div>
     <h1 class="display-sm">Charge &amp; progression</h1>
-    <p class="subtitle">ACWR, monotonie et répartition d'intensité (course + force unifiées),
-      puis volume et adhérence sur la période.</p>
+    <p class="subtitle">La semaine comparée à l'habitude, course et force réunies, puis le volume couru.</p>
   </div>
 </section>
 
@@ -21,9 +20,9 @@
   </div>
 
   <div class="kpi-rail">
-    <app-metric-card label="Charge aiguë (7 j)" [value]="l.acuteLoad7d | number: '1.0-0'" unit="UA" origin="calcule" />
-    <app-metric-card label="Charge chronique (28 j)" [value]="l.chronicLoad28d | number: '1.0-0'" unit="UA" origin="calcule" />
-    <app-metric-card label="Monotonie" [value]="l.monotony ? (l.monotony | number: '1.2-2') : '—'" origin="calcule"
+    <app-metric-card label="Charge de la semaine (7 j)" term="acute" [value]="l.acuteLoad7d | number: '1.0-0'" unit="UA" origin="calcule" />
+    <app-metric-card label="Charge habituelle (28 j)" term="chronic" [value]="l.chronicLoad28d | number: '1.0-0'" unit="UA" origin="calcule" />
+    <app-metric-card label="Monotonie" term="monotony" [value]="l.monotony ? (l.monotony | number: '1.2-2') : '—'" origin="calcule"
       [tone]="(l.monotony ?? 0) >= 2 ? 'alert' : 'neutral'" />
     <app-metric-card label="Séances (7 j)" [value]="l.sessions7d" />
   </div>

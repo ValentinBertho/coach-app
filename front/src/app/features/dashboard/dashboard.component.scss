@@ -5,39 +5,6 @@
 .cockpit-zone { margin-bottom: var(--sp-8); }
 .zone-head { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .zone-head h2 { margin: 0; font-size: var(--text-xl); }
-.zone-count {
-  font-family: var(--font-data); font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm); font-weight: 800;
-  background: var(--danger-bg); color: var(--danger-text);
-  padding: 1px var(--sp-2); border-radius: var(--radius-full);
-}
-.zone-lead { color: var(--ink-2); margin: 0 0 var(--sp-3); font-weight: 600; }
-
-/* --- Zone « à surveiller » ------------------------------------------------ */
-.attention-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-4);
-}
-.attention-card {
-  display: flex; flex-direction: column; gap: var(--sp-3);
-  padding: var(--sp-4); background: var(--paper);
-  border: 1px solid var(--hairline); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm); text-decoration: none; color: inherit;
-}
-.attention-head { display: flex; align-items: center; gap: var(--sp-3); }
-.attention-id { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.attention-id strong { color: var(--ink); }
-.attention-go { color: var(--ink-4); font-size: var(--text-lg); }
-.avatar-sm { width: 32px; height: 32px; font-size: var(--text-xs); }
-
-.zone-ok { display: flex; align-items: center; gap: var(--sp-4); }
-.zone-ok__icon {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border-radius: var(--radius-full);
-  background: var(--success-bg); color: var(--success-text); font-weight: 800; flex-shrink: 0;
-}
-.zone-ok strong { color: var(--ink); }
-.zone-ok p { margin: var(--sp-1) 0 0; }
-
 /* --- KPI rail ------------------------------------------------------------- */
 .kpi-rail {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4);
@@ -75,29 +42,6 @@
 .race-row:hover { background: var(--paper-sunk); }
 .race-athlete { font-size: var(--text-sm); color: var(--ink-2); font-weight: 600; }
 .race-go { margin-left: auto; color: var(--ink-4); }
-
-/* --- Première ouverture (aucun athlète) ----------------------------------- */
-.first-run { display: flex; flex-direction: column; gap: var(--sp-4); margin-bottom: var(--sp-6); }
-.first-run__intro h2 { margin: 0 0 var(--sp-2); }
-.first-run__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
-.first-run__step { display: flex; align-items: center; gap: var(--sp-4); }
-.first-run__num {
-  flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--accent); color: #fff;
-  font-family: var(--font-data); font-weight: 800; font-size: var(--text-lg);
-}
-.first-run__step.is-done .first-run__num { background: var(--success); }
-.first-run__step.is-done strong { color: var(--ink-3); }
-.first-run__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.first-run__body p { margin: 0; }
-.first-run__step .btn { flex-shrink: 0; }
-
-@media (max-width: 640px) {
-  .first-run__step { flex-wrap: wrap; }
-  .first-run__step .btn { width: 100%; }
-}
-
 
 /* Lien vers la boîte de tri : une ligne, pas une seconde file. */
 .triage-link {

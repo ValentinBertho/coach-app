@@ -1,6 +1,6 @@
 <!-- Panneau « progression » de l'onglet Charge : volume prévu/réalisé, zones, adhérence. -->
 <section class="panel-header">
-  <div><h2>Volume &amp; progression</h2><p class="subtitle">Volume, intensité et adhérence sur la période.</p></div>
+  <div><h2>Volume &amp; progression</h2><p class="subtitle">Volume, intensité et part du plan suivie sur la période.</p></div>
   <div class="head-actions">
     <app-segmented-control [options]="periodOptions" [value]="period()" (valueChange)="setPeriod($event)" [ariaLabel]="'Période'" />
   </div>
@@ -14,7 +14,7 @@
     <div class="kpi-rail">
       <app-metric-card label="Volume prévu" [value]="t.planned" unit="km" origin="calcule" />
       <app-metric-card label="Volume réalisé" [value]="t.realized" unit="km" origin="calcule" />
-      <app-metric-card [label]="'Adhérence volume' + (t.closedWeeks ? ' · ' + t.closedWeeks + ' sem. terminée' + (t.closedWeeks > 1 ? 's' : '') : '')" [value]="t.compliance ?? '—'" [unit]="t.compliance != null ? '%' : ''"
+      <app-metric-card [label]="'Volume suivi' + (t.closedWeeks ? ' · ' + t.closedWeeks + ' sem. terminée' + (t.closedWeeks > 1 ? 's' : '') : '')" [value]="t.compliance ?? '—'" [unit]="t.compliance != null ? '%' : ''"
         [tone]="complianceTone(t.compliance)" origin="calcule" />
     </div>
   }
@@ -58,7 +58,7 @@
     </div>
 
     <div class="card">
-      <h2>Adhérence</h2>
+      <h2>Part du plan suivie</h2>
       <div class="statuses">
         @for (s of statuses(); track s[0]) {
           <div class="stat-line">

@@ -21,6 +21,7 @@ test('visiteur : accueil, annuaire, fiche publique', async ({ page }) => {
 
 test('coach : de la journée au plan de chaque athlète', async ({ page }) => {
   await login(page, COACH, /\/app/);
+  await page.goto('/app');
   await expect(page.getByText(/Bonjour Claire/)).toBeVisible();
   await shoot(page, 'ordinateur/10-tableau-de-bord.jpg');
 
