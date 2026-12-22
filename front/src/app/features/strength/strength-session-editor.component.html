@@ -1,6 +1,8 @@
 <section class="page-header editor-head">
   <div>
-    @if (isScheduled()) {
+    @if (isGroup()) {
+      <a routerLink="/app/calendar" [queryParams]="{ group: group(), date: date() }" class="back-link">← Calendrier du groupe</a>
+    } @else if (isScheduled()) {
       <a [routerLink]="['/app/athletes', athleteId(), 'programme']" class="back-link">← Programme</a>
     } @else {
       <a [routerLink]="['/app/library/strength']" class="back-link">← Bibliothèque</a>
@@ -17,7 +19,9 @@
       l'écran, et confondre la séance d'un athlète avec le modèle du club fait ressurgir la
       modification chez tous les autres. Même garde-fou que sur l'éditeur course.
     -->
-    @if (isScheduled()) {
+    @if (isGroup()) {
+      <app-group-edit-note [editing]="groupEditing" unit="Les charges" (changed)="touch()" />
+    } @else if (isScheduled()) {
       <p class="scope-note scope-note--athlete">
         <app-icon name="user" [size]="14" />
         Séance de <strong>{{ athleteName() || 'cet athlète' }}</strong> — blocs, charges et
@@ -44,7 +48,7 @@
       </div>
     }
     <app-autosave-badge [autosave]="autosave" />
-    @if (isScheduled()) {
+    @if (isScheduled() && !isGroup()) {
       <button type="button" class="btn btn-ghost" (click)="openSaveAs()"
               title="Verser cette séance dans la bibliothèque">
         <app-icon name="library" [size]="16" /> Enregistrer comme modèle

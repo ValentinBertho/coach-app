@@ -14,6 +14,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -143,13 +144,14 @@ class GroupPlanningTest {
                 "{\"name\":\"Seuil collectif\",\"type\":\"THRESHOLD\",\"title\":\"Seuil\","
                         + "\"targetDistanceM\":10000,\"steps\":[]}")).get("id").asText();
 
-        mvc.perform(post("/clubs/{c}/groups/{g}/schedule", clubId, groupId)
+        JsonNode result = objectMapper.readTree(mvc.perform(post("/clubs/{c}/groups/{g}/schedule", clubId, groupId)
                         .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"date\":\"2026-09-10\",\"templateId\":\"" + templateId + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.athletes").value(2))
                 .andExpect(jsonPath("$.skipped").value(0))
-                .andExpect(jsonPath("$.created").value(2));
+                .andExpect(jsonPath("$.created").value(2))
+                .andReturn().getResponse().getContentAsString());
 
         // Chaque athlète porte bien SA séance : une prescription de groupe reste individuelle.
         for (String athleteId : List.of(a1, a2)) {
@@ -158,6 +160,16 @@ class GroupPlanningTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].title").value("Seuil"));
+        }
+
+        // La réponse dit quelle séance a été créée chez qui : c'est ce qui permet au calendrier
+        // d'annuler le geste entier.
+        assertThat(result.get("sessions")).hasSize(2);
+        for (JsonNode session : result.get("sessions")) {
+            mvc.perform(get("/clubs/{c}/athletes/{a}/workouts/{w}", clubId,
+                            session.get("athleteId").asText(), session.get("id").asText())
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk());
         }
     }
 

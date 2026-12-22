@@ -21,6 +21,16 @@ export const unsavedChangesGuard: CanDeactivateFn<HasAutosave> = async (componen
   const autosave = component?.autosave;
   if (!autosave || !autosave.pendingChanges()) return true;
 
+  // Enregistrement à la main : partir n'est pas enregistrer, on demande.
+  if (autosave.manual) {
+    return inject(ConfirmService).ask({
+      title: 'Quitter sans enregistrer ?',
+      message: 'Tes modifications n’ont pas été envoyées au groupe. Si tu quittes maintenant, elles seront perdues.',
+      confirmLabel: 'Quitter sans enregistrer',
+      danger: true,
+    });
+  }
+
   const saved = await firstValueFrom(autosave.flush());
   if (saved) return true;
 
