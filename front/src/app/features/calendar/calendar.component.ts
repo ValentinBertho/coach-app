@@ -847,7 +847,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
         ),
       {
         title: 'Dupliquer la semaine du groupe',
-        what: `La semaine de chacun est recopiée vers celle du ${this.fmtDate(target)}`,
+        what: `Vers la semaine du ${this.fmtDate(target)}, chacun garde ses propres séances`,
         confirm: 'Dupliquer',
         label: 'la duplication de la semaine du groupe',
         show: target,
