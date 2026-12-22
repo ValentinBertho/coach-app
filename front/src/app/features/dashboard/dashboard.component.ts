@@ -104,6 +104,12 @@ export class DashboardComponent implements OnInit {
    */
   readonly firstRun = computed(() => this.data()?.activeAthletes === 0);
 
+  /**
+   * Les étapes de démarrage. Elles disparaissaient à la création du premier athlète, alors que la
+   * suite — un chrono, une séance — restait à faire et que rien ne l'indiquait plus.
+   */
+  readonly gettingStarted = computed(() => this.data()?.gettingStarted ?? null);
+
   private readonly allAthletes = computed<AthleteForm[]>(() => {
     const f = this.form();
     return f ? [...f.routeAthletes, ...f.trailAthletes] : [];

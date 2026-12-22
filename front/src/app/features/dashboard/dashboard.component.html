@@ -11,49 +11,63 @@
 </section>
 
 <!--
-  Première ouverture : sans athlète, le cockpit n'a rien à piloter. Quatre zones vides et un
-  « Tout le monde est en forme » sur zéro athlète ne disent pas quoi faire ; ces trois étapes, si.
+  Première ouverture : sans athlète, le cockpit n'a rien à piloter. Ces étapes disent quoi faire, et
+  restent au-dessus du cockpit jusqu'à la première séance qui porte une allure.
 -->
-@if (firstRun()) {
-  <section class="first-run">
+@if (gettingStarted(); as g) {
+  <section class="first-run" aria-labelledby="first-run-title">
     <div class="card first-run__intro">
-      <h2>Trois étapes pour démarrer</h2>
-      <p class="field-hint">
-        Ton cockpit s'allumera dès que tu suivras ton premier athlète — forme, charge et alertes
-        se remplissent tout seuls ensuite.
-      </p>
+      <h2 id="first-run-title">Trois étapes pour démarrer</h2>
+      <p class="field-hint">Au bout, ton athlète reçoit une séance avec ses allures à lui.</p>
     </div>
 
     <ol class="first-run__steps">
-      <li class="card first-run__step">
-        <span class="first-run__num" aria-hidden="true">1</span>
+      <li class="card first-run__step" [class.is-done]="g.athleteId">
+        <span class="first-run__num" aria-hidden="true">
+          @if (g.athleteId) { <app-icon name="check" [size]="18" /> } @else { 1 }
+        </span>
         <div class="first-run__body">
           <strong>Crée ton premier athlète</strong>
-          <p class="field-hint">Nom, discipline, et c'est parti. Tu pourras l'inviter par e-mail juste après.</p>
+          @if (g.athleteId) { <p class="field-hint">Fait.</p> }
+          @else { <p class="field-hint">Son nom, son e-mail et un chrono récent suffisent.</p> }
         </div>
-        <a class="btn btn-primary" routerLink="/app/athletes/new">Créer un athlète</a>
+        @if (!g.athleteId) { <a class="btn btn-primary" routerLink="/app/athletes/new">Créer un athlète</a> }
       </li>
 
-      <li class="card first-run__step">
-        <span class="first-run__num" aria-hidden="true">2</span>
+      <li class="card first-run__step" [class.is-done]="g.reference">
+        <span class="first-run__num" aria-hidden="true">
+          @if (g.reference) { <app-icon name="check" [size]="18" /> } @else { 2 }
+        </span>
         <div class="first-run__body">
-          <strong>Renseigne son profil physiologique</strong>
-          <p class="field-hint">VMA, FC max, allures de référence : c'est ce qui rend les zones et les cibles justes.</p>
+          <strong>Donne {{ g.athleteName ? 'à ' + g.athleteName : 'lui' }} un chrono ou une VMA</strong>
+          @if (g.reference) { <p class="field-hint">Fait.</p> }
+          @else { <p class="field-hint">Ses allures en découlent, y compris sur les séances déjà planifiées.</p> }
         </div>
-        <a class="btn btn-ghost" routerLink="/app/athletes">Ouvrir mes athlètes</a>
+        @if (g.athleteId && !g.reference) {
+          <a class="btn btn-primary" [routerLink]="['/app/athletes', g.athleteId, 'tests']">Ajouter un chrono</a>
+        }
       </li>
 
-      <li class="card first-run__step">
-        <span class="first-run__num" aria-hidden="true">3</span>
+      <li class="card first-run__step" [class.is-done]="g.sessionPlanned">
+        <span class="first-run__num" aria-hidden="true">
+          @if (g.sessionPlanned) { <app-icon name="check" [size]="18" /> } @else { 3 }
+        </span>
         <div class="first-run__body">
           <strong>Planifie sa première séance</strong>
-          <p class="field-hint">Depuis le calendrier, ou en partant d'une séance de la bibliothèque.</p>
+          @if (g.sessionPlanned) { <p class="field-hint">Fait.</p> }
+          @else { <p class="field-hint">Glisse une séance de la bibliothèque sur un jour du calendrier.</p> }
         </div>
-        <a class="btn btn-ghost" routerLink="/app/calendar">Ouvrir le calendrier</a>
+        @if (g.athleteId && !g.sessionPlanned) {
+          <a class="btn" [class.btn-primary]="g.reference" [class.btn-ghost]="!g.reference"
+             [routerLink]="['/app/athletes', g.athleteId, 'programme']">Ouvrir son calendrier</a>
+        }
       </li>
     </ol>
   </section>
-} @else {
+}
+
+@if (!firstRun()) {
+
 
 <!-- ===== Zone 0 : ce qui attend une décision ===== -->
 <!-- Les alertes et les retours se traitent dans « Ma journée », la seule boîte de tri. Le cockpit

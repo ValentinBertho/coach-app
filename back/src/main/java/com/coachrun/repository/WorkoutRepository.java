@@ -224,5 +224,16 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
     List<Workout> findByAthleteIdAndStatusAndScheduledDateGreaterThanEqual(
             UUID athleteId, WorkoutStatus status, LocalDate from);
 
+    boolean existsByAthleteIdIn(Collection<UUID> athleteIds);
+
+    /** Une séance porte une allure calculée, ou a déjà été courue : la prise en main est faite. */
+    @Query("""
+            select count(w) > 0 from Workout w
+            where w.athlete.id in :athleteIds
+              and (w.status = com.coachrun.entity.enums.WorkoutStatus.COMPLETED
+                   or w.calculatedPaces like '%"computable":true%')
+            """)
+    boolean existsStarted(@Param("athleteIds") Collection<UUID> athleteIds);
+
     long countByAthleteIdAndStatus(UUID athleteId, WorkoutStatus status);
 }

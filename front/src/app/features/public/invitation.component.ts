@@ -44,28 +44,28 @@ type State = 'loading' | 'ok' | 'invalid';
               Ton coach t'invite à rejoindre Darilab. Choisis tes identifiants
               pour accéder à ton espace et te reconnecter quand tu le souhaites.
             </p>
-            <div class="field">
-              <label class="field-label" for="inv-email">E-mail</label>
+            <div class="form-group">
+              <label for="inv-email">E-mail</label>
               <input
                 id="inv-email"
                 type="email"
-                class="input"
+                class="form-control"
                 autocomplete="email"
                 [(ngModel)]="email"
-                placeholder="vous@exemple.com"
+                placeholder="toi@exemple.com"
               />
             </div>
-            <div class="field">
-              <label class="field-label" for="inv-pass">Mot de passe</label>
+            <div class="form-group">
+              <label for="inv-pass">Mot de passe</label>
               <input
                 id="inv-pass"
                 type="password"
-                class="input"
+                class="form-control"
                 autocomplete="new-password"
                 [(ngModel)]="password"
-                placeholder="12 caractères minimum"
+                aria-describedby="inv-pass-hint"
               />
-              <p class="field-hint">12 caractères minimum.</p>
+              <p class="field-hint" id="inv-pass-hint">12 caractères minimum.</p>
             </div>
             <label class="consent">
               <input type="checkbox" [(ngModel)]="consent" />
@@ -142,12 +142,10 @@ type State = 'loading' | 'ok' | 'invalid';
         border-radius: var(--radius-xl);
         box-shadow: var(--shadow-lg);
       }
-      .field {
+      .form-group {
         width: 100%;
+        margin: 0;
         text-align: left;
-        display: flex;
-        flex-direction: column;
-        gap: var(--sp-1);
       }
       .field-error {
         color: var(--danger);

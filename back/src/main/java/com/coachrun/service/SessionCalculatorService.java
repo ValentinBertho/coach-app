@@ -17,6 +17,7 @@ import com.coachrun.entity.AthleteZoneValue;
 import com.coachrun.exception.NotFoundException;
 import com.coachrun.repository.AthleteRepository;
 import com.coachrun.repository.AthleteVdotPaceRepository;
+import com.coachrun.entity.enums.RunDistance;
 import com.coachrun.repository.AthleteZoneValueRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,7 @@ public class SessionCalculatorService {
     private final AthleteZoneValueRepository zoneValueRepository;
     private final com.coachrun.repository.TrainingZoneRepository zoneRepository;
     private final SessionCalculatorEngine engine;
+    private final com.coachrun.engine.VdotEngine vdotEngine;
 
     /**
      * Cibles de zone d'un athlète, indexées par zone puis par code de métrique (PACE/HR/RPE…).
@@ -354,7 +356,9 @@ public class SessionCalculatorService {
     public AthletePaceContext contextFor(UUID clubId, UUID athleteId) {
         Athlete a = athleteRepository.findByIdAndClubMembership(athleteId, clubId)
                 .orElseThrow(() -> new NotFoundException("Athlète introuvable."));
-        AthleteVdotPace paces = vdotPaceRepository.findByAthleteId(athleteId).orElse(null);
+        AthleteVdotPace paces = vdotPaceRepository.findByAthleteId(athleteId)
+                .filter(p -> p.getVdot() != null)
+                .orElseGet(() -> pacesFromVma(toDouble(a.getVma())));
         return new AthletePaceContext(
                 toDouble(a.getLt1Ms()), toDouble(a.getLt2Ms()), toDouble(a.getVcMs()),
                 a.getFcLt1(), a.getFcLt2(), a.getHrMax(),
@@ -369,6 +373,26 @@ public class SessionCalculatorService {
                 paces == null ? null : paces.getPaceMarathonS(),
                 a.getHrRest(),
                 toDouble(a.getVma()));
+    }
+
+    /**
+     * Allures de course déduites de la VMA, quand aucun chrono n'est connu — jamais enregistrées.
+     *
+     * <p>Un coach qui saisissait la VMA de son athlète n'obtenait aucune allure : le modèle de zones
+     * par défaut s'ancre sur la vitesse critique et les allures de course, que seul un chrono
+     * donnait. La VMA se tient à peu près le temps d'un 3000 m, équivalence déjà retenue par le
+     * moteur dans l'autre sens : on la lit donc comme un chrono sur 3000 m, et tout le reste suit la
+     * même formule qu'un vrai chrono. Dès qu'il y en a un, c'est lui qui prime.</p>
+     */
+    private AthleteVdotPace pacesFromVma(Double vmaKmh) {
+        if (vmaKmh == null || vmaKmh <= 0) {
+            return null;
+        }
+        double vdot = vdotEngine.vdot(RunDistance.D3000.meters(),
+                (int) Math.round(RunDistance.D3000.meters() * 3.6 / vmaKmh));
+        AthleteVdotPace p = new AthleteVdotPace();
+        p.applyRacePaces(d -> vdotEngine.racePaceSecPerKm(vdot, d.meters()));
+        return p;
     }
 
     private Double toDouble(BigDecimal v) {

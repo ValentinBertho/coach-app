@@ -57,6 +57,7 @@ public class AthleteService {
     private final com.coachrun.repository.CoachAthleteRelationRepository relationRepository;
     private final com.coachrun.security.AthleteAccessValidator accessValidator;
     private final ZoneValueSyncService zoneValueSyncService;
+    private final UpcomingTargetsService upcomingTargetsService;
     private final NotificationService notificationService;
     private final com.coachrun.security.HealthDataConsentValidator consentValidator;
     private final com.coachrun.repository.WorkoutRepository workoutRepository;
@@ -234,6 +235,12 @@ public class AthleteService {
         athlete = athleteRepository.save(athlete);
         boolean privat = Boolean.TRUE.equals(request.privateAthlete());
         createReferentRelation(athlete, club, creatorCoachId, privat);
+        if (athlete.getVma() != null || athlete.getHrMax() != null) {
+            // Sans cela, les zones n'étaient calculées qu'à la première visite de l'écran « Zones » :
+            // une séance planifiée avant partait sans allure, VMA saisie ou non.
+            athleteRepository.flush();
+            zoneValueSyncService.resync(clubId, athlete.getId());
+        }
         log.info("Athlète créé {} (club={}, référent={}, privé={})", athlete.getId(), clubId, creatorCoachId, privat);
         // Nom et prénom seulement : le reste de la fiche (poids, seuils, blessures) est de la
         // donnée de santé, qui n'entre jamais dans un journal.
@@ -299,6 +306,7 @@ public class AthleteService {
             // suivre la modification de la métrique, comme pour les seuils et les records.
             athleteRepository.flush();
             zoneValueSyncService.resync(clubId, athleteId);
+            upcomingTargetsService.refresh(clubId, athleteId);
         }
         return AthleteResponse.from(athlete);
     }

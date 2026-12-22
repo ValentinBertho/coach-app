@@ -74,7 +74,8 @@ public class CoachDashboardService {
         long toReview = feedbackQueue(clubId, scope, coachId, DEFAULT_FEEDBACK_WINDOW_DAYS).size();
 
         if (ids.isEmpty()) {
-            return new CoachDashboardResponse(0, 0, 0, 0, List.of());
+            return new CoachDashboardResponse(0, 0, 0, 0, List.of(),
+                    new CoachDashboardResponse.GettingStarted(null, null, false, false));
         }
 
         long completedThisWeek = workoutRepository.countByAthleteIdInAndStatusAndScheduledDateBetween(
@@ -86,7 +87,34 @@ public class CoachDashboardService {
                         ids, RaceObjectiveStatus.UPCOMING, today)
                 .stream().map(r -> RaceObjectiveResponse.from(r, displayName(r.getAthlete()), today)).toList();
 
-        return new CoachDashboardResponse(activeAthletes, pending, toReview, completedThisWeek, races);
+        return new CoachDashboardResponse(activeAthletes, pending, toReview, completedThisWeek, races,
+                gettingStarted(athletes, ids));
+    }
+
+    /**
+     * Le guide de démarrage s'éteignait à la création du premier athlète, donc avant la seule étape
+     * qui compte : une séance avec une allure. Il reste jusque-là. Un coach dont les athlètes
+     * courent déjà ({@code COMPLETED}) n'en a pas besoin, même s'il prescrit sans allure.
+     */
+    private CoachDashboardResponse.GettingStarted gettingStarted(List<Athlete> athletes, List<UUID> ids) {
+        if (workoutRepository.existsStarted(ids)) {
+            return null;
+        }
+        Athlete target = athletes.stream()
+                .filter(a -> a.getStatus() == AthleteStatus.ACTIVE)
+                .min(java.util.Comparator.comparing(CoachDashboardService::hasReference)
+                        .thenComparing(Athlete::getCreatedAt))
+                .orElse(null);
+        if (target == null) {
+            return new CoachDashboardResponse.GettingStarted(null, null, false, false);
+        }
+        return new CoachDashboardResponse.GettingStarted(target.getId(), target.getFirstName(),
+                hasReference(target), workoutRepository.existsByAthleteIdIn(ids));
+    }
+
+    private static boolean hasReference(Athlete a) {
+        return a.getVdot() != null || a.getVma() != null || a.getLt1Ms() != null
+                || a.getLt2Ms() != null || a.getVcMs() != null;
     }
 
     /**

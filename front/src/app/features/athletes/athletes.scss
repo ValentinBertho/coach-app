@@ -376,3 +376,18 @@
   > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   &:hover strong { color: var(--primary); }
 }
+
+/* Chrono ou VMA : la distance et la valeur se lisent comme une seule réponse. */
+.ref-row { display: flex; align-items: center; gap: var(--sp-2); }
+.ref-row select { flex: 0 0 170px; }
+.ref-row input { flex: 1 1 0; min-width: 0; }
+.ref-unit { color: var(--ink-3); font-weight: 600; }
+
+.more { margin-bottom: var(--sp-4); }
+.more > summary {
+  cursor: pointer; min-height: 44px; display: list-item; padding: var(--sp-3) 0;
+  font-weight: 600; color: var(--primary);
+}
+.more > summary .field-hint { margin-left: var(--sp-2); font-weight: 400; }
+.more > .more__edit { display: none; }
+@media (max-width: 480px) { .ref-row select { flex-basis: 130px; } }

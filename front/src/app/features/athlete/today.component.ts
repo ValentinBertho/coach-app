@@ -345,8 +345,9 @@ export class TodayComponent implements OnInit {
    * elle compte dans le volume de la semaine — sans ce rafraîchissement, l'athlète synchronise et
    * ne voit rien changer.
    */
-  /** Garmin ou COROS relié : l'invitation à connecter Strava n'a plus lieu d'être. */
+  /** Garmin ou COROS relié : l'invitation à relier une montre n'a plus lieu d'être. */
   readonly otherWatchConnected = signal(false);
+  readonly otherWatchAvailable = signal(false);
 
   onStravaSynced(): void {
     this.load();

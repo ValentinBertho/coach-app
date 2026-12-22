@@ -168,6 +168,9 @@ export class WatchSyncCardsComponent implements OnInit {
   /** Émis au chargement : une montre Garmin ou COROS est-elle reliée ? */
   readonly connected = output<boolean>();
 
+  /** Émis au chargement : Garmin ou COROS peut-il être relié sur ce serveur ? */
+  readonly available = output<boolean>();
+
   readonly garmin = signal<GarminStatus | null>(null);
   readonly coros = signal<CorosStatus | null>(null);
   readonly busy = signal<'garmin' | 'coros' | null>(null);
@@ -192,6 +195,7 @@ export class WatchSyncCardsComponent implements OnInit {
   private emitConnected(): void {
     const g = this.garmin();
     const c = this.coros();
+    this.available.emit(!!g?.configured || !!c?.configured);
     this.connected.emit(
       !!(g?.configured && g.connected) || !!(c?.configured && c.connected),
     );

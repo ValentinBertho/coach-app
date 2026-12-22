@@ -205,11 +205,13 @@
     <app-strava-card
       (synced)="onStravaSynced()"
       [otherWatchConnected]="otherWatchConnected()"
+      [otherWatchAvailable]="otherWatchAvailable()"
     />
     <!-- Garmin et COROS reliés : même carte, même bouton, pour ne pas devoir passer par Profil. -->
     <app-watch-sync-cards
       (synced)="onStravaSynced()"
       (connected)="otherWatchConnected.set($event)"
+      (available)="otherWatchAvailable.set($event)"
     />
 
     <!-- Ma semaine : deux chiffres, pas un graphe. C'est ce qu'un athlète regarde en semaine —
