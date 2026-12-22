@@ -507,9 +507,6 @@ const SOURCE_LABELS: Record<string, string> = {
         white-space: nowrap;
       }
 
-      .wd-coach {
-        border-left: 3px solid var(--primary);
-      }
 
       /* La réponse est sous la citation, séparée d'un filet : on lit d'abord, on répond ensuite. */
       .wd-reply-done {
@@ -525,7 +522,6 @@ const SOURCE_LABELS: Record<string, string> = {
       }
       /* Plus léger que le mot du coach : c'est une attention, pas une consigne. */
       .wd-ack {
-        border-left: 3px solid var(--primary);
         display: flex;
         align-items: baseline;
         justify-content: space-between;

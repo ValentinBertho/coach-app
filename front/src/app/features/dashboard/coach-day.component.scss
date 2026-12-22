@@ -81,11 +81,16 @@ app-install-prompt, app-push-prompt { display: block; margin-bottom: var(--sp-3)
   display: flex; flex-direction: column; gap: var(--sp-2);
   padding: var(--sp-3);
   background: var(--paper); border: 1px solid var(--hairline);
-  border-left: 3px solid var(--hairline);
   border-radius: var(--radius-md);
 }
-.cd-card--red { border-left-color: var(--form-red); }
-.cd-card--orange { border-left-color: var(--form-orange); }
+/* Gravité : une pastille devant le nom, plus de liseré gauche. Le texte de l'alerte dit déjà
+   pourquoi, la pastille ne fait que classer d'un coup d'œil. */
+.cd-card--red .cd-see__name::before,
+.cd-card--orange .cd-see__name::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: var(--sp-2); vertical-align: 0.1em; background: var(--form-orange);
+}
+.cd-card--red .cd-see__name::before { background: var(--form-red); }
 
 .cd-card__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
 .cd-card__top strong { font-size: var(--text-md); }

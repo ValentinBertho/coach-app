@@ -84,7 +84,6 @@ const LEVEL_META: Record<FormLevel, { label: string; cssVar: string }> = {
         border-radius: var(--radius);
         background: var(--paper);
         border: 1px solid var(--hairline);
-        border-left: 4px solid var(--lc);
       }
       .rg__head {
         display: flex;

@@ -7,15 +7,15 @@ interface ZoneMeta {
   /** Forme redondante (ne pas coder l'info uniquement par la couleur). */
   readonly shape: string;
   readonly name: string;
-  /** Texte foncé requis pour contraste AA sur les zones claires (Z3). */
+  /** Texte encre requis pour le contraste AA : Z1 à Z4 (blanc seulement sur Z5). */
   readonly darkText: boolean;
 }
 
 const ZONE_META: Record<IntensityZone, ZoneMeta> = {
-  1: { shape: '○', name: 'Récupération',  darkText: false },
-  2: { shape: '◔', name: 'Endurance',     darkText: false },
+  1: { shape: '○', name: 'Récupération',  darkText: true  },
+  2: { shape: '◔', name: 'Endurance',     darkText: true  },
   3: { shape: '◑', name: 'Tempo',         darkText: true  },
-  4: { shape: '◕', name: 'Seuil',         darkText: false },
+  4: { shape: '◕', name: 'Seuil',         darkText: true  },
   5: { shape: '●', name: 'VO₂ / VC+',     darkText: false },
 };
 
@@ -57,7 +57,7 @@ const ZONE_META: Record<IntensityZone, ZoneMeta> = {
       font-size: var(--text-xs); font-weight: 800; line-height: 1.4;
       color: #fff; background: var(--zc); white-space: nowrap;
     }
-    .zone--dark { color: var(--ink); }
+    .zone--dark { color: var(--zone-ink); }
     .zone__shape { font-size: 0.85em; }
     .zone__id { letter-spacing: 0.02em; }
     .zone__name { font-weight: 600; opacity: 0.92; }

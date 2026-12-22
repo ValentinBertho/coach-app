@@ -274,9 +274,7 @@ import { FormTrap, FormTrapComponent } from '../../shared/forms/form-trap';
     .cd__loading { color: var(--ink-3); padding: var(--sp-6) 0; }
     .cd__cover {
       height: 120px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; margin-bottom: -56px;
-      background:
-        radial-gradient(circle at 85% 120%, rgba(255,255,255,.18) 0 18%, transparent 18.5% 26%, rgba(255,255,255,.12) 26.5% 27%, transparent 27.5%),
-        linear-gradient(135deg, var(--primary), var(--primary-2));
+      background: var(--primary-2);
     }
     .cd__share { margin-top: var(--sp-2); display: inline-flex; align-items: center; gap: 6px; }
     .cd__sticky { display: none; }
@@ -500,7 +498,7 @@ export class CoachDetailComponent implements OnInit {
     const url = `${window.location.origin}/c/${c.slug}`;
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: `${c.name} sur DARI Lab`, url });
+        await navigator.share({ title: `${c.name} sur Darilab`, url });
       } catch {
         // Feuille fermée : rien à signaler.
       }

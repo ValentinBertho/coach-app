@@ -118,7 +118,6 @@ const VERDICT_CLASS: Record<EffortVerdict, string> = {
       .cv {
         border: 1px solid var(--hairline);
         border-radius: var(--radius);
-        border-left: 4px solid var(--tc, var(--ink-4));
         background: var(--paper);
         overflow: hidden;
       }

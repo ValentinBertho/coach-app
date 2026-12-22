@@ -80,7 +80,6 @@ const OUTLOOK_LABEL: Record<Outlook, string> = {
         display: flex;
         flex-direction: column;
         gap: var(--sp-2);
-        border-left: 4px solid var(--tc, var(--ink-4));
       }
       .tb--good {
         --tc: var(--success);

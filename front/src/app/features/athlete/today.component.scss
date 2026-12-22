@@ -16,7 +16,7 @@
 
 .race-countdown {
   display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
-  background: var(--gradient-brand); color: #fff; border: none;
+  background: var(--night); color: var(--night-text); border: none;
 }
 .race-countdown .rc-label { display: block; font-size: var(--text-xs); opacity: 0.85; }
 .race-countdown strong { font-size: var(--text-lg); }
@@ -112,7 +112,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  border-left: 3px solid var(--primary);
 }
 .pend__t { color: var(--ink); font-size: var(--text-sm); }
 .pend__l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -125,7 +124,6 @@
    de MOI, et c'est ce qui doit accrocher l'œil. */
 .coachsay {
   display: flex; flex-direction: column; gap: var(--sp-2);
-  border-left: 3px solid var(--accent, var(--primary));
 }
 .coachsay__t { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--ink); font-size: var(--text-sm); }
 .coachsay__l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }

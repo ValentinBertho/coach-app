@@ -357,7 +357,7 @@ const COACH: HelpGuide = {
     {
       id: 'prescription',
       icon: 'shield-check',
-      title: 'Règles de prescription DARI Lab',
+      title: 'Règles de prescription Darilab',
       summary: 'Les principes appliqués partout dans l\'app.',
       blocks: [
         { kind: 'text', text: 'Ces règles ne sont pas des préférences : elles sont appliquées par le moteur sur tous les écrans, et expliquent la forme des données que tu vois.' },

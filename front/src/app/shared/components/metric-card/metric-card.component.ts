@@ -91,11 +91,12 @@ export type MetricTone = 'neutral' | 'alert' | 'success';
         border-radius: var(--radius-lg);
         box-shadow: var(--shadow-sm);
       }
-      .mc--alert {
-        border-left: 4px solid var(--form-orange);
+      /* Le chiffre porte l'état (plus de liseré gauche) : couleurs texte AA sur papier. */
+      .mc--alert .mc__num {
+        color: var(--warning-text);
       }
-      .mc--success {
-        border-left: 4px solid var(--form-green);
+      .mc--success .mc__num {
+        color: var(--success-text);
       }
       .mc__head {
         display: flex;

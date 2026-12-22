@@ -246,11 +246,13 @@
                   {{ s.athleteName }}
                 </button>
                 <span class="cd-row__badges">
-                  <span class="badge"
-                        [class.badge-neutral]="s.status === 'PLANNED'"
-                        [class.badge-success]="s.status === 'COMPLETED'"
-                        [class.badge-warning]="s.status === 'PARTIAL'"
-                        [class.badge-danger]="s.status === 'MISSED'">{{ statusLabel(s.status) }}</span>
+                  <!-- « Prévu » est l'état normal d'une séance du jour : pas de pastille pour lui. -->
+                  @if (s.status !== 'PLANNED') {
+                    <span class="badge"
+                          [class.badge-success]="s.status === 'COMPLETED'"
+                          [class.badge-warning]="s.status === 'PARTIAL'"
+                          [class.badge-danger]="s.status === 'MISSED'">{{ statusLabel(s.status) }}</span>
+                  }
                   @if (s.awaitingReview) { <a class="badge badge-warning" href="#retours" title="Un retour attend dans la file">Retour</a> }
                   @if (s.movedByAthlete) { <span class="badge badge-info" title="Déplacée par l'athlète">Déplacée</span> }
                 </span>

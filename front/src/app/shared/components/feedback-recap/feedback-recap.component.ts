@@ -191,9 +191,8 @@ import { IconComponent } from '../icon/icon.component';
       .fr-comment {
         margin: 0;
         padding: var(--sp-3);
-        border-left: 3px solid var(--primary);
         background: var(--paper-sunk);
-        border-radius: 0 var(--radius) var(--radius) 0;
+        border-radius: var(--radius);
         color: var(--ink);
         font-style: italic;
       }

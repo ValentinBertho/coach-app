@@ -46,7 +46,10 @@
         @for (w of workouts(); track w.id) {
           <article class="card card-night hero" [class.hero--done]="w.status === 'COMPLETED'">
             <div class="hero__head">
-              <span class="badge" [class]="statusBadge[w.status]">{{ statusLabels[w.status] }}</span>
+              <!-- « Prévu » est l'état normal de la séance du jour : pas de pastille pour lui. -->
+              @if (w.status !== 'PLANNED') {
+                <span class="badge" [class]="statusBadge[w.status]">{{ statusLabels[w.status] }}</span>
+              }
               <span class="hero__type">{{ typeLabels[w.type] }}</span>
               <!-- Journée à deux séances : dire laquelle vient d'abord, mais seulement si le coach
                    l'a demandé. Le libellé est écrit en toutes lettres ici — c'est la carte qu'on

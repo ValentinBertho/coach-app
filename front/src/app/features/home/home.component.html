@@ -36,7 +36,7 @@
       @if (!isAuthenticated()) {
         <div class="hero-links">
           <a routerLink="/" fragment="presentation" class="hero-video-link">
-            <app-icon name="play" [size]="16" /> Voir DARI Lab en action
+            <app-icon name="play" [size]="16" /> Voir Darilab en action
           </a>
           <!-- Un espace rien qu'à soi, rempli comme la démonstration, effacé au bout de 24 h. -->
           <button type="button" class="hero-video-link hero-trial" [disabled]="trialStarting()"
@@ -50,13 +50,6 @@
         }
       }
 
-      <div class="zones-preview">
-        <span class="zone-tag zone-z1">Z1</span>
-        <span class="zone-tag zone-z2">Z2</span>
-        <span class="zone-tag zone-z3">Z3</span>
-        <span class="zone-tag zone-z4">Z4</span>
-        <span class="zone-tag zone-z5">Z5</span>
-      </div>
     </div>
   </section>
 
@@ -72,10 +65,10 @@
       <!-- preload="none" : rien ne se télécharge tant que personne n'appuie sur lecture. Servie
            hors de /assets pour que le service worker ne s'interpose pas dans la lecture. -->
       <video controls preload="none" playsinline poster="video/presentation-coachs-poster.webp"
-             width="1280" height="720" aria-label="Présentation de DARI Lab en vidéo">
+             width="1280" height="720" aria-label="Présentation de Darilab en vidéo">
         <source src="video/presentation-coachs.mp4" type="video/mp4" />
       </video>
-      <figcaption class="field-hint">DARI Lab en action, filmé dans l’outil (1 min 37).</figcaption>
+      <figcaption class="field-hint">Darilab en action, filmé dans l’outil (1 min 37).</figcaption>
     </figure>
 
     @for (row of tour; track row.img; let odd = $odd) {
@@ -259,7 +252,7 @@
         discussion par groupe et un pour tout le club.</p>
     </details>
     <details class="faq-item">
-      <summary>Et si j'arrête d'utiliser DARI Lab ?</summary>
+      <summary>Et si j'arrête d'utiliser Darilab ?</summary>
       <p>Tu peux télécharger le programme et le bilan de chaque athlète en PDF. Chaque athlète
         peut aussi télécharger lui-même toutes ses données depuis son compte. Rien ne t'enferme.</p>
     </details>

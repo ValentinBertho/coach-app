@@ -46,11 +46,7 @@ import { IconComponent } from '../icon/icon.component';
         height: 64px;
         border-radius: 50%;
         color: var(--primary);
-        background: radial-gradient(
-          circle at center,
-          color-mix(in srgb, var(--primary) 12%, transparent) 0%,
-          transparent 70%
-        );
+        background: var(--primary-wash);
         border: 1px dashed
           color-mix(in srgb, var(--primary) 40%, var(--hairline));
       }
