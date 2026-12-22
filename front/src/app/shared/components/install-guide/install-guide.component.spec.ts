@@ -1,10 +1,12 @@
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { NavigationEnd, Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { Subject } from 'rxjs';
 import { ICONS } from '../../../app.config';
 import { PwaInstallService } from '../../../core/services/pwa-install.service';
-import { InstallGuideComponent, SNOOZE_MS, detectInstallPlatform } from './install-guide.component';
+import { InstallGuideComponent, SETTLE_MS, SNOOZE_MS, detectInstallPlatform } from './install-guide.component';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 '
   + '(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -38,6 +40,16 @@ describe('fenêtre d’aide à l’installation', () => {
   let fixture: ComponentFixture<InstallGuideComponent>;
   let component: InstallGuideComponent;
   let pwa: PwaInstallService;
+  let events: Subject<NavigationEnd>;
+
+  const go = (url: string) => events.next(new NavigationEnd(1, url, url));
+
+  /** Connecté, installé dans l'application, puis un changement d'écran. */
+  function settle(): void {
+    go('/athlete/today');
+    tick(SETTLE_MS);
+    go('/athlete/calendar');
+  }
 
   function setUp(options: { ua?: string; installed?: boolean } = {}) {
     const installed = options.installed ?? false;
@@ -49,8 +61,9 @@ describe('fenêtre d’aide à l’installation', () => {
     spyOnProperty(Object.getPrototypeOf(navigator), 'userAgent', 'get').and.returnValue(options.ua ?? IPHONE);
     spyOnProperty(Object.getPrototypeOf(navigator), 'maxTouchPoints', 'get').and.returnValue(5);
 
+    events = new Subject();
     TestBed.configureTestingModule({
-      providers: [provideNoopAnimations(), importProvidersFrom(LucideAngularModule.pick(ICONS))],
+      providers: [{ provide: Router, useValue: { events } }, provideNoopAnimations(), importProvidersFrom(LucideAngularModule.pick(ICONS))],
     });
     pwa = TestBed.inject(PwaInstallService);
     fixture = TestBed.createComponent(InstallGuideComponent);
@@ -59,7 +72,7 @@ describe('fenêtre d’aide à l’installation', () => {
 
   function launch(): void {
     fixture.detectChanges();
-    tick(3_000);
+    settle();
     fixture.detectChanges();
   }
 
@@ -117,6 +130,27 @@ describe('fenêtre d’aide à l’installation', () => {
     expect(component.visible()).toBeFalse();
   });
 
+  it('laisse remplir l’invitation, l’inscription et la connexion', fakeAsync(() => {
+    setUp();
+    fixture.detectChanges();
+    go('/invitation/abc');
+    tick(SETTLE_MS * 2);
+    go('/login');
+    expect(component.visible()).toBeFalse();
+  }));
+
+  it('ne s’ouvre pas sur l’écran en cours, seulement au suivant', fakeAsync(() => {
+    setUp();
+    fixture.detectChanges();
+    go('/athlete/today');
+    tick(5_000);
+    go('/athlete/profile');
+    tick(SETTLE_MS);
+    expect(component.visible()).toBeFalse();
+    go('/athlete/today');
+    expect(component.visible()).toBeTrue();
+  }));
+
   /** « Plus tard » vaut silence pendant deux semaines, puis la fenêtre revient. */
   it('se tait après « Plus tard », puis revient après la mise en sommeil', fakeAsync(() => {
     setUp();
@@ -127,14 +161,14 @@ describe('fenêtre d’aide à l’installation', () => {
 
     const again = TestBed.createComponent(InstallGuideComponent);
     again.detectChanges();
-    tick(3_000);
+    settle();
     expect(again.componentInstance.visible()).toBeFalse();
     again.destroy();
 
     localStorage.setItem('darilab.install-guide.snoozedAt', String(Date.now() - SNOOZE_MS - 1));
     const later = TestBed.createComponent(InstallGuideComponent);
     later.detectChanges();
-    tick(3_000);
+    settle();
     expect(later.componentInstance.visible()).toBeTrue();
     later.destroy();
   }));

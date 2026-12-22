@@ -7,6 +7,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { PwaInstallService } from '../../../core/services/pwa-install.service';
 import { isInstalledApp } from '../../../core/utils/installed-app';
 import { BottomSheetComponent } from '../bottom-sheet/bottom-sheet.component';
@@ -18,8 +21,11 @@ const SNOOZED_AT_KEY = 'darilab.install-guide.snoozedAt';
 /** Deux semaines : assez pour ne pas harceler, assez court pour qu'un nouveau venu la recroise. */
 export const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** Laisser voir la page avant d'y poser quoi que ce soit — et laisser `beforeinstallprompt` arriver. */
-const APPEAR_DELAY_MS = 2_000;
+/** Temps passé dans l'application avant de proposer l'installation. */
+export const SETTLE_MS = 30_000;
+
+/** Les deux espaces connectés. Ailleurs on se présente, on s'inscrit, on se connecte. */
+const IN_APP = /^\/(app|athlete)(\/|\?|#|$)/;
 
 /** Plateforme vue du point de vue de l'installation : chacune a son geste. */
 export type InstallPlatform = 'ios' | 'android' | null;
@@ -55,7 +61,13 @@ export function detectInstallPlatform(
  * un athlète qui arrive par le lien d'invitation, depuis un mail, ne la croise jamais. Or c'est
  * lui, le plus souvent, qui ouvre l'application sur son téléphone — et sur iPhone, sans
  * installation, ni plein écran ni notifications. La fenêtre est donc montée à la racine, comme
- * l'invitation aux notifications, et apparaît sur n'importe quel écran, connexion comprise.</p>
+ * l'invitation aux notifications.</p>
+ *
+ * <h2>À quel moment</h2>
+ *
+ * <p>Deux secondes après le chargement, elle recouvrait la page d'invitation pendant que l'athlète
+ * tapait son mot de passe. Elle attend maintenant qu'il soit connecté, qu'il ait eu trente secondes
+ * pour regarder, et <b>qu'il change d'écran</b> : jamais au milieu d'une saisie.</p>
  *
  * <h2>Les deux chemins</h2>
  *
@@ -192,13 +204,27 @@ export class InstallGuideComponent implements OnInit {
       : detectInstallPlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0),
   );
   private readonly snoozed = signal(isSnoozed(Date.now()));
-  /** Passe à vrai après le délai d'apparition : rien ne s'affiche avant. */
+  private readonly router = inject(Router);
+  /** Passe à vrai au changement d'écran qui suit le délai : rien ne s'affiche avant. */
   private readonly ready = signal(false);
 
   ngOnInit(): void {
     if (!this.platform() || this.snoozed() || isInstalledApp()) return;
-    const timer = setTimeout(() => this.ready.set(true), APPEAR_DELAY_MS);
-    this.destroyRef.onDestroy(() => clearTimeout(timer));
+    let since: number | null = null;
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((e) => {
+        if (!IN_APP.test(e.urlAfterRedirects)) {
+          since = null;
+        } else if (since === null) {
+          since = Date.now();
+        } else if (Date.now() - since >= SETTLE_MS) {
+          this.ready.set(true);
+        }
+      });
   }
 
   readonly visible = computed(

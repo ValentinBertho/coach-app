@@ -77,7 +77,7 @@
 .race-go { margin-left: auto; color: var(--ink-4); }
 
 /* --- Première ouverture (aucun athlète) ----------------------------------- */
-.first-run { display: flex; flex-direction: column; gap: var(--sp-4); }
+.first-run { display: flex; flex-direction: column; gap: var(--sp-4); margin-bottom: var(--sp-6); }
 .first-run__intro h2 { margin: 0 0 var(--sp-2); }
 .first-run__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .first-run__step { display: flex; align-items: center; gap: var(--sp-4); }
@@ -87,6 +87,8 @@
   background: var(--accent); color: #fff;
   font-family: var(--font-data); font-weight: 800; font-size: var(--text-lg);
 }
+.first-run__step.is-done .first-run__num { background: var(--success); }
+.first-run__step.is-done strong { color: var(--ink-3); }
 .first-run__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .first-run__body p { margin: 0; }
 .first-run__step .btn { flex-shrink: 0; }

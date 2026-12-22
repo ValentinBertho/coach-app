@@ -46,6 +46,7 @@ public class AthletePhysioService {
     private final CriticalSpeedEngine criticalSpeedEngine;
     private final VdotEngine vdotEngine;
     private final ZoneValueSyncService zoneValueSyncService;
+    private final UpcomingTargetsService upcomingTargetsService;
     private final NotificationService notificationService;
 
     // ---------------------------------------------------------------------
@@ -83,7 +84,7 @@ public class AthletePhysioService {
             a.setFcDomain2Pct(req.fcDomain2Pct());
         }
         // Recalcul auto des zones (valeurs AUTO non verrouillées) : une ancre a changé.
-        zoneValueSyncService.resync(clubId, athleteId);
+        refreshTargets(clubId, athleteId);
         log.info("Profil physio mis à jour pour l'athlète {} (zones resynchronisées)", athleteId);
         return PhysioProfileResponse.from(a);
     }
@@ -120,7 +121,7 @@ public class AthletePhysioService {
             }
         }
         recomputeVdot(a);
-        zoneValueSyncService.resync(clubId, athleteId);
+        refreshTargets(clubId, athleteId);
         log.info("{} performance(s) ajoutée(s) pour l'athlète {} (recalcul VDOT + zones)", requests.size(), athleteId);
     }
 
@@ -139,7 +140,7 @@ public class AthletePhysioService {
         perf = performanceRepository.save(perf);
         recomputeVdot(a);
         // Recalcul auto des zones : les allures VDOT (ancres) ont changé.
-        zoneValueSyncService.resync(clubId, athleteId);
+        refreshTargets(clubId, athleteId);
         log.info("Performance {} ajoutée pour l'athlète {} (recalcul VDOT + zones)", req.distance(), athleteId);
         if (record) {
             notificationService.notifyPersonalRecord(a, req.distance().code(), formatTime(req.timeSeconds()));
@@ -195,7 +196,7 @@ public class AthletePhysioService {
         perf.setDateSet(req.dateSet());
         performanceRepository.flush();
         recomputeVdot(a);
-        zoneValueSyncService.resync(clubId, athleteId);
+        refreshTargets(clubId, athleteId);
         log.info("Performance {} corrigée pour l'athlète {} (recalcul VDOT + zones)",
                 req.distance(), athleteId);
         return PerformanceResponse.from(perf, vdotOf(perf));
@@ -212,7 +213,7 @@ public class AthletePhysioService {
         // Symétrique de l'ajout : retirer un record redescend le VDOT, donc les allures qui
         // ancrent les zones de compétition. Sans ce resync les cibles resteraient sur le record
         // supprimé.
-        zoneValueSyncService.resync(clubId, athleteId);
+        refreshTargets(clubId, athleteId);
         log.info("Performance {} supprimée pour l'athlète {} (recalcul VDOT + zones)",
                 perf.getDistance(), athleteId);
     }
@@ -285,7 +286,7 @@ public class AthletePhysioService {
     public void recomputeAfterCarryOver(Athlete athlete) {
         performanceRepository.flush();
         recomputeVdot(athlete);
-        zoneValueSyncService.resync(athlete.getClub().getId(), athlete.getId());
+        refreshTargets(athlete.getClub().getId(), athlete.getId());
     }
 
     /** Recalcule le meilleur VDOT de l'athlète et ses allures d'équivalence. */
@@ -308,32 +309,14 @@ public class AthletePhysioService {
         if (best == null) {
             athlete.setVdot(null);
             paces.setVdot(null);
-            setAllPaces(paces, null);
+            paces.applyRacePaces(d -> null);
         } else {
             BigDecimal rounded = BigDecimal.valueOf(best).setScale(2, RoundingMode.HALF_UP);
             athlete.setVdot(rounded);
             paces.setVdot(rounded);
-            paces.setPace800mS(vdotEngine.racePaceSecPerKm(best, RunDistance.D800.meters()));
-            paces.setPace1500mS(vdotEngine.racePaceSecPerKm(best, RunDistance.D1500.meters()));
-            paces.setPace3000mS(vdotEngine.racePaceSecPerKm(best, RunDistance.D3000.meters()));
-            paces.setPace5kmS(vdotEngine.racePaceSecPerKm(best, RunDistance.D5KM.meters()));
-            paces.setPace10kmS(vdotEngine.racePaceSecPerKm(best, RunDistance.D10KM.meters()));
-            paces.setPace15kmS(vdotEngine.racePaceSecPerKm(best, RunDistance.D15KM.meters()));
-            paces.setPaceSemiS(vdotEngine.racePaceSecPerKm(best, RunDistance.SEMI.meters()));
-            paces.setPaceMarathonS(vdotEngine.racePaceSecPerKm(best, RunDistance.MARATHON.meters()));
+            paces.applyRacePaces(d -> vdotEngine.racePaceSecPerKm(best, d.meters()));
         }
         vdotPaceRepository.save(paces);
-    }
-
-    private void setAllPaces(AthleteVdotPace p, Integer value) {
-        p.setPace800mS(value);
-        p.setPace1500mS(value);
-        p.setPace3000mS(value);
-        p.setPace5kmS(value);
-        p.setPace10kmS(value);
-        p.setPace15kmS(value);
-        p.setPaceSemiS(value);
-        p.setPaceMarathonS(value);
     }
 
     private Double vdotOf(AthletePerformance p) {
@@ -374,7 +357,7 @@ public class AthletePhysioService {
             }
             // Les zones s'ancrent sur la VC et la FC de seuil : sans resync, les cibles resteraient
             // sur les valeurs d'avant le test.
-            zoneValueSyncService.resync(clubId, athleteId);
+            refreshTargets(clubId, athleteId);
         }
         return new VcTestResponse(r.vcMs(), r.vcMs() * 3.6, r.dPrimeM(), avgHr);
     }
@@ -390,6 +373,12 @@ public class AthletePhysioService {
             }
         }
         return seconds == 0 ? null : (int) Math.round(weighted / seconds);
+    }
+
+    /** Une référence de l'athlète a changé : ses zones, puis les cibles de ses séances à venir. */
+    private void refreshTargets(UUID clubId, UUID athleteId) {
+        zoneValueSyncService.resync(clubId, athleteId);
+        upcomingTargetsService.refresh(clubId, athleteId);
     }
 
     private Athlete requireAthlete(UUID clubId, UUID athleteId) {

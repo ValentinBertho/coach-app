@@ -1,7 +1,7 @@
 <section class="page-header">
   <div>
     <h1 class="display-sm">{{ isEdit ? 'Modifier l\'athlète' : 'Nouvel athlète' }}</h1>
-    <p class="subtitle">Profil et données physiologiques.</p>
+    <p class="subtitle">{{ isEdit ? 'Profil et données physiologiques.' : 'Quatre informations suffisent pour commencer.' }}</p>
   </div>
   <a routerLink="/app/athletes" class="btn btn-ghost">Annuler</a>
 </section>
@@ -10,7 +10,7 @@
   <div class="card"><app-skeleton shape="text" [rows]="6" /></div>
 } @else {
   <form class="card form-card" [formGroup]="form" (ngSubmit)="submit()">
-    <h2>Identité</h2>
+    @if (isEdit) { <h2>Identité</h2> }
     <div class="form-row">
       <div class="form-group">
         <label for="firstName">Prénom *</label>
@@ -28,15 +28,47 @@
       </div>
     </div>
 
-    <div class="form-row">
+    <div class="form-group">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" class="form-control" formControlName="email" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <span class="error-message">Adresse e-mail invalide.</span>
+      } @else if (!isEdit) {
+        <span class="field-hint">
+          @if (canInvite) { Il y reçoit son invitation. Sans adresse, tu lui enverras le lien toi-même. }
+          @else { Confirme d'abord ta propre adresse e-mail : tu pourras ensuite l'inviter depuis sa fiche. }
+        </span>
+      }
+    </div>
+
+    @if (!isEdit) {
       <div class="form-group">
-        <label for="email">Email</label>
-        <input id="email" type="email" class="form-control" formControlName="email" />
+        <label for="reference">Un chrono récent, ou sa VMA</label>
+        <div class="ref-row">
+          <select class="form-control" formControlName="referenceKind" aria-label="Distance du chrono, ou VMA">
+            @for (k of referenceKinds; track k.value) { <option [value]="k.value">{{ k.label }}</option> }
+          </select>
+          <input id="reference" class="form-control" formControlName="reference" autocomplete="off"
+                 [attr.inputmode]="isVma() ? 'decimal' : 'text'" [placeholder]="isVma() ? '15,5' : referencePlaceholder()"
+                 [attr.aria-invalid]="referenceError() ? true : null" aria-describedby="reference-hint" />
+          @if (isVma()) { <span class="ref-unit">km/h</span> }
+        </div>
+        @if (referenceError(); as e) {
+          <span class="error-message" id="reference-hint" role="alert">{{ e }}</span>
+        } @else {
+          <span class="field-hint" id="reference-hint">
+            C'est ce qui donne ses allures à chaque séance. Tu peux l'ajouter plus tard : ses séances à venir se mettront à jour.
+          </span>
+        }
       </div>
-      <div class="form-group">
-        <label for="birthDate">Date de naissance</label>
-        <input id="birthDate" type="date" class="form-control" formControlName="birthDate" />
-      </div>
+    }
+
+    <details class="more" [open]="isEdit || moreOpen()" (toggle)="moreOpen.set($any($event.target).open)">
+      <summary [class.more__edit]="isEdit">Compléter plus tard <span class="field-hint">groupe, fréquence cardiaque, date de naissance…</span></summary>
+
+    <div class="form-group">
+      <label for="birthDate">Date de naissance</label>
+      <input id="birthDate" type="date" class="form-control" formControlName="birthDate" />
     </div>
 
     <div class="form-row">
@@ -88,6 +120,7 @@
         <label for="hrRest">FC repos (bpm)</label>
         <input id="hrRest" type="number" class="form-control" formControlName="hrRest" />
       </div>
+      @if (isEdit) {
       <div class="form-group">
         <label for="vma">VMA (km/h)</label>
         <input id="vma" type="number" step="0.1" class="form-control" formControlName="vma" />
@@ -97,6 +130,7 @@
           s'affiche sur la fiche.
         </p>
       </div>
+      }
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -111,9 +145,11 @@
       <span class="field-hint">Donnée de santé sensible — chiffrée au repos.</span>
     </div>
 
+    </details>
+
     <div class="form-actions">
       <button type="submit" class="btn btn-primary btn-lg" [disabled]="submitting()">
-        {{ submitting() ? 'Enregistrement…' : (isEdit ? 'Enregistrer' : 'Créer l\'athlète') }}
+        {{ submitting() ? 'Enregistrement…' : submitLabel() }}
       </button>
     </div>
   </form>

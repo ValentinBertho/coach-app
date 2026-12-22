@@ -266,9 +266,9 @@ const COACH: HelpGuide = {
       summary: 'Créer, inviter par lien, renseigner le profil, archiver, grouper.',
       blocks: [
         { kind: 'steps', items: [
-          'Athlètes → « Nouvel athlète » : renseignez l\'identité et le profil sportif.',
-          'Ouvre sa fiche → « Inviter » : un lien d\'invitation personnel est généré.',
-          'Copie ce lien et envoie-le à l\'athlète (SMS, WhatsApp, e-mail).',
+          'Athlètes → « Nouvel athlète » : son prénom, son nom, son e-mail et un chrono récent (ou sa VMA). Le reste peut attendre.',
+          '« Créer et inviter » : l\'invitation part à son adresse. Il faut avoir confirmé ta propre adresse e-mail.',
+          'Sans e-mail, ouvre sa fiche → « Inviter », copie le lien et envoie-le par SMS ou WhatsApp.',
           'Dès qu\'il l\'ouvre, il crée son accès et voit sa séance du jour.',
         ] },
         { kind: 'callout', tone: 'tip', text: 'Le lien d\'invitation se copie en un clic : tu n\'as pas besoin que l\'e-mail automatique soit activé pour faire entrer un athlète. Partage-le par le canal que tu préfères.' },

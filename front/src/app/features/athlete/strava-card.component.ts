@@ -8,7 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AthletePortalService } from '../../core/services/athlete-portal.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
@@ -34,7 +34,7 @@ const SNOOZE_MS = 14 * 24 * 3600 * 1000;
 @Component({
   selector: 'app-strava-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, RouterLink],
   template: `
     @if (visible()) {
       @if (status(); as st) {
@@ -63,22 +63,17 @@ const SNOOZE_MS = 14 * 24 * 3600 * 1000;
             <div class="sv-head">
               <span class="sv-logo"><app-icon name="watch" [size]="18" /></span>
               <div class="sv-txt">
-                <strong>Connecte ta montre</strong>
+                <strong>Relie ta montre</strong>
                 <span class="field-hint"
-                  >Tes sorties Strava arrivent toutes seules, et ton coach voit
-                  ce que tu as vraiment fait.</span
+                  >Strava, Garmin ou COROS : tes sorties arrivent toutes
+                  seules.</span
                 >
               </div>
             </div>
             <div class="sv-actions">
-              <button
-                type="button"
-                class="btn btn-accent btn-sm"
-                (click)="connect()"
-                [disabled]="busy()"
-              >
-                <app-icon name="watch" [size]="15" /> Connecter Strava
-              </button>
+              <a class="btn btn-accent btn-sm" routerLink="/athlete/sync">
+                <app-icon name="watch" [size]="15" /> Relier ma montre
+              </a>
               <button
                 type="button"
                 class="btn btn-ghost btn-sm"
@@ -170,6 +165,8 @@ export class StravaCardComponent implements OnInit {
 
   /** Une autre montre (Garmin, COROS) est déjà reliée : l'invitation Strava n'a plus lieu d'être. */
   readonly otherWatchConnected = input(false);
+  /** Garmin ou COROS peut être relié ici, même si Strava n'est pas proposé. */
+  readonly otherWatchAvailable = input(false);
 
   readonly status = signal<StravaStatus | null>(null);
   readonly busy = signal(false);
@@ -181,8 +178,13 @@ export class StravaCardComponent implements OnInit {
    */
   readonly visible = computed(() => {
     const st = this.status();
-    if (!st?.configured) return false;
-    return st.connected || (!this.snoozed() && !this.otherWatchConnected());
+    if (!st) return false;
+    if (st.configured && st.connected) return true;
+    return (
+      (st.configured || this.otherWatchAvailable()) &&
+      !this.snoozed() &&
+      !this.otherWatchConnected()
+    );
   });
 
   ngOnInit(): void {
@@ -209,19 +211,6 @@ export class StravaCardComponent implements OnInit {
         if (thenSync && s.configured && s.connected) this.syncNow();
       },
       error: () => this.status.set(null),
-    });
-  }
-
-  connect(): void {
-    this.busy.set(true);
-    this.portal.stravaAuthorizeUrl().subscribe({
-      next: (r) => {
-        window.location.href = r.url;
-      },
-      error: () => {
-        this.busy.set(false);
-        this.toast.error('Strava indisponible pour le moment.');
-      },
     });
   }
 

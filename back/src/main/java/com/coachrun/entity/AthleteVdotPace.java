@@ -55,4 +55,16 @@ public class AthleteVdotPace extends BaseEntity {
 
     @Column(name = "pace_marathon_s")
     private Integer paceMarathonS;
+
+    /** Remplit les huit allures d'équivalence, distance par distance. */
+    public void applyRacePaces(java.util.function.Function<com.coachrun.entity.enums.RunDistance, Integer> paceOf) {
+        pace800mS = paceOf.apply(com.coachrun.entity.enums.RunDistance.D800);
+        pace1500mS = paceOf.apply(com.coachrun.entity.enums.RunDistance.D1500);
+        pace3000mS = paceOf.apply(com.coachrun.entity.enums.RunDistance.D3000);
+        pace5kmS = paceOf.apply(com.coachrun.entity.enums.RunDistance.D5KM);
+        pace10kmS = paceOf.apply(com.coachrun.entity.enums.RunDistance.D10KM);
+        pace15kmS = paceOf.apply(com.coachrun.entity.enums.RunDistance.D15KM);
+        paceSemiS = paceOf.apply(com.coachrun.entity.enums.RunDistance.SEMI);
+        paceMarathonS = paceOf.apply(com.coachrun.entity.enums.RunDistance.MARATHON);
+    }
 }

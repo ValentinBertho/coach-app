@@ -7,6 +7,16 @@ import { RaceObjective } from '../models/race.model';
 import { AuthService } from './auth.service';
 import { CoachScopeService } from './coach-scope.service';
 
+/** Où en est un coach qui démarre : l'étape qui manque avant sa première séance avec une allure. */
+export interface GettingStarted {
+  /** Athlète à compléter ; `null` tant qu'il n'y en a aucun. */
+  athleteId: string | null;
+  athleteName: string | null;
+  /** Un chrono, une VMA ou un seuil est connu. */
+  reference: boolean;
+  sessionPlanned: boolean;
+}
+
 export interface CoachDashboard {
   activeAthletes: number;
   pendingInvitations: number;
@@ -14,6 +24,8 @@ export interface CoachDashboard {
   sessionsToReview: number;
   completedThisWeek: number;
   upcomingRaces: RaceObjective[];
+  /** `null` une fois qu'une séance porte une allure. */
+  gettingStarted: GettingStarted | null;
 }
 
 /** Une ligne de la file « retours à traiter » (course et force unifiées). */
