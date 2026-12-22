@@ -281,7 +281,7 @@
         </div>
         @if (libTarget().length) {
           <p class="lib-target" role="status">
-            <span>Clique une séance pour la planifier : <strong>{{ pickerAthleteName() }}</strong>, {{ libTargetLabel() }}.</span>
+            <span><strong>{{ pickerAthleteName() }}</strong>, {{ libTargetLabel() }} : clique la séance à planifier.</span>
             <button type="button" class="btn btn-ghost btn-sm" (click)="libTarget.set([])">Annuler</button>
           </p>
         } @else {

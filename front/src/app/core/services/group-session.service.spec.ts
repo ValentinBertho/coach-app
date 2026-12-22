@@ -28,6 +28,7 @@ class FakeWorkouts {
   }
   private change(a: string, id: string, patch: object): Observable<any> {
     if (a === this.refuse) return throwError(() => new Error('403'));
+    if (!this.all.has(id)) return throwError(() => new Error('404'));
     this.all.set(id, { ...this.all.get(id), ...patch });
     return of(this.all.get(id));
   }
@@ -40,8 +41,7 @@ class FakeWorkouts {
   recolor = (a: string, id: string, color: string | null) => this.change(a, id, { color });
   delete = (a: string, id: string) => {
     if (a === this.refuse) return throwError(() => new Error('403'));
-    this.all.delete(id);
-    return of(undefined);
+    return this.all.delete(id) ? of(undefined) : throwError(() => new Error('404'));
   };
   create = (a: string, r: object) => of(this.all.get(this.add(a, { snapshot: null, ...r })));
 
@@ -105,6 +105,19 @@ describe('agir sur la séance de tout le groupe', () => {
     expect(db.of('Marc').snapshot).toEqual(blocks(6));
     expect(db.of('Zoé')).toEqual(jasmine.objectContaining({ snapshot: blocks(4), notes: 'Genou', targetRpe: 5, color: '#123456' }));
     settle(r.command!.redo());
+    expect(db.all.size).toBe(0);
+  });
+
+  it('annule une suppression, puis le déplacement qui la précédait', () => {
+    db.add('Marc');
+    let moved!: GroupOutcome, removed!: GroupOutcome;
+    service.move(members(), '2026-07-10', 'x').subscribe((o) => (moved = o));
+    service.remove(members(), 'x').subscribe((o) => (removed = o));
+    settle(removed.command!.undo());
+    settle(moved.command!.undo());
+    expect(db.of('Marc').scheduledDate).toBe(DAY);
+    settle(moved.command!.redo());
+    settle(removed.command!.redo());
     expect(db.all.size).toBe(0);
   });
 

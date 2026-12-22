@@ -10,6 +10,7 @@ import {
   mergeMap,
   of,
   switchMap,
+  tap,
   throwError,
   toArray,
 } from 'rxjs';
@@ -78,6 +79,25 @@ export class GroupSessionService {
   private readonly strength = inject(StrengthService);
   private readonly groups = inject(TrainingGroupService);
 
+  /**
+   * Séances recréées par une annulation : ancien identifiant → nouveau. Les actions plus anciennes
+   * de la pile visent toujours l'ancien ; sans ce fil, défaire une suppression puis le déplacement
+   * qui la précédait échouait, et la pile restait bloquée dessus.
+   */
+  private readonly renamed = new Map<string, string>();
+
+  /** L'identifiant actuel d'une séance, même recréée depuis. */
+  idOf(id: string): string {
+    let current = id;
+    for (let next; (next = this.renamed.get(current)); ) current = next;
+    return current;
+  }
+
+  /** `newId` a pris la place de `oldId`. */
+  replaced(oldId: string, newId: string): void {
+    this.renamed.set(this.idOf(oldId), newId);
+  }
+
   // --- Déplacer ------------------------------------------------------------------------------
 
   move(
@@ -104,9 +124,10 @@ export class GroupSessionService {
   }
 
   private reschedule(m: GroupMember, date: string): Observable<unknown> {
+    const id = this.idOf(m.session.id);
     return m.kind === 'course'
-      ? this.workouts.reschedule(m.athleteId, m.session.id, date)
-      : this.strength.rescheduleScheduled(m.athleteId, m.session.id, date);
+      ? this.workouts.reschedule(m.athleteId, id, date)
+      : this.strength.rescheduleScheduled(m.athleteId, id, date);
   }
 
   // --- Supprimer -----------------------------------------------------------------------------
@@ -117,23 +138,17 @@ export class GroupSessionService {
       switchMap((snaps) =>
         this.each(members, (m) => this.delete(m.kind, m.athleteId, m.session.id)).pipe(
           map(({ done, failed }) => {
-            // Une séance recréée reçoit un nouvel identifiant à chaque fois : on le garde ici.
-            const refs = snaps
-              .filter((s) => done.includes(s.member))
-              .map((s) => ({ ...s, id: s.member.session.id }));
+            const gone = snaps.filter((s) => done.includes(s.member));
             return {
               done,
               failed,
-              command: refs.length
+              command: gone.length
                 ? {
                     label,
-                    undo: () =>
-                      this.every(refs, (r) =>
-                        this.recreate(r).pipe(map((id) => (r.id = id))),
-                      ),
+                    undo: () => this.every(gone, (s) => this.recreate(s)),
                     redo: () =>
-                      this.every(refs, (r) =>
-                        this.delete(r.member.kind, r.member.athleteId, r.id),
+                      this.every(done, (m) =>
+                        this.delete(m.kind, m.athleteId, m.session.id),
                       ),
                   }
                 : null,
@@ -150,8 +165,8 @@ export class GroupSessionService {
     id: string,
   ): Observable<unknown> {
     return kind === 'course'
-      ? this.workouts.delete(athleteId, id)
-      : this.strength.deleteScheduled(athleteId, id);
+      ? this.workouts.delete(athleteId, this.idOf(id))
+      : this.strength.deleteScheduled(athleteId, this.idOf(id));
   }
 
   /** Recrée une séance supprimée, contenu compris, et rend son nouvel identifiant. */
@@ -165,6 +180,7 @@ export class GroupSessionService {
           fieldsPreset: 'AVANCE',
         })
         .pipe(
+          tap((s) => this.replaced(member.session.id, s.id)),
           switchMap((s) =>
             this.write(member, s.id, { structure: content.structure }).pipe(
               map(() => s.id),
@@ -191,6 +207,7 @@ export class GroupSessionService {
         })),
       })
       .pipe(
+        tap((created) => this.replaced(member.session.id, created.id)),
         switchMap((created) =>
           this.write(member, created.id, {
             // Une séance sans bloc garde ses volumes écrits : réenregistrer une structure vide
@@ -347,6 +364,7 @@ export class GroupSessionService {
     current: SessionContent = { title: '', structure: null },
   ): Observable<unknown> {
     const steps: Observable<unknown>[] = [];
+    id = this.idOf(id);
     if (m.kind === 'strength') {
       if (change.structure)
         steps.push(

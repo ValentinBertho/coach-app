@@ -1055,7 +1055,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
         })
         .pipe(
           tap((r) => {
-            created = (r.sessions ?? []).map((c) => ({ kind, ...c }));
+            created = this.follow(
+              created,
+              (r.sessions ?? []).map((c) => ({ kind, ...c })),
+            );
           }),
         );
     this.groupScheduling.set(true);
@@ -1088,6 +1091,15 @@ export class CalendarComponent implements OnInit, OnDestroy {
         this.toast.error('Planification de groupe impossible.');
       },
     });
+  }
+
+  /** « Rétablir » recrée les séances : les actions suivantes de la pile doivent les retrouver. */
+  private follow(before: Created[], now: Created[]): Created[] {
+    for (const c of now) {
+      const old = before.find((b) => b.athleteId === c.athleteId);
+      if (old) this.groupSessions.replaced(old.id, c.id);
+    }
+    return now;
   }
 
   // --- Agir sur la séance de tout le groupe ---------------------------------------------------
@@ -2595,11 +2607,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
         )
         .pipe(
           tap((all) => {
-            created = all.map((c, i) => ({
-              kind,
-              id: c.id,
-              athleteId: rows[i].athleteId,
-            }));
+            created = this.follow(
+              created,
+              all.map((c, i) => ({ kind, id: c.id, athleteId: rows[i].athleteId })),
+            );
           }),
         );
     this.closePicker();
@@ -3121,7 +3132,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   private rescheduleTo(workoutId: string, date: string): Observable<unknown> {
     return this.workoutService.reschedule(
       this.selectedAthleteId,
-      workoutId,
+      this.groupSessions.idOf(workoutId),
       date,
     );
   }
@@ -3819,9 +3830,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
 
   private removeCreated(c: Created): Observable<unknown> {
-    return c.kind === 'course'
-      ? this.workoutService.delete(c.athleteId, c.id)
-      : this.strengthService.deleteScheduled(c.athleteId, c.id);
+    return this.groupSessions.delete(c.kind, c.athleteId, c.id);
   }
 
   /** Duplique la sélection sur place (chaque séance sur son propre jour). */
