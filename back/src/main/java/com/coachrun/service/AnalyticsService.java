@@ -9,6 +9,7 @@ import com.coachrun.repository.ActivityRepository;
 import com.coachrun.repository.AthleteRepository;
 import com.coachrun.repository.TrainingZoneRepository;
 import com.coachrun.repository.WorkoutRepository;
+import com.coachrun.util.RealizedVolume;
 import com.coachrun.dto.session.CourseBlock;
 import com.coachrun.dto.session.CourseStep;
 import com.coachrun.dto.session.SessionStructure;
@@ -80,9 +81,10 @@ public class AnalyticsService {
         double plannedKm = 0;
         int plannedSessions = 0;
         int completedSessions = 0;
-        for (Workout w : workoutRepository
+        List<Workout> workouts = workoutRepository
                 .findByClubIdAndAthleteIdAndScheduledDateBetweenOrderByScheduledDateAsc(
-                        clubId, athleteId, monday, sunday)) {
+                        clubId, athleteId, monday, sunday);
+        for (Workout w : workouts) {
             // Une séance de repos n'est pas une séance à faire : la compter fausserait le « 3/5 ».
             if (w.getType() == com.coachrun.entity.enums.WorkoutType.REST) {
                 continue;
@@ -99,11 +101,18 @@ public class AnalyticsService {
         }
 
         double realizedKm = 0;
-        for (Activity a : activityRepository
-                .findByClubIdAndAthleteIdOrderByActivityDateDesc(clubId, athleteId)) {
+        List<Activity> activities = activityRepository
+                .findByClubIdAndAthleteIdOrderByActivityDateDesc(clubId, athleteId);
+        for (Activity a : activities) {
             if (a.getDistanceM() != null
                     && !a.getActivityDate().isBefore(monday) && !a.getActivityDate().isAfter(sunday)) {
                 realizedKm += a.getDistanceM() / 1000.0;
+            }
+        }
+        for (Workout w : RealizedVolume.validatedWithoutActivity(workouts, activities)) {
+            Integer distanceM = RealizedVolume.distanceM(w, plannedDistanceM(w, referencePace));
+            if (distanceM != null) {
+                realizedKm += distanceM / 1000.0;
             }
         }
 
@@ -141,6 +150,14 @@ public class AnalyticsService {
             int idx = weekIndex(monday, a.getActivityDate(), n);
             if (idx >= 0 && a.getDistanceM() != null) {
                 realized[idx] += a.getDistanceM() / 1000.0;
+            }
+        }
+        for (Workout w : RealizedVolume.validatedWithoutActivity(workouts, activities)) {
+            int idx = weekIndex(monday, w.getScheduledDate(), n);
+            Integer distanceM = idx >= 0
+                    ? RealizedVolume.distanceM(w, plannedDistanceM(w, referencePace)) : null;
+            if (distanceM != null) {
+                realized[idx] += distanceM / 1000.0;
             }
         }
         List<AnalyticsResponse.WeekPoint> weekly = new java.util.ArrayList<>();

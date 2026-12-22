@@ -3,10 +3,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  computed,
   inject,
   model,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Injury } from '../../../core/models/injury.model';
@@ -63,7 +66,8 @@ const SOURCE_LABELS: Record<string, string> = {
  *
  * Une question par carte, façon Nolio, mais dans un seul défilement plutôt qu'un carrousel à
  * cinq écrans : chaque question reste visible et sautable, et le débrief se ferme d'un tap
- * depuis n'importe où — la validation ne dépend d'aucune réponse.
+ * depuis n'importe où. Une seule réponse est exigée, l'effort perçu : sans elle le retour était
+ * vide, l'athlète lisait « enregistré » et son coach ne recevait rien. « Pas faite » n'exige rien.
  *
  * @example
  * <app-workout-feedback-sheet [(open)]="fbOpen" [workout]="fbWorkout()" (saved)="onSaved($event)" />
@@ -131,7 +135,7 @@ const SOURCE_LABELS: Record<string, string> = {
                 <app-feel-selector [(value)]="feel" />
               </div>
 
-              <div class="fb__card">
+              <div class="fb__card" [class.fb__card--error]="rpeMissing()" #rpeCard>
                 <!--
                   Repère annoncé par le coach, quand il en a posé un. Il est affiché À CÔTÉ de
                   l'échelle, jamais dans le curseur : le ressenti de l'athlète n'est ni
@@ -151,6 +155,11 @@ const SOURCE_LABELS: Record<string, string> = {
                   [(value)]="rpe"
                   label="Perception de l'effort"
                 />
+                @if (rpeMissing()) {
+                  <p class="fb__error" role="alert">
+                    Choisis un chiffre de 1 à 10 : c'est ce que ton coach regarde en premier.
+                  </p>
+                }
               </div>
 
               <div class="fb__card fb__card--split">
@@ -187,7 +196,7 @@ const SOURCE_LABELS: Record<string, string> = {
                 <button
                   type="button"
                   class="btn btn-ghost"
-                  (click)="step.set('partial')"
+                  (click)="openPartial()"
                 >
                   Écourtée
                 </button>
@@ -332,6 +341,15 @@ const SOURCE_LABELS: Record<string, string> = {
         background: var(--paper);
         border: 1px solid var(--hairline);
       }
+      .fb__card--error {
+        border-color: var(--danger);
+      }
+      .fb__error {
+        margin: 0;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--danger-text);
+      }
       .fb__card--split {
         gap: var(--sp-4);
       }
@@ -465,6 +483,11 @@ export class WorkoutFeedbackSheetComponent {
   readonly actualMinutes = signal<number | null>(null);
   readonly missedReason = signal<MissedReason>('UNEXPECTED');
 
+  /** L'athlète a voulu valider sans noter son effort : on le lui montre, sur la bonne carte. */
+  private readonly rpeAsked = signal(false);
+  protected readonly rpeMissing = computed(() => this.rpeAsked() && this.rpe() === null);
+  private readonly rpeCard = viewChild<ElementRef<HTMLElement>>('rpeCard');
+
   protected readonly missedReasons: { value: MissedReason; label: string }[] = [
     { value: 'UNEXPECTED', label: 'Un imprévu' },
     { value: 'NO_TIME', label: 'Pas eu le temps' },
@@ -531,6 +554,7 @@ export class WorkoutFeedbackSheetComponent {
     if (!this.isLate() && w.fatigue == null && w.pain == null) this.prefillFromCheckIn();
     // Toujours rouvrir sur le ressenti : c'est le geste courant, les deux autres sont des sorties.
     this.step.set('debrief');
+    this.rpeAsked.set(false);
     this.actualMinutes.set(null);
     this.missedReason.set('UNEXPECTED');
     this.open.set(true);
@@ -593,8 +617,22 @@ export class WorkoutFeedbackSheetComponent {
     return SOURCE_LABELS[source] ?? 'importée';
   }
 
+  /** L'effort est-il noté ? Sinon, on amène l'athlète sur la question au lieu d'envoyer du vide. */
+  private requireRpe(): boolean {
+    if (this.rpe() !== null) return true;
+    this.rpeAsked.set(true);
+    this.rpeCard()?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    return false;
+  }
+
+  /** Séance écourtée : l'effort d'abord, la durée ensuite. */
+  protected openPartial(): void {
+    if (this.requireRpe()) this.step.set('partial');
+  }
+
   /** Séance menée à son terme : la prescription fait foi, aucune durée à déclarer. */
   protected submitDone(): void {
+    if (!this.requireRpe()) return;
     this.send({
       status: 'COMPLETED',
       feel: this.feel(),

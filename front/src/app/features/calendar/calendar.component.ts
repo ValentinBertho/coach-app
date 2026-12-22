@@ -47,6 +47,11 @@ import {
   plannedVolume,
   plannedVolumeLabel,
 } from '../../core/utils/planned-volume';
+import {
+  validatedDistanceM,
+  validatedDurationS,
+  validatedWithoutActivity,
+} from '../../core/utils/realized-volume';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { WorkoutService } from '../../core/services/workout.service';
@@ -1378,24 +1383,30 @@ export class CalendarComponent implements OnInit, OnDestroy {
           s + d.workouts.reduce((a, w) => a + (w.targetDurationS ?? 0), 0),
         0,
       );
-      const loadUa = days.reduce(
-        (s, d) =>
-          s + d.workouts.reduce((a, w) => a + (w.plannedLoadUa ?? 0), 0),
-        0,
-      );
       const sessions = days.reduce((s, d) => s + d.sessions, 0);
-      const realKm =
-        days.reduce(
-          (s, d) =>
-            s + d.activities.reduce((a, x) => a + (x.distanceM ?? 0), 0),
-          0,
-        ) / 1000;
-      const realDurationS = days.reduce(
-        (s, d) => s + d.activities.reduce((a, x) => a + (x.durationS ?? 0), 0),
-        0,
-      );
-      const realSessions = days.reduce((s, d) => s + d.activities.length, 0);
       const workouts = days.flatMap((d) => d.workouts);
+      const activities = days.flatMap((d) => d.activities);
+      // Une charge partielle n'est pas une charge : une seule séance non chiffrée, et le total
+      // de la semaine se tait plutôt que d'annoncer un chiffre trop bas.
+      const loadKnown = workouts.every(
+        (w) => w.type === 'REST' || w.plannedLoadUa != null,
+      );
+      const loadUa = loadKnown
+        ? workouts.reduce((s, w) => s + (w.plannedLoadUa ?? 0), 0)
+        : 0;
+      // Réalisé : les sorties, plus les séances validées sans montre.
+      const validated = validatedWithoutActivity(workouts, activities);
+      const realKm =
+        (activities.reduce((s, a) => s + (a.distanceM ?? 0), 0) +
+          validated.reduce(
+            (s, w) => s + validatedDistanceM(w, this.volumeM(w)),
+            0,
+          )) /
+        1000;
+      const realDurationS =
+        activities.reduce((s, a) => s + (a.durationS ?? 0), 0) +
+        validated.reduce((s, w) => s + validatedDurationS(w), 0);
+      const realSessions = activities.length + validated.length;
       rows.push({
         plannedRpe: avg1(workouts.map((w) => w.targetRpe)),
         realRpe: avg1(workouts.map((w) => w.rpe)),

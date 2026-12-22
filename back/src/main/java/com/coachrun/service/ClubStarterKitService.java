@@ -304,11 +304,14 @@ public class ClubStarterKitService {
                         .formatted(ef, warmupDrill, p5km, footing));
     }
 
+    /** Allure servant à chiffrer un footing de la bibliothèque : 5 min/km, soit 6 km en 30 min. */
+    private static final int STARTER_PACE_S_PER_KM = 300;
+
     /** Séance d'un seul bloc : ni échauffement ni retour au calme — le cas du footing. */
     private void simple(Club club, SessionCategory category, String name, String title,
                         int durationS, UUID zoneId, int rpe, String notes) {
         WorkoutTemplate t = base(club, category, name, WorkoutType.ENDURANCE, title,
-                durationS / 5 * 1000, notes);
+                durationS * 1000 / STARTER_PACE_S_PER_KM, notes);
         t.setStructureJson("""
                 {"warmup":[],
                  "main":[{"id":"m1","type":"easy","durationS":%d,"prescription":{"zoneId":"%s"},"rpe":%d}],

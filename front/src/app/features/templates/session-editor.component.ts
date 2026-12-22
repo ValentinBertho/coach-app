@@ -803,78 +803,61 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
     return this.structure()[key];
   }
 
-  /** Total estimé de la séance (durée + distance), agrégé depuis les cibles calculées par bloc. */
+  /**
+   * Total estimé de la séance (durée + distance) pour l'athlète d'aperçu.
+   *
+   * <p>Même règle que le serveur ({@code SessionCalculatorService}) : la cible calculée d'abord, la
+   * valeur écrite sinon, pour les efforts comme pour les récupérations. Les deux totaux doivent
+   * tomber sur le même chiffre, la séance ne change pas de longueur une fois planifiée.</p>
+   */
   readonly sessionTotals = computed(() => {
     const calc = this.calc();
     const recCalc = this.recCalc();
     let durationS = 0;
     let distanceM = 0;
     let hasAny = false;
+    const add = (
+      target: CalculatedBlock | null | undefined,
+      written: { durationS?: number | null; distanceM?: number | null },
+      calcTimes: number,
+      writtenTimes: number,
+    ) => {
+      const known = target?.computable ? target : null;
+      durationS += known?.estimatedDurationS
+        ? known.estimatedDurationS * calcTimes
+        : (written.durationS ?? 0) * writtenTimes;
+      distanceM += known?.estimatedDistanceM
+        ? known.estimatedDistanceM * calcTimes
+        : (written.distanceM ?? 0) * writtenTimes;
+      return !!(known?.estimatedDurationS || known?.estimatedDistanceM);
+    };
     for (const sec of this.sections) {
       for (const b of this.structure()[sec.key]) {
         const sets = this.setCount(b);
-        const reps = b.reps && b.reps > 1 ? b.reps : 1;
+        const repeats = (b.reps && b.reps > 1 ? b.reps : 1) * sets;
+        // Entre deux séries, la récup de série remplace celle de la dernière répétition.
         const setRecoveries =
           sets > 1 && b.setRecovery?.durationS ? sets - 1 : 0;
+        if (setRecoveries) durationS += b.setRecovery!.durationS! * setRecoveries;
 
         if (isChainBlock(b)) {
           // Un enchaînement s'additionne étape par étape, puis se répète : « 8 × (200 / 400) »
-          // fait huit fois la somme de ses deux allures, récupérations comprises. La récup de
-          // série remplace, aux frontières de séries, celle qui suit la dernière étape.
-          const repeats = reps * sets;
+          // fait huit fois la somme de ses deux allures, récupérations comprises.
           const steps = this.steps(b);
           for (const [i, st] of steps.entries()) {
-            const sc = calc[st.id];
-            if (sc?.computable) {
-              if (sc.estimatedDurationS) {
-                durationS += sc.estimatedDurationS * repeats;
-                hasAny = true;
-              }
-              if (sc.estimatedDistanceM) {
-                distanceM += sc.estimatedDistanceM * repeats;
-                hasAny = true;
-              }
-            }
-            const src = recCalc[st.id];
-            if (!st.recovery || !src?.computable) continue;
-            const isLast = i === steps.length - 1;
-            const times = repeats - (isLast ? setRecoveries : 0);
-            if (times <= 0) continue;
-            if (src.estimatedDurationS)
-              durationS += src.estimatedDurationS * times;
-            if (src.estimatedDistanceM)
-              distanceM += src.estimatedDistanceM * times;
+            if (add(calc[st.id], st, repeats, repeats)) hasAny = true;
+            const times = repeats - (i === steps.length - 1 ? setRecoveries : 0);
+            if (st.recovery && times > 0) add(recCalc[st.id], st.recovery, times, times);
           }
-          if (setRecoveries)
-            durationS += b.setRecovery!.durationS! * setRecoveries;
           continue;
         }
 
-        const c = calc[b.id];
-        if (!c?.computable) continue;
-        if (c.estimatedDurationS) {
-          durationS += c.estimatedDurationS;
-          hasAny = true;
-        }
-        if (c.estimatedDistanceM) {
-          distanceM += c.estimatedDistanceM;
-          hasAny = true;
-        }
-        // Récupérations du bloc : une par répétition, la dernière comprise. « 10 × 20 s récup
-        // 1'15 » en compte dix, pas neuf : la descente après la dixième côte se court aussi, et
-        // le total la doit à l'athlète. Entre deux séries, c'est la récup de série qui remplace
-        // celle de la répétition — elle ne s'y ajoute pas.
-        const rc = recCalc[b.id];
-        const inter = reps * sets - setRecoveries;
-        if (rc?.computable && inter > 0) {
-          if (rc.estimatedDurationS) durationS += rc.estimatedDurationS * inter;
-          if (rc.estimatedDistanceM) distanceM += rc.estimatedDistanceM * inter;
-        }
-        // Récup entre séries : (séries - 1). Elle n'a pas de cible calculée — c'est un temps,
-        // pris tel quel, comme le fait le serveur pour le total de la séance.
-        if (setRecoveries) {
-          durationS += b.setRecovery!.durationS! * setRecoveries;
-        }
+        // La cible d'un bloc simple porte déjà ses répétitions ; sa valeur écrite, non.
+        if (add(calc[b.id], b, 1, repeats)) hasAny = true;
+        // Une récup par répétition, la dernière comprise : « 10 × 20 s récup 1'15 » en compte dix,
+        // la descente après la dixième côte se court aussi.
+        const times = repeats - setRecoveries;
+        if (b.recovery && times > 0) add(recCalc[b.id], b.recovery, times, times);
       }
     }
     if (!hasAny) return null;
