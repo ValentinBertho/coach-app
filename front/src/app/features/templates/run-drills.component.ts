@@ -176,6 +176,8 @@ import { VideoEmbedComponent } from '../../shared/components/video-embed/video-e
                   (click)="open(d)"
                 >
                   <div class="drill-hd">
+                    <!-- Technique ou amplitude : écrit en toutes lettres (c'était une couleur de liseré). -->
+                    <span class="drill-kind">{{ d.category === 'AMPLITUDE' ? 'Amplitude' : 'Technique' }}</span>
                     @if (d.categoryId) {
                       <span class="cat-badge">{{ catName(d.categoryId) }}</span>
                     }
@@ -362,11 +364,8 @@ import { VideoEmbedComponent } from '../../shared/components/video-embed/video-e
         display: flex;
         flex-direction: column;
         gap: var(--sp-2);
-        border-left: 4px solid var(--dari-teal);
       }
-      .drill--amplitude {
-        border-left-color: var(--dari-violet);
-      }
+      .drill-kind { font-family: var(--font-data); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
       .drill-hd {
         display: flex;
         align-items: center;

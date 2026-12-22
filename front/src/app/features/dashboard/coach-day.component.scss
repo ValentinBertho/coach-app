@@ -75,6 +75,10 @@ app-install-prompt, app-push-prompt { display: block; margin-bottom: var(--sp-3)
 /* --- Cartes --- */
 .cd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .cd-list--flat { gap: 0; }
+/* Un seul panneau à filets plutôt qu'une carte par athlète : la liste se lit d'un trait. */
+.cd-list--panel { gap: 0; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--paper); overflow: hidden; }
+.cd-list--panel > .cd-card { border: 0; border-radius: 0; border-top: 1px solid var(--hairline); }
+.cd-list--panel > .cd-card:first-child { border-top: 0; }
 
 .cd-card {
   position: relative;
@@ -240,8 +244,9 @@ app-install-prompt, app-push-prompt { display: block; margin-bottom: var(--sp-3)
 .cd-filter.on { background: var(--primary-wash); border-color: var(--primary); color: var(--primary); }
 .cd-filter__n { font-family: var(--font-data); font-size: var(--text-xs); color: var(--ink-3); }
 .cd-group { margin-bottom: var(--sp-3); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--paper); overflow: hidden; }
-.cd-group__hd { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--paper-sunk); }
-.cd-group__t { font-weight: 700; }
+.cd-group__hd { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3) var(--sp-2); }
+.cd-group__t { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
+.cd-group__profile { --profile-h: 22px; padding: 0 var(--sp-3) var(--sp-3); }
 .cd-group__n { margin-left: auto; font-family: var(--font-data); font-size: var(--text-xs); font-weight: 800; color: var(--ink-3); }
 .cd-rows { list-style: none; margin: 0; padding: 0; }
 .cd-row {

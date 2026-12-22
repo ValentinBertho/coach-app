@@ -96,7 +96,8 @@ import { SessionCategoryService } from '../../core/services/session-category.ser
 import { SessionLibraryPanelComponent } from '../../shared/components/session-library-panel/session-library-panel.component';
 import { StrengthPrescriptionViewComponent } from '../../shared/components/strength-prescription-view/strength-prescription-view.component';
 import { SidePanelComponent } from '../../shared/components/ui';
-import { ZoneBarComponent } from '../../shared/components/zone-bar/zone-bar.component';
+import { SessionProfileComponent } from '../../shared/components/session-profile/session-profile.component';
+import { SessionProfilePipe } from '../../shared/components/session-profile/session-profile.pipe';
 import { Activity } from '../../core/models/activity.model';
 import { ActivityService } from '../../core/services/activity.service';
 import {
@@ -284,7 +285,8 @@ function toIso(d: Date): string {
     SessionLibraryPanelComponent,
     SidePanelComponent,
     StrengthPrescriptionViewComponent,
-    ZoneBarComponent,
+    SessionProfileComponent,
+    SessionProfilePipe,
     AthleteSwitcherComponent,
     ShortcutsOverlayComponent,
   ],

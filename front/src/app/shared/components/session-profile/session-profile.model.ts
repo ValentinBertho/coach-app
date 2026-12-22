@@ -1,5 +1,14 @@
 import { CalculatedBlock, CalculatedBlockEntry, CalculatedSession, CourseRecovery } from '../../../core/models/course.model';
-import { WorkoutStep } from '../../../core/models/workout.model';
+import { WorkoutStepType } from '../../../core/models/workout.model';
+
+/** Forme commune des pas d'une séance planifiée et d'un modèle de bibliothèque. */
+export interface ProfileStep {
+  stepType?: WorkoutStepType | string | null;
+  repetitions?: number | null;
+  zone: string | null;
+  distanceM?: number | null;
+  durationS?: number | null;
+}
 
 /**
  * Un morceau du profil de séance : une durée et une intensité de 1 (récupération) à 5 (VO₂).
@@ -40,9 +49,10 @@ function push(out: ProfileSegment[], durationS: number, level: Level): void {
 }
 
 /** Ancien format « pas » : zone Z1…Z5, répétitions portées par le pas et sa récupération. */
-export function profileFromSteps(steps: readonly WorkoutStep[]): ProfileSegment[] {
+export function profileFromSteps(steps: readonly ProfileStep[] | null | undefined): ProfileSegment[] {
+  if (!steps) return [];
   const out: ProfileSegment[] = [];
-  const levelOf = (s: WorkoutStep): Level => {
+  const levelOf = (s: ProfileStep): Level => {
     const n = Number((s.zone ?? '').replace(/\D/g, ''));
     if (n >= 1 && n <= 5) return n as Level;
     return s.stepType === 'REPETITION' ? 4 : s.stepType === 'STEADY' ? 2 : 1;

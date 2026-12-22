@@ -119,7 +119,7 @@
           <span class="field-hint tpl-sub">{{ t.title }}</span>
           <!-- Aperçu de la forme de la séance : « 5 étapes » ne distingue pas un footing
                d'une séance VMA. -->
-          <app-zone-bar [steps]="t.steps" />
+          <app-session-profile class="mini-profile" [segments]="t.steps | sessionProfile" [compact]="true" />
         </div>
       }
     </div>
@@ -130,7 +130,7 @@
           <div class="tpl-row-id">
             <strong>{{ t.name }}</strong>
             <span class="field-hint">{{ t.title }}@if (t.categoryId) { · {{ categoryPathOf(t.categoryId) }} }</span>
-            <app-zone-bar [steps]="t.steps" />
+            <app-session-profile class="mini-profile" [segments]="t.steps | sessionProfile" [compact]="true" />
           </div>
           <div class="tpl-row-actions" (click)="$event.stopPropagation()">
             <button type="button" class="icon-btn" (click)="openDetail(t)" title="Consulter"><app-icon name="eye" [size]="15" /></button>

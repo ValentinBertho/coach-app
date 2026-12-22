@@ -142,15 +142,18 @@ export interface WorkoutTypeMeta { color: string; icon: string; key: boolean; }
  * athlète ne parlent pas du même calendrier au téléphone.
  */
 export const WORKOUT_TYPE_META: Record<WorkoutType, WorkoutTypeMeta> = {
-  ENDURANCE:      { color: 'var(--zone-2)', icon: 'footprints', key: false },
-  RECOVERY:       { color: 'var(--zone-1)', icon: 'wind', key: false },
-  TEMPO:          { color: 'var(--zone-3)', icon: 'timer', key: true },
-  THRESHOLD:      { color: 'var(--zone-4)', icon: 'flame', key: true },
-  INTERVALS:      { color: 'var(--zone-5)', icon: 'zap', key: true },
-  LONG_RUN:       { color: 'var(--primary)', icon: 'mountain-snow', key: true },
+  // Les couleurs de zone sont réservées à l'intensité (profil, badges Z1…Z5) : un type de séance
+  // qui les empruntait faisait lire « seuil » là où le coach avait écrit « Z4 ». Les types
+  // ont leur propre gamme, plus sourde ; la forme de la séance, elle, vient du profil.
+  ENDURANCE:      { color: 'var(--type-easy)', icon: 'footprints', key: false },
+  RECOVERY:       { color: 'var(--type-easy)', icon: 'wind', key: false },
+  TEMPO:          { color: 'var(--type-key)', icon: 'timer', key: true },
+  THRESHOLD:      { color: 'var(--type-key)', icon: 'flame', key: true },
+  INTERVALS:      { color: 'var(--type-key)', icon: 'zap', key: true },
+  LONG_RUN:       { color: 'var(--type-key)', icon: 'mountain-snow', key: true },
   RACE:           { color: 'var(--energy)', icon: 'flag', key: true },
-  STRENGTH:       { color: 'var(--dari-violet)', icon: 'dumbbell', key: false },
-  CROSS_TRAINING: { color: 'var(--dari-teal)', icon: 'bike', key: false },
+  STRENGTH:       { color: 'var(--type-strength)', icon: 'dumbbell', key: false },
+  CROSS_TRAINING: { color: 'var(--type-cross)', icon: 'bike', key: false },
   REST:           { color: 'var(--ink-4)', icon: 'moon', key: false },
 };
 

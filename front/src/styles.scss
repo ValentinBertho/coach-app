@@ -1,9 +1,9 @@
 /* ============================================================================
- * Darilab Design System v3 — « l'instrument de labo »
+ * Darilab Design System v3.1 — « l'instrument de labo » (cf. docs/Design.md)
  * Un instrument de précision pour le moteur de l'athlète : papier chaud, encre
- * vraie, une signature petrol-teal, la donnée en mono tabulaire comme héros.
- * Plus de dégradé indigo→violet ni d'aurora multicolore : dégradés tonaux,
- * surfaces sobres, contrôles nets. Tout passe par var(--…) → rebrandable.
+ * vraie, une seule couleur d'action pétrole, et la séance dessinée en profil.
+ * Ni dégradé, ni aurore, ni halo coloré, ni liseré : des aplats et des filets.
+ * Tout passe par var(--…) → rebrandable.
  * ========================================================================== */
 
 /* Polices auto-hébergées (woff2, sous-ensembles latin + latin-ext).
@@ -151,7 +151,12 @@
   --zone-3: #f5cd3d;
   --zone-4: #e0701c;
   --zone-5: #a8231c;
-  --zone-ink: #14161a;         /* texte posé sur Z1 à Z4 (fixe : identique dans les deux thèmes) */
+  --zone-ink: #14161a;
+  /* Types de séance : gamme propre, distincte des zones (cf. WORKOUT_TYPE_META). */
+  --type-easy: #5f8582;
+  --type-key: var(--primary);
+  --type-strength: #6e5aa8;
+  --type-cross: #3d7397;         /* texte posé sur Z1 à Z4 (fixe : identique dans les deux thèmes) */
   --zone-5-ink: #ffffff;
 
   /* Statuts */
@@ -198,12 +203,13 @@
    * conservé comme décision produit séparée). Couleurs sémantiques utilisées par
    * les écrans physiologie / course / trail / préparation physique.
    * ====================================================================== */
-  --dari-teal: #2dd4bf;     /* course / route / e1RM */
-  --dari-orange: #f97316;   /* trail / charge métabolique */
-  --dari-violet: #a78bfa;   /* force / préparation physique */
-  --dari-green: #10b981;    /* état de forme OK */
-  --dari-yellow: #fbbf24;   /* attention / volume */
-  --dari-red: #ef4444;      /* alerte / douleur */
+  /* Anciennes teintes « Tailwind » ramenées dans la palette de l'app (une seule gamme). */
+  --dari-teal: #2a9d96;     /* course / route / e1RM */
+  --dari-orange: var(--energy);   /* trail / charge métabolique */
+  --dari-violet: var(--type-strength);   /* force / préparation physique */
+  --dari-green: #18b377;    /* état de forme OK (= Z2) */
+  --dari-yellow: #e0b020;   /* attention / volume */
+  --dari-red: #d64533;      /* alerte / douleur */
 
   /* Discipline */
   --discipline-route: var(--dari-teal);
@@ -284,6 +290,9 @@
   --shadow-colored: none;
   /* Blanc sur #2fb3c0 ne donnait que 2,5:1 : encre foncée, 7,2:1 (AA). */
   --on-primary: #08181b;
+  --type-easy: #86aaa6;
+  --type-strength: #a896dc;
+  --type-cross: #7fb0d2;
 
   --form-green: #1fbf90; --form-orange: #ff9a4d; --form-red: #f3705c;
   color-scheme: dark;

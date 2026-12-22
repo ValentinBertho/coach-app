@@ -5,9 +5,7 @@
    Une séance faite porte sa ligne « réalisé » et se teinte selon le respect de la consigne :
    vert conforme, ambre en dessous, orange au-dessus — la lecture de TrainingPeaks, sans la
    seconde pastille qui doublait la hauteur de la journée. */
-.workout-card--done { border-left-color: var(--success, #2f9e44); }
-.workout-card--done[data-compliance='low'] { border-left-color: var(--warning, #f5b301); }
-.workout-card--done[data-compliance='high'] { border-left-color: var(--danger, #e8590c); }
+/* Séance faite : la ligne « ✓ km · bpm » (.wc-done) porte l'état et son écart, plus de liseré. */
 .wc-done {
   display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; max-width: 100%;
   white-space: nowrap; overflow: hidden;

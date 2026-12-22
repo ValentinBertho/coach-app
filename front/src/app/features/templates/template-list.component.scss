@@ -82,3 +82,6 @@
 .tpl-cat-badge {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px;
 }
+
+/* Profil de la séance sur la carte du modèle (remplace la barre de zones). */
+.mini-profile { --profile-h: 22px; margin-top: var(--sp-2); }
