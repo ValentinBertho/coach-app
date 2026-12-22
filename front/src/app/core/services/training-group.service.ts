@@ -54,8 +54,8 @@ export class TrainingGroupService {
    * <p>Le serveur calcule la séance <b>pour chacun</b> — deux athlètes du même groupe n'ont pas
    * les mêmes allures — et ignore ceux sur lesquels le coach n'a pas de droit d'écriture.</p>
    */
-  schedule(id: string, body: GroupScheduleRequest): Observable<GroupApplyResult> {
-    return this.http.post<GroupApplyResult>(`${this.base()}/${id}/schedule`, body);
+  schedule(id: string, body: GroupScheduleRequest): Observable<GroupScheduleResult> {
+    return this.http.post<GroupScheduleResult>(`${this.base()}/${id}/schedule`, body);
   }
 }
 
@@ -71,6 +71,12 @@ export interface GroupApplyResult {
   athletes: number;
   skipped: number;
   created: number;
+}
+
+/** Idem, avec la séance créée chez chacun : c'est ce qui permet d'annuler le geste entier. */
+export interface GroupScheduleResult extends GroupApplyResult {
+  /** Absent tant que le serveur n'a pas la version qui le renvoie. */
+  sessions?: { athleteId: string; id: string }[];
 }
 
 /** Une ligne du calendrier de groupe : l'athlète et ses séances sur la plage demandée. */

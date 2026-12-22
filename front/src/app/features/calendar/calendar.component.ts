@@ -90,6 +90,19 @@ import { ZoneBarComponent } from '../../shared/components/zone-bar/zone-bar.comp
 import { Activity } from '../../core/models/activity.model';
 import { ActivityService } from '../../core/services/activity.service';
 import {
+  GroupMember,
+  GroupSession,
+  editableMembers,
+  groupSessionsOn,
+  namesLabel,
+  soloMember,
+} from '../../core/utils/group-session';
+import {
+  GroupOutcome,
+  GroupSessionService,
+  MemberContent,
+} from '../../core/services/group-session.service';
+import {
   UndoCommand,
   UndoStackService,
 } from '../../core/services/undo-stack.service';
@@ -133,18 +146,6 @@ interface ClipEntry extends ChipRef {
    * <b>affichée</b>, snapshot compris. On le garde parce qu'il dit d'où elle vient.</p>
    */
   readonly sourceSessionId: string | null;
-}
-
-/** Une séance course supprimée, telle qu'il faut la reconstruire pour annuler le geste. */
-interface CourseSnapshot {
-  readonly workout: Workout;
-  readonly structure: SessionStructure | null;
-}
-
-/** Idem pour une séance de renforcement : son identité et sa prescription figée. */
-interface StrengthSnapshot {
-  readonly session: ScheduledStrength;
-  readonly structure: StrengthStructure | null;
 }
 
 /** Une séance créée par un collage, et chez qui — de quoi l'annuler. */
@@ -276,6 +277,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   private readonly templateService = inject(WorkoutTemplateService);
   private readonly mesoTemplateService = inject(MesocycleTemplateService);
   private readonly groupService = inject(TrainingGroupService);
+  private readonly groupSessions = inject(GroupSessionService);
   private readonly drillService = inject(RunDrillService);
   private readonly noteService = inject(CalendarNoteService);
   private readonly categoryService = inject(SessionCategoryService);
@@ -661,9 +663,43 @@ export class CalendarComponent implements OnInit, OnDestroy {
       return;
     }
     this.selectedAthleteId = row.athleteId;
+    this.pickerForGroup.set(false);
     this.pickerAthleteName.set(`${row.firstName} ${row.lastName}`);
     this.pickerDates.set([date]);
   }
+
+  /** La fenêtre de planification (ou la bibliothèque à côté) vise-t-elle tout le groupe ? */
+  readonly pickerForGroup = signal(false);
+
+  /**
+   * Clic sur « + tout le groupe » : la même fenêtre que pour un athlète, mais la séance choisie va
+   * à chacun. La case ne répondait qu'au glisser-déposer, alors qu'elle a l'air d'un bouton.
+   */
+  planForGroup(date: string, ev?: MouseEvent): void {
+    if (ev && (ev.target as HTMLElement).closest('[data-chip]')) return;
+    if (!this.writableRows().length) {
+      this.toast.warning('Aucun athlète du groupe n’est modifiable.');
+      return;
+    }
+    this.pickerForGroup.set(true);
+    this.pickerAthleteName.set('Tout le groupe');
+    this.pickerDates.set([date]);
+  }
+
+  private writableRows(): GroupCalendarRow[] {
+    return this.groupRows().filter((r) => r.canWrite);
+  }
+
+  /** Séances communes, par jour : ce que montre la ligne « Tout le groupe ». */
+  readonly groupSessionsByDate = computed(
+    () =>
+      new Map(
+        this.groupDates().map((d) => [
+          d.date,
+          groupSessionsOn(this.groupRows(), d.date),
+        ]),
+      ),
+  );
 
   /** Athlète visé par la fenêtre de planification ouverte depuis la vue groupe. */
   readonly pickerAthleteName = signal('');
@@ -826,6 +862,8 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
 
   setScopeMode(m: 'athlete' | 'group'): void {
+    this.pickerForGroup.set(false);
+    this.libTarget.set([]);
     this.scopeMode.set(m);
     if (m === 'athlete') {
       // La semaine affichée a pu changer pendant le passage en mode groupe.
@@ -855,6 +893,8 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
 
   onGroupChange(): void {
+    // Annuler dans un groupe qu'on ne regarde plus produirait un effet invisible.
+    this.undoStack.reset();
     this.loadGroup();
   }
 
@@ -891,6 +931,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
   ): void {
     const item = event.item.data as { athleteId?: string } | undefined;
     if (!item) return;
+    if ('members' in item) {
+      this.toast.info(
+        'Pour déplacer la séance de tout le groupe, dépose-la sur la ligne « Tout le groupe ».',
+      );
+      return;
+    }
     if (!row.canWrite) {
       this.toast.warning(`Lecture seule sur ${row.firstName} ${row.lastName}.`);
       return;
@@ -960,17 +1006,19 @@ export class CalendarComponent implements OnInit, OnDestroy {
   readonly groupScheduling = signal(false);
 
   /**
-   * Dépôt sur la ligne « tout le groupe » : la séance est planifiée pour chaque athlète du
-   * groupe, en une requête.
+   * Dépôt sur la ligne « tout le groupe » : une séance de la bibliothèque est donnée à chacun, une
+   * séance déjà commune au groupe change de jour chez tous.
    *
-   * <p>Seule la bibliothèque est acceptée. Déplacer une séance <b>déjà planifiée</b> vers cette
-   * ligne n'aurait pas de sens : elle appartient à un athlète, et la dupliquer chez les quatorze
-   * autres en la déplaçant chez son propriétaire serait la dernière chose attendue d'un geste de
-   * déplacement.</p>
+   * <p>La séance d'un seul athlète, elle, est refusée : la déplacer chez lui en la dupliquant chez
+   * les quatorze autres serait la dernière chose attendue d'un geste de déplacement.</p>
    */
   onGroupAllDrop(event: CdkDragDrop<unknown>, targetDate: string): void {
     const item = event.item.data as Record<string, unknown> | undefined;
     if (!item || !this.selectedGroupId) return;
+    if ('members' in item) {
+      this.moveGroupSession(item as unknown as GroupSession, targetDate);
+      return;
+    }
     if ('scheduledDate' in item) {
       this.toast.warning(
         'Glisse une séance de la bibliothèque pour la donner à tout le groupe.',
@@ -981,34 +1029,243 @@ export class CalendarComponent implements OnInit, OnDestroy {
       this.toast.warning('Les éducatifs se planifient athlète par athlète.');
       return;
     }
-    const isStrength = 'structure' in item;
-    const name = String(item['name'] ?? 'La séance');
+    this.giveToGroup(
+      'structure' in item ? 'strength' : 'course',
+      item['id'] as string,
+      String(item['name'] ?? 'La séance'),
+      targetDate,
+    );
+  }
+
+  /** Donne une séance de la bibliothèque à chacun, en une requête et une seule annulation. */
+  private giveToGroup(
+    kind: 'course' | 'strength',
+    sourceId: string,
+    name: string,
+    date: string,
+  ): void {
+    const groupId = this.selectedGroupId;
+    let created: Created[] = [];
+    const run = () =>
+      this.groupService
+        .schedule(groupId, {
+          date,
+          templateId: kind === 'course' ? sourceId : null,
+          strengthSessionId: kind === 'strength' ? sourceId : null,
+        })
+        .pipe(
+          tap((r) => {
+            created = (r.sessions ?? []).map((c) => ({ kind, ...c }));
+          }),
+        );
     this.groupScheduling.set(true);
-    this.groupService
-      .schedule(this.selectedGroupId, {
-        date: targetDate,
-        templateId: isStrength ? null : (item['id'] as string),
-        strengthSessionId: isStrength ? (item['id'] as string) : null,
-      })
-      .subscribe({
-        next: (r) => {
-          this.groupScheduling.set(false);
-          this.loadGroup();
-          // On annonce ce qui a réellement été fait : un athlète hors du périmètre du coach est
-          // ignoré côté serveur, et le taire ferait croire à une prescription complète.
-          const skipped =
-            r.skipped > 0
-              ? ` — ${r.skipped} athlète(s) ignoré(s) (lecture seule)`
-              : '';
-          this.toast.success(
-            `${name} planifiée le ${this.fmtDate(targetDate)} pour ${r.athletes} athlète(s)${skipped}`,
-          );
-        },
-        error: () => {
-          this.groupScheduling.set(false);
-          this.toast.error('Planification de groupe impossible.');
-        },
-      });
+    run().subscribe({
+      next: (r) => {
+        this.groupScheduling.set(false);
+        this.loadGroup();
+        // On annonce ce qui a réellement été fait : un athlète hors du périmètre du coach est
+        // ignoré côté serveur, et le taire ferait croire à une prescription complète.
+        const skipped =
+          r.skipped > 0
+            ? ` — ${r.skipped} athlète(s) ignoré(s) (lecture seule)`
+            : '';
+        const message = `${name} planifiée le ${this.fmtDate(date)} pour ${r.athletes} athlète(s)${skipped}`;
+        if (!created.length) {
+          this.toast.success(message);
+          return;
+        }
+        this.commit(
+          {
+            label: 'la planification du groupe',
+            undo: () => this.all(created.map((c) => this.removeCreated(c))),
+            redo: run,
+          },
+          message,
+        );
+      },
+      error: () => {
+        this.groupScheduling.set(false);
+        this.toast.error('Planification de groupe impossible.');
+      },
+    });
+  }
+
+  // --- Agir sur la séance de tout le groupe ---------------------------------------------------
+  // Règle unique : ce qu'on fait sur la ligne « Tout le groupe » vaut pour tous, ce qu'on fait sur
+  // la ligne d'un athlète ne vaut que pour lui. Le clic droit sur sa séance propose aussi « pour
+  // tout le groupe », parce que c'est souvent là qu'on se rend compte de l'erreur.
+
+  /** Séance commune visée par le menu de la ligne « Tout le groupe ». */
+  readonly groupSessionMenu = signal<{
+    x: number;
+    y: number;
+    session: GroupSession;
+    count: number;
+    /** Pourquoi la séance de certains ne bougera pas ; vide si tout le monde est concerné. */
+    note: string;
+  } | null>(null);
+
+  openGroupSessionMenu(session: GroupSession, ev: MouseEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    // Ouvert au clavier, le clic n'a pas de position : le menu se pose sous la séance.
+    const r = (ev.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    const { x, y } = ev.clientX
+      ? this.clampToViewport(ev.clientX, ev.clientY)
+      : this.clampToViewport(r?.left ?? 0, r?.bottom ?? 0);
+    this.groupSessionMenu.set({
+      x,
+      y,
+      session,
+      count: editableMembers(session).length,
+      note: this.untouchedNote(session),
+    });
+  }
+
+  closeGroupSessionMenu(): void {
+    this.groupSessionMenu.set(null);
+  }
+
+  private untouchedNote(s: GroupSession): string {
+    const done = s.members.filter((m) => m.done).map((m) => m.name);
+    const locked = s.members
+      .filter((m) => !m.done && !m.canWrite)
+      .map((m) => m.name);
+    return [
+      done.length ? `Déjà faite par ${namesLabel(done)} : on n’y touche pas.` : '',
+      locked.length ? `Lecture seule sur ${namesLabel(locked)}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  ctxGroupSessionEdit(): void {
+    const m = this.groupSessionMenu();
+    this.closeGroupSessionMenu();
+    if (m) this.editForGroup(m.session);
+  }
+  ctxGroupSessionMove(date: string): void {
+    const m = this.groupSessionMenu();
+    if (!m || !date) return;
+    this.closeGroupSessionMenu();
+    this.moveGroupSession(m.session, date);
+  }
+  ctxGroupSessionDelete(): void {
+    const m = this.groupSessionMenu();
+    this.closeGroupSessionMenu();
+    if (m) void this.deleteForGroup(m.session);
+  }
+
+  /** Ouvre l'éditeur de séance, réglé pour enregistrer chez tout le groupe. */
+  editForGroup(s: GroupSession): void {
+    const members = editableMembers(s);
+    if (!members.length) return;
+    this.groupSessions.mostCommon(members).subscribe({
+      next: (m) => this.openGroupEditor(m.kind, m.athleteId, m.session.id, s.date),
+      error: () => this.toast.error('Ouverture de la séance impossible.'),
+    });
+  }
+
+  private openGroupEditor(
+    kind: 'course' | 'strength',
+    athleteId: string,
+    id: string,
+    date: string,
+  ): void {
+    this.router.navigate(
+      kind === 'course'
+        ? ['/app/athletes', athleteId, 'workouts', id, 'structure']
+        : ['/app/athletes', athleteId, 'pp', 'scheduled', id, 'structure'],
+      { queryParams: { group: this.selectedGroupId, date } },
+    );
+  }
+
+  moveGroupSession(s: GroupSession, date: string): void {
+    if (s.date === date) return;
+    this.moveMembers(editableMembers(s), s.title, date, 'le déplacement pour le groupe');
+  }
+
+  async deleteForGroup(s: GroupSession): Promise<void> {
+    const members = editableMembers(s);
+    if (!members.length) return;
+    const note = this.untouchedNote(s);
+    const ok = await this.confirm.ask({
+      title: 'Supprimer pour tout le groupe',
+      message:
+        `« ${s.title} » du ${this.fmtDate(s.date)} disparaîtra du calendrier de ` +
+        `${members.length} athlète(s) : ${members.map((m) => m.name).join(', ')}.` +
+        (note ? ` ${note}` : ''),
+      confirmLabel: 'Supprimer pour tous',
+      danger: true,
+    });
+    if (ok) this.removeMembers(members, s.title, 'la suppression pour le groupe');
+  }
+
+  /** Déplace la séance chez chacun ; la grille bouge tout de suite, l'annulation est unique. */
+  private moveMembers(
+    members: GroupMember[],
+    title: string,
+    date: string,
+    label: string,
+  ): void {
+    if (!members.length) return;
+    for (const m of members) this.placeOn(m, date);
+    this.groupSessions.move(members, date, label).subscribe((r) => {
+      for (const m of r.failed) this.placeOn(m, m.session.scheduledDate);
+      this.report(
+        r,
+        `${title} déplacée au ${this.fmtDate(date)}`,
+        'Déplacement impossible.',
+      );
+    });
+  }
+
+  private placeOn(m: GroupMember, date: string): void {
+    const at = <T extends { id: string; scheduledDate: string }>(l: T[]) =>
+      l.map((x) => (x.id === m.session.id ? { ...x, scheduledDate: date } : x));
+    this.patchGroupRow(m.athleteId, (r) => ({
+      ...r,
+      workouts: at(r.workouts),
+      strength: at(r.strength),
+    }));
+  }
+
+  private removeMembers(
+    members: GroupMember[],
+    title: string,
+    label: string,
+  ): void {
+    this.groupScheduling.set(true);
+    this.groupSessions.remove(members, label).subscribe({
+      next: (r) => {
+        this.groupScheduling.set(false);
+        this.loadGroup();
+        this.report(r, `« ${title} » supprimée`, 'Suppression impossible.');
+      },
+      error: () => {
+        this.groupScheduling.set(false);
+        this.loadGroup();
+        this.toast.error('Suppression impossible.');
+      },
+    });
+  }
+
+  /** Annonce le bilan d'une action : pour combien, et chez qui elle n'est pas passée. */
+  private report(r: GroupOutcome, message: string, failure: string): void {
+    if (!r.command) {
+      this.toast.error(failure);
+      return;
+    }
+    const n = r.done.length;
+    this.commit(
+      r.command,
+      n > 1 ? `${message} pour ${n} athlètes` : `${message} pour ${r.done[0].name}`,
+    );
+    if (r.failed.length) {
+      this.toast.error(
+        `Pas fait chez ${namesLabel(r.failed.map((m) => m.name))} : réessaie sur leur ligne.`,
+      );
+    }
   }
 
   private moveGroupWorkout(
@@ -1017,27 +1274,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
     targetDate: string,
   ): void {
     if (w.scheduledDate === targetDate) return;
-    this.patchGroupRow(row.athleteId, (r) => ({
-      ...r,
-      workouts: r.workouts.map((x) =>
-        x.id === w.id ? { ...x, scheduledDate: targetDate } : x,
-      ),
-    }));
-    this.workoutService.reschedule(row.athleteId, w.id, targetDate).subscribe({
-      next: () =>
-        this.toast.success(
-          `${w.title} déplacée au ${this.fmtDate(targetDate)}`,
-        ),
-      error: () => {
-        this.patchGroupRow(row.athleteId, (r) => ({
-          ...r,
-          workouts: r.workouts.map((x) =>
-            x.id === w.id ? { ...x, scheduledDate: w.scheduledDate } : x,
-          ),
-        }));
-        this.toast.error('Déplacement impossible.');
-      },
-    });
+    this.moveMembers(
+      [soloMember(row.athleteId, row.firstName, w)],
+      w.title,
+      targetDate,
+      'le déplacement',
+    );
   }
 
   private moveGroupStrength(
@@ -1046,29 +1288,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
     targetDate: string,
   ): void {
     if (s.scheduledDate === targetDate) return;
-    this.patchGroupRow(row.athleteId, (r) => ({
-      ...r,
-      strength: r.strength.map((x) =>
-        x.id === s.id ? { ...x, scheduledDate: targetDate } : x,
-      ),
-    }));
-    this.strengthService
-      .rescheduleScheduled(row.athleteId, s.id, targetDate)
-      .subscribe({
-        next: () =>
-          this.toast.success(
-            `${s.title} déplacée au ${this.fmtDate(targetDate)}`,
-          ),
-        error: () => {
-          this.patchGroupRow(row.athleteId, (r) => ({
-            ...r,
-            strength: r.strength.map((x) =>
-              x.id === s.id ? { ...x, scheduledDate: s.scheduledDate } : x,
-            ),
-          }));
-          this.toast.error('Déplacement impossible.');
-        },
-      });
+    this.moveMembers(
+      [soloMember(row.athleteId, row.firstName, s)],
+      s.title,
+      targetDate,
+      'le déplacement',
+    );
   }
 
   private patchGroupRow(
@@ -1083,6 +1308,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
   /** Ouvre la séance course d'une ligne de groupe (lecture). */
   openGroupWorkout(row: GroupCalendarRow, w: Workout): void {
     this.router.navigate(['/app/athletes', row.athleteId, 'workouts', w.id]);
+  }
+
+  /** Ouvre le renforcement d'une ligne de groupe : le panneau de détail du calendrier. */
+  openGroupStrength(row: GroupCalendarRow, s: ScheduledStrength): void {
+    this.selectedAthleteId = row.athleteId;
+    this.openStrength(s);
   }
 
   // --- Copier-coller en vue groupe ----------------------------------------------------------
@@ -1105,6 +1336,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
     entry: ClipEntry | null;
     title: string | null;
     all: boolean;
+    /** La copie visée ; nulle sur une case vide. */
+    member: GroupMember | null;
+    /** La séance commune dont elle fait partie, s'il y en a une à modifier pour tous. */
+    session: GroupSession | null;
   } | null>(null);
 
   closeGroupMenu(): void {
@@ -1143,7 +1378,50 @@ export class CalendarComponent implements OnInit, OnDestroy {
       entry: this.groupEntry(row, chip),
       title: chip.title,
       all: false,
+      member: soloMember(row.athleteId, row.firstName, chip),
+      session: this.sharedSession(chip),
     });
+  }
+
+  /** La séance commune dont `chip` est une copie, si l'action « pour tous » a un sens. */
+  private sharedSession(chip: Workout | ScheduledStrength): GroupSession | null {
+    const s = this.groupSessionsByDate()
+      .get(chip.scheduledDate)
+      ?.find((g) => g.members.some((m) => m.session.id === chip.id));
+    return s && editableMembers(s).length > 1 ? s : null;
+  }
+
+  ctxGroupChipEdit(): void {
+    const m = this.groupMenu()?.member;
+    this.closeGroupMenu();
+    if (!m) return;
+    this.router.navigate(
+      m.kind === 'course'
+        ? ['/app/athletes', m.athleteId, 'workouts', m.session.id, 'structure']
+        : ['/app/athletes', m.athleteId, 'pp', 'scheduled', m.session.id, 'structure'],
+    );
+  }
+  ctxGroupChipEditAll(): void {
+    const s = this.groupMenu()?.session;
+    this.closeGroupMenu();
+    if (s) this.editForGroup(s);
+  }
+  async ctxGroupChipDelete(): Promise<void> {
+    const m = this.groupMenu()?.member;
+    this.closeGroupMenu();
+    if (!m) return;
+    const ok = await this.confirm.ask({
+      title: `Supprimer pour ${m.name}`,
+      message: `« ${m.session.title} » du ${this.fmtDate(m.session.scheduledDate)}. Le reste du groupe garde la sienne.`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    });
+    if (ok) this.removeMembers([m], m.session.title, 'la suppression');
+  }
+  ctxGroupChipDeleteAll(): void {
+    const s = this.groupMenu()?.session;
+    this.closeGroupMenu();
+    if (s) void this.deleteForGroup(s);
   }
 
   /** Clic droit sur une case (jour d'un athlète). */
@@ -1162,6 +1440,8 @@ export class CalendarComponent implements OnInit, OnDestroy {
       entry: null,
       title: null,
       all: false,
+      member: null,
+      session: null,
     });
   }
 
@@ -1179,6 +1459,8 @@ export class CalendarComponent implements OnInit, OnDestroy {
       entry: null,
       title: null,
       all: true,
+      member: null,
+      session: null,
     });
   }
 
@@ -1600,8 +1882,14 @@ export class CalendarComponent implements OnInit, OnDestroy {
       ? new URLSearchParams(window.location.search).get('group')
       : null;
     if (groupParam) {
+      // Retour de l'éditeur : on rouvre la semaine de la séance, pas celle d'aujourd'hui.
+      const date = new URLSearchParams(window.location.search).get('date');
+      if (date && /^\d{4}-\d{2}-\d{2}$/.test(date))
+        this.anchor.set(new Date(`${date}T00:00:00`));
       this.selectedGroupId = groupParam;
       this.setScopeMode('group');
+      for (const { command, message } of this.undoStack.takeOver())
+        this.commit(command, message);
     }
     this.athleteService.list({ status: 'ACTIVE' }).subscribe((page) => {
       this.athletes.set(page.content);
@@ -2007,6 +2295,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
       );
       return;
     }
+    this.pickerForGroup.set(false);
     this.pickerDates.set([date]);
   }
 
@@ -2216,6 +2505,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
   createAdHoc(): void {
     const date = this.pickerDate();
     if (!date) return;
+    if (this.pickerForGroup()) {
+      this.createBlankForGroup('course', date);
+      return;
+    }
     this.workoutService
       .create(this.selectedAthleteId, {
         scheduledDate: date,
@@ -2248,6 +2541,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
    */
   createAdHocStrength(): void {
     const date = this.pickerDate();
+    if (date && this.pickerForGroup()) {
+      this.createBlankForGroup('strength', date);
+      return;
+    }
     if (!date || !this.requireWrite()) return;
     this.strengthService
       .createAdHocScheduled(this.selectedAthleteId, {
@@ -2268,6 +2565,64 @@ export class CalendarComponent implements OnInit, OnDestroy {
         },
         error: () => this.toast.error('Création impossible.'),
       });
+  }
+
+  /**
+   * Séance vierge pour tout le groupe : on la pose chez chacun, puis on la construit une seule
+   * fois dans l'éditeur. Au retour, « Annuler » la retire chez tous.
+   */
+  private createBlankForGroup(kind: 'course' | 'strength', date: string): void {
+    const title =
+      kind === 'course' ? blankSessionTitle(date) : 'Séance de renforcement';
+    const rows = this.writableRows();
+    let created: Created[] = [];
+    const run = () =>
+      this.groupSessions
+        .every(rows, (r): Observable<{ id: string }> =>
+          kind === 'course'
+            ? this.workoutService.create(r.athleteId, {
+                scheduledDate: date,
+                type: 'ENDURANCE',
+                title,
+                notes: null,
+                steps: [],
+              })
+            : this.strengthService.createAdHocScheduled(r.athleteId, {
+                date,
+                title,
+                fieldsPreset: 'AVANCE',
+              }),
+        )
+        .pipe(
+          tap((all) => {
+            created = all.map((c, i) => ({
+              kind,
+              id: c.id,
+              athleteId: rows[i].athleteId,
+            }));
+          }),
+        );
+    this.closePicker();
+    this.groupScheduling.set(true);
+    run().subscribe({
+      next: () => {
+        this.groupScheduling.set(false);
+        this.undoStack.handOver(
+          {
+            label: 'la création de la séance du groupe',
+            undo: () => this.all(created.map((c) => this.removeCreated(c))),
+            redo: run,
+          },
+          `« ${title} » créée pour ${created.length} athlète(s)`,
+        );
+        this.openGroupEditor(kind, created[0].athleteId, created[0].id, date);
+      },
+      error: () => {
+        this.groupScheduling.set(false);
+        this.loadGroup();
+        this.toast.error('Création impossible.');
+      },
+    });
   }
 
   /** Planifie un modèle de séance course sur la date choisie (snapshot figé + cibles en fourchettes). */
@@ -2361,18 +2716,28 @@ export class CalendarComponent implements OnInit, OnDestroy {
   // qu'une entrée dans la pile d'annulation — un geste, une annulation.
 
   scheduleTemplateOn(t: WorkoutTemplate): void {
+    if (this.pickerForGroup()) {
+      this.pickForGroup('course', t);
+      return;
+    }
+    // Retenu maintenant : en vue groupe, la case cliquée ensuite change l'athlète sélectionné.
+    const athleteId = this.selectedAthleteId;
     this.scheduleOnPickerDates(
-      (date) =>
-        this.courseService.schedule(this.selectedAthleteId, t.id, { date }),
+      (date) => this.courseService.schedule(athleteId, t.id, { date }),
       'course',
       t.name,
     );
   }
 
   scheduleStrengthOn(s: StrengthSession): void {
+    if (this.pickerForGroup()) {
+      this.pickForGroup('strength', s);
+      return;
+    }
+    const athleteId = this.selectedAthleteId;
     this.scheduleOnPickerDates(
       (date) =>
-        this.strengthService.scheduleSession(this.selectedAthleteId, s.id, {
+        this.strengthService.scheduleSession(athleteId, s.id, {
           date,
           fieldsPreset: 'AVANCE',
         }),
@@ -2381,10 +2746,25 @@ export class CalendarComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Séance choisie dans la fenêtre ouverte par « + tout le groupe ». */
+  private pickForGroup(
+    kind: 'course' | 'strength',
+    source: { id: string; name: string },
+  ): void {
+    const date = this.pickerDate();
+    this.closePicker();
+    if (date) this.giveToGroup(kind, source.id, source.name, date);
+  }
+
   scheduleDrillOn(d: RunDrill): void {
     const dates = this.pickerDates();
     this.closePicker();
-    for (const date of dates) this.dropDrill(d, date);
+    if (this.pickerForGroup()) {
+      this.toast.warning('Les éducatifs se planifient athlète par athlète.');
+      return;
+    }
+    for (const date of dates)
+      this.dropDrill(d, date, this.selectedAthleteId, () => this.refreshAll());
   }
 
   private scheduleOnPickerDates(
@@ -3494,10 +3874,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
     ]).subscribe({
       next: (all) => {
         const taken = (all as unknown[]) ?? [];
-        const snapshots = taken.slice(0, workouts.length) as CourseSnapshot[];
+        const snapshots = taken.slice(0, workouts.length) as MemberContent[];
         const strengthSnaps = taken.slice(
           workouts.length,
-        ) as StrengthSnapshot[];
+        ) as MemberContent[];
         const courseRefs = workouts.map((w) => ({ id: w.id }));
         const strengthRefs = strength.map((x) => ({ id: x.id }));
 
@@ -3531,7 +3911,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
                       ),
                     ),
                     ...strengthSnaps.map((snap, i) =>
-                      this.restoreStrength(snap).pipe(
+                      this.restore(snap).pipe(
                         tap((c) => {
                           strengthRefs[i].id = c.id;
                         }),
@@ -3686,6 +4066,13 @@ export class CalendarComponent implements OnInit, OnDestroy {
     return workoutColor(w);
   }
 
+  /** Couleur de la séance commune : celle de ses copies, qui la tiennent toutes du même modèle. */
+  groupColor(g: GroupSession): string {
+    return g.kind === 'course'
+      ? workoutColor(g.members[0].session as Workout)
+      : TYPE_META['STRENGTH'].color;
+  }
+
   /** Recolore la séance du menu ; `null` rend la couleur du type. Optimiste, comme le renommage. */
   ctxRecolor(color: string | null): void {
     const m = this.ctxMenu();
@@ -3791,47 +4178,17 @@ export class CalendarComponent implements OnInit, OnDestroy {
   // n'a plus de date de péremption : elle vaut tant que l'écran est ouvert.
 
   /** Tout ce qu'il faut pour recréer une séance supprimée, prescription figée comprise. */
-  private snapshot(w: Workout): Observable<CourseSnapshot> {
-    return this.workoutService.prescription(this.selectedAthleteId, w.id).pipe(
-      // Une prescription illisible ne doit pas empêcher la suppression : on restaurera alors
-      // la séance sans sa structure, en le disant.
-      switchMap((rx) => of({ workout: w, structure: rx?.snapshot ?? null })),
+  private snapshot(w: Workout): Observable<MemberContent> {
+    return this.groupSessions.read(
+      soloMember(this.selectedAthleteId, '', w),
     );
   }
 
   /** Recrée une séance depuis son instantané et renvoie le nouvel identifiant. */
-  private restore(snap: CourseSnapshot): Observable<Workout> {
-    const w = snap.workout;
-    return this.workoutService
-      .create(this.selectedAthleteId, {
-        scheduledDate: w.scheduledDate,
-        type: w.type,
-        title: w.title,
-        notes: w.notes,
-        targetDistanceM: w.targetDistanceM,
-        targetDurationS: w.targetDurationS,
-        steps: w.steps.map((st) => ({
-          stepType: st.stepType,
-          repetitions: st.repetitions,
-          zone: st.zone,
-          distanceM: st.distanceM,
-          durationS: st.durationS,
-          notes: st.notes,
-        })),
-      })
-      .pipe(
-        switchMap((created) =>
-          snap.structure
-            ? this.workoutService
-                .updateStructure(
-                  this.selectedAthleteId,
-                  created.id,
-                  snap.structure,
-                )
-                .pipe(switchMap(() => of(created)))
-            : of(created),
-        ),
-      );
+  private restore(snap: MemberContent): Observable<{ id: string }> {
+    return this.groupSessions
+      .recreate(snap)
+      .pipe(switchMap((id) => of({ id })));
   }
 
   private deleteWorkoutWithUndo(w: Workout): void {
@@ -4016,40 +4373,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
    * d'origine, jamais celle qu'on venait de supprimer, et ne rendait rien du tout d'une séance
    * construite directement au calendrier. On capture ici de quoi la reconstruire telle quelle.</p>
    */
-  private snapshotStrength(s: ScheduledStrength): Observable<StrengthSnapshot> {
-    return this.strengthService
-      .scheduledPrescription(this.selectedAthleteId, s.id)
-      .pipe(
-        // Une prescription illisible ne doit pas empêcher la suppression : on restaurera alors
-        // la séance sans son contenu plutôt que de refuser le geste.
-        switchMap((rx) => of({ session: s, structure: rx?.snapshot ?? null })),
-      );
-  }
-
-  /** Repose la séance supprimée sur son jour, contenu compris. */
-  private restoreStrength(
-    snap: StrengthSnapshot,
-  ): Observable<ScheduledStrength> {
-    const s = snap.session;
-    return this.strengthService
-      .createAdHocScheduled(this.selectedAthleteId, {
-        date: s.scheduledDate,
-        title: s.title,
-        fieldsPreset: 'AVANCE',
-      })
-      .pipe(
-        switchMap((created) =>
-          snap.structure
-            ? this.strengthService
-                .updateScheduledStructure(
-                  this.selectedAthleteId,
-                  created.id,
-                  snap.structure,
-                )
-                .pipe(switchMap(() => of(created)))
-            : of(created),
-        ),
-      );
+  private snapshotStrength(s: ScheduledStrength): Observable<MemberContent> {
+    return this.groupSessions.read(
+      soloMember(this.selectedAthleteId, '', s),
+    );
   }
 
   private deleteStrengthWithUndo(s: ScheduledStrength): void {
@@ -4065,7 +4392,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
                 {
                   label: 'la suppression',
                   undo: () =>
-                    this.restoreStrength(snap).pipe(
+                    this.restore(snap).pipe(
                       tap((created) => {
                         ref.id = created.id;
                       }),
@@ -4135,6 +4462,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
             d && d.id === s.id ? { ...d, title: updated.title } : d,
           );
           this.toast.success(`Séance renommée « ${updated.title} ».`);
+          if (this.scopeMode() === 'group') this.loadGroup();
         },
         error: () => this.toast.error('Renommage impossible.'),
       });
@@ -4231,6 +4559,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
     });
     if (!ok) return;
     this.strengthPanelOpen.set(false);
+    if (this.scopeMode() === 'group') {
+      const name =
+        this.groupRows().find((r) => r.athleteId === s.athleteId)?.firstName ?? '';
+      this.removeMembers([soloMember(s.athleteId, name, s)], s.title, 'la suppression');
+      return;
+    }
     this.deleteStrengthWithUndo(s);
   }
 

@@ -38,6 +38,7 @@ import {
   SetTarget,
   StrengthPrescription,
   StrengthSession,
+  StrengthStructure,
   VolumeType,
 } from '../../core/models/strength.model';
 import { SessionCategory } from '../../core/models/session-category.model';
@@ -64,6 +65,10 @@ import {
   type SegmentOption,
   SidePanelComponent,
 } from '../../shared/components/ui';
+import { GroupEditing } from '../../core/services/group-editing';
+import { GroupSessionService } from '../../core/services/group-session.service';
+import { UndoStackService } from '../../core/services/undo-stack.service';
+import { GroupEditNoteComponent } from '../../shared/components/group-edit-note/group-edit-note.component';
 import { AutosaveBadgeComponent } from '../../shared/components/autosave-badge/autosave-badge.component';
 import { Autosave } from '../../core/services/autosave';
 import { HasAutosave } from '../../core/guards/unsaved-changes.guard';
@@ -113,6 +118,7 @@ const MAX_SET_ROWS = 20;
     SidePanelComponent,
     AutosaveBadgeComponent,
     VideoEmbedComponent,
+    GroupEditNoteComponent,
   ],
   templateUrl: './strength-session-editor.component.html',
   styleUrl: './strength-session-editor.component.scss',
@@ -125,6 +131,24 @@ export class StrengthSessionEditorComponent implements OnInit, HasAutosave {
 
   /** Mode « séance planifiée » : on réécrit la séance d'un athlète, pas un modèle de club. */
   readonly isScheduled = computed(() => !!this.scheduledId());
+
+  /**
+   * Groupe et jour (paramètres d'adresse) : renseignés, l'éditeur modifie la séance de tout le
+   * groupe, et rien ne part avant « Enregistrer » — chaque envoi prévient tous les athlètes.
+   */
+  readonly group = input<string>('');
+  readonly date = input<string>('');
+  readonly isGroup = computed(() => !!this.group() && !!this.date());
+  readonly groupEditing = new GroupEditing(
+    inject(GroupSessionService),
+    inject(UndoStackService),
+  );
+
+  private backToGroup(): void {
+    this.router.navigate(['/app/calendar'], {
+      queryParams: { group: this.group(), date: this.date() },
+    });
+  }
 
   private readonly strength = inject(StrengthService);
   private readonly athletes = inject(AthleteService);
@@ -406,6 +430,24 @@ export class StrengthSessionEditorComponent implements OnInit, HasAutosave {
       next: (a) => this.athleteName.set(`${a.firstName} ${a.lastName}`),
       error: () => this.athleteName.set(''),
     });
+    if (this.isGroup()) {
+      this.autosave.manual = true;
+      this.groupEditing
+        .open(this.group(), this.date(), 'strength', this.scheduledId())
+        .subscribe({
+          next: (c) => {
+            this.name.set(c.title);
+            this.blocks.set((c.structure as StrengthStructure | null)?.blocks ?? []);
+            this.loading.set(false);
+            this.refreshCharges();
+          },
+          error: () => {
+            this.toast.error('Cette séance de groupe n’est plus modifiable.');
+            this.backToGroup();
+          },
+        });
+      return;
+    }
     this.strength
       .scheduledPrescription(this.athleteId(), this.scheduledId())
       .subscribe({
@@ -1273,6 +1315,12 @@ export class StrengthSessionEditorComponent implements OnInit, HasAutosave {
    */
   private persist(): Observable<unknown> {
     const name = this.name().trim();
+    if (this.isGroup()) {
+      return this.groupEditing.save({
+        title: name,
+        structure: { blocks: this.blocks() },
+      });
+    }
     if (this.isScheduled()) {
       const structure$ = this.strength.updateScheduledStructure(
         this.athleteId(),
@@ -1323,7 +1371,9 @@ export class StrengthSessionEditorComponent implements OnInit, HasAutosave {
         this.toast.error('Enregistrement impossible.');
         return;
       }
-      if (this.isScheduled()) {
+      if (this.isGroup()) {
+        this.backToGroup();
+      } else if (this.isScheduled()) {
         this.toast.success('Séance modifiée pour l’athlète');
         // Le programme de l'athlète : c'est le même calendrier, cadré sur lui — donc à coup sûr
         // la séance qu'on vient de modifier, là où l'écran Calendrier global aurait pu rouvrir

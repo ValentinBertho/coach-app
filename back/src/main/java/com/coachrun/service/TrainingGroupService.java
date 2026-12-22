@@ -2,7 +2,7 @@ package com.coachrun.service;
 
 import com.coachrun.dto.request.GroupScheduleRequest;
 import com.coachrun.dto.request.TrainingGroupRequest;
-import com.coachrun.dto.response.GroupApplyResponse;
+import com.coachrun.dto.response.GroupScheduleResponse;
 import com.coachrun.dto.response.GroupCalendarResponse;
 import com.coachrun.dto.response.ScheduledStrengthResponse;
 import com.coachrun.dto.response.TrainingGroupResponse;
@@ -107,16 +107,15 @@ public class TrainingGroupService {
      * chrono.</p>
      */
     @Transactional
-    public GroupApplyResponse schedule(UUID clubId, UUID groupId, UUID coachId,
+    public GroupScheduleResponse schedule(UUID clubId, UUID groupId, UUID coachId,
                                        GroupScheduleRequest request) {
         if (!request.isValid()) {
             throw new com.coachrun.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,
                     "Précise une séance course ou une séance de prépa physique, pas les deux.");
         }
         requireVisible(clubId, groupId, coachId);
-        int applied = 0;
         int skipped = 0;
-        int created = 0;
+        List<GroupScheduleResponse.CreatedSession> sessions = new ArrayList<>();
         for (Athlete a : athleteRepository.findActiveByGroup(groupId, clubId, AthleteStatus.ACTIVE)) {
             boolean canWrite = accessValidator.effectiveLevel(coachId, a.getId())
                     .map(l -> l.atLeast(PermissionLevel.WRITE)).orElse(false);
@@ -124,16 +123,14 @@ public class TrainingGroupService {
                 skipped++;
                 continue;
             }
-            if (request.templateId() != null) {
-                courseSessionService.scheduleForAthlete(clubId, a.getId(), request.templateId(), request.date());
-            } else {
-                strengthScheduleService.schedule(clubId, a.getId(), request.strengthSessionId(),
-                        request.date(), com.coachrun.entity.enums.FieldsPreset.AVANCE);
-            }
-            applied++;
-            created++;
+            UUID sessionId = request.templateId() != null
+                    ? courseSessionService.scheduleForAthlete(
+                            clubId, a.getId(), request.templateId(), request.date()).id()
+                    : strengthScheduleService.schedule(clubId, a.getId(), request.strengthSessionId(),
+                            request.date(), com.coachrun.entity.enums.FieldsPreset.AVANCE).id();
+            sessions.add(new GroupScheduleResponse.CreatedSession(a.getId(), sessionId));
         }
-        return new GroupApplyResponse(applied, skipped, created);
+        return new GroupScheduleResponse(sessions.size(), skipped, sessions.size(), sessions);
     }
 
     @Transactional

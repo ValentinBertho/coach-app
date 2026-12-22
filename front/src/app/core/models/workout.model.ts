@@ -97,6 +97,8 @@ export interface Workout {
   createdByAthlete?: boolean;
   /** Couleur choisie par le coach (« #RRGGBB ») ; nulle = couleur du type. */
   color?: string | null;
+  /** Modèle de bibliothèque dont la séance est issue ; nul si elle a été écrite au calendrier. */
+  sourceTemplateId?: string | null;
 }
 
 export interface WorkoutStepRequest {

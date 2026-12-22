@@ -279,13 +279,23 @@
           <h3>Bibliothèque</h3>
           <button type="button" class="icon-btn" (click)="toggleSidebar()" title="Masquer la bibliothèque"><app-icon name="x" [size]="15" /></button>
         </div>
-        <p class="field-hint">
-          Glisse une séance sur la ligne d'un athlète pour la lui planifier.
-          Clic droit sur une séance déjà posée pour la copier, puis sur une case — ou sur
-          « tout le groupe » — pour la coller.
-        </p>
+        @if (libTarget().length) {
+          <p class="lib-target" role="status">
+            <span>Clique une séance pour la planifier : <strong>{{ pickerAthleteName() }}</strong>, {{ libTargetLabel() }}.</span>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="libTarget.set([])">Annuler</button>
+          </p>
+        } @else {
+          <p class="field-hint">
+            Glisse une séance sur la ligne d'un athlète, ou sur « Tout le groupe » pour la donner à chacun.
+          </p>
+        }
 
         <app-session-library-panel
+          [pickMode]="libTarget().length > 0"
+          [pickHint]="'Planifier le ' + libTargetLabel()"
+          (courseSelect)="sideCourse($event)"
+          (strengthSelect)="sideStrength($event)"
+          (drillSelect)="sideDrill($event)"
           [courseTemplates]="courseTemplates()"
           [strengthSessions]="librarySessions()"
           [drills]="drills()"
@@ -323,9 +333,21 @@
           <div class="gg-cell gg-cell--all" [class.today]="d.isToday" [class.gg-wk2]="d.weekStart"
                [class.gg-cell--busy]="groupScheduling()"
                cdkDropList (cdkDropListDropped)="onGroupAllDrop($event, d.date)"
-               (contextmenu)="openGroupAllMenu(d.date, $event)"
-               title="Déposer une séance ici la planifie pour tout le groupe — clic droit pour y coller le presse-papier">
-            <span class="gg-all-hint">+ tout le groupe</span>
+               (click)="planForGroup(d.date, $event)"
+               (contextmenu)="openGroupAllMenu(d.date, $event)">
+            <!-- La séance commune, une fois pour tous : c'est elle qu'on corrige, déplace ou retire. -->
+            @for (g of groupSessionsByDate().get(d.date); track g.key) {
+              <button type="button" class="workout-card gg-chip gg-chip--all" data-chip
+                      [style.--type-color]="groupColor(g)"
+                      cdkDrag [cdkDragData]="g"
+                      (cdkDragStarted)="onDragStarted($event)" (cdkDragEnded)="onDragEnded()"
+                      (click)="openGroupSessionMenu(g, $event)" (contextmenu)="openGroupSessionMenu(g, $event)"
+                      aria-haspopup="menu" title="Modifier, déplacer ou supprimer pour tout le groupe">
+                <span class="w-title">{{ g.title }}</span>
+                <span class="wc-meta">{{ g.members.length === g.total ? 'tout le groupe' : g.members.length + ' sur ' + g.total }}</span>
+              </button>
+            }
+            <button type="button" class="gg-all-hint" [attr.aria-label]="'Planifier pour tout le groupe le ' + fmtDate(d.date)">+ tout le groupe</button>
           </div>
         }
         <div class="gg-tot gg-tot--all">
@@ -377,6 +399,7 @@
                      [style.--type-color]="typeMeta('STRENGTH').color"
                      cdkDrag [cdkDragData]="s" [cdkDragDisabled]="!row.canWrite"
                      (cdkDragStarted)="onDragStarted($event)" (cdkDragEnded)="onDragEnded()"
+                     (click)="openGroupStrength(row, s)"
                      (contextmenu)="openGroupChipMenu(row, s, $event)" [title]="s.title">
                   <app-icon class="sc-icon" name="dumbbell" [size]="12" />
                   <span class="sc-title">{{ s.title }}</span>
@@ -430,11 +453,50 @@
       </div>
     }
 
+    <!-- Menu de la séance commune : tout ce qui s'y fait vaut pour chacun. -->
+    @if (groupSessionMenu(); as sm) {
+      <div class="ctx-backdrop" (click)="closeGroupSessionMenu()" (contextmenu)="$event.preventDefault(); closeGroupSessionMenu()"></div>
+      <div class="ctx-menu ctx-menu--wide" [style.left.px]="sm.x" [style.top.px]="sm.y" (click)="$event.stopPropagation()">
+        <span class="ctx-title">{{ sm.session.title }} · {{ fmtDate(sm.session.date) }}</span>
+        @if (sm.count) {
+          <span class="ctx-hint ctx-hint--block">Pour {{ sm.count }} athlète{{ sm.count > 1 ? 's' : '' }}. {{ sm.note }}</span>
+          <button type="button" class="ctx-item" (click)="ctxGroupSessionEdit()">
+            <app-icon name="pencil" [size]="14" /> Modifier pour tout le groupe
+          </button>
+          <label class="ctx-field">Déplacer pour tout le groupe au
+            <input type="date" class="form-control" [ngModel]="sm.session.date" #groupMoveTo />
+          </label>
+          <button type="button" class="ctx-item" (click)="ctxGroupSessionMove(groupMoveTo.value)">
+            <app-icon name="calendar-days" [size]="14" /> Déplacer
+          </button>
+          <div class="ctx-sep"></div>
+          <button type="button" class="ctx-item danger" (click)="ctxGroupSessionDelete()">
+            <app-icon name="ban" [size]="14" /> Supprimer pour tout le groupe
+          </button>
+        } @else {
+          <span class="ctx-hint ctx-hint--block">{{ sm.note }}</span>
+        }
+      </div>
+    }
+
     @if (groupMenu(); as gm) {
       <div class="ctx-backdrop" (click)="closeGroupMenu()" (contextmenu)="$event.preventDefault(); closeGroupMenu()"></div>
       <div class="ctx-menu" [style.left.px]="gm.x" [style.top.px]="gm.y" (click)="$event.stopPropagation()">
         <span class="ctx-title">{{ gm.athleteName }} · {{ fmtDate(gm.date) }}</span>
 
+        @if (gm.member; as mb) {
+          @if (gm.canWrite && !mb.done) {
+            <button type="button" class="ctx-item" (click)="ctxGroupChipEdit()">
+              <app-icon name="pencil" [size]="14" /> Modifier pour {{ mb.name }} seulement
+            </button>
+          }
+          @if (gm.session) {
+            <button type="button" class="ctx-item" (click)="ctxGroupChipEditAll()">
+              <app-icon name="users-round" [size]="14" /> Modifier pour tout le groupe
+            </button>
+          }
+          <div class="ctx-sep"></div>
+        }
         @if (gm.entry) {
           <button type="button" class="ctx-item" (click)="ctxGroupCopy()">
             <app-icon name="copy" [size]="14" /> Copier « {{ gm.title }} »
@@ -458,6 +520,20 @@
           </button>
           @if (!gm.canWrite) {
             <span class="ctx-title ctx-title--note">Lecture seule sur cet athlète.</span>
+          }
+        }
+
+        @if (gm.member; as mb) {
+          @if (gm.canWrite) {
+            <div class="ctx-sep"></div>
+            <button type="button" class="ctx-item danger" (click)="ctxGroupChipDelete()">
+              <app-icon name="ban" [size]="14" /> Supprimer pour {{ mb.name }}
+            </button>
+          }
+          @if (gm.session) {
+            <button type="button" class="ctx-item danger" (click)="ctxGroupChipDeleteAll()">
+              <app-icon name="ban" [size]="14" /> Supprimer pour tout le groupe
+            </button>
           }
         }
       </div>
@@ -1052,7 +1128,9 @@
         <span class="picker__name"><app-icon name="dumbbell" [size]="15" /> Séance de renforcement vierge</span>
         <span class="picker__type">blocs et exercices à composer</span>
       </button>
-      @if (noteOpen()) {
+      @if (pickerForGroup()) {
+        <!-- Une note vit chez un athlète : pas de note de groupe. -->
+      } @else if (noteOpen()) {
         <div class="picker__note">
           <textarea class="form-control" rows="2" [(ngModel)]="noteText" [placeholder]="'Note pour le ' + fmtDate(date) + '…'" (keydown.escape)="toggleNote()"></textarea>
           <!-- Une fin renseignée fait de la note un CYCLE : un bandeau au-dessus des semaines

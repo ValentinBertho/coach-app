@@ -1,6 +1,8 @@
 <section class="page-header">
   <div>
-    @if (isWorkout()) {
+    @if (isGroup()) {
+      <a routerLink="/app/calendar" [queryParams]="{ group: group(), date: date() }" class="back-link">← Calendrier du groupe</a>
+    } @else if (isWorkout()) {
       <a [routerLink]="['/app/athletes', athleteId(), 'workouts', workoutId()]" class="back-link">← Séance</a>
     } @else {
       <a routerLink="/app/library/course" [queryParams]="libraryQueryParams()" class="back-link">← Bibliothèque</a>
@@ -14,7 +16,9 @@
       départ » — en croyant adapter sa séance, alors qu'il annotait le MODÈLE : le mot reparaissait
       ensuite chez tous ceux à qui la séance était prescrite.
     -->
-    @if (isWorkout()) {
+    @if (isGroup()) {
+      <app-group-edit-note [editing]="groupEditing" (changed)="touch()" />
+    } @else if (isWorkout()) {
       <p class="scope-note scope-note--athlete">
         <app-icon name="user" [size]="14" />
         Séance d'<strong>un athlète</strong> — blocs, allures et notes ne concernent que lui.
@@ -45,7 +49,7 @@
       </span>
     }
     <app-autosave-badge [autosave]="autosave" />
-    @if (isWorkout()) {
+    @if (isWorkout() && !isGroup()) {
       <button type="button" class="btn btn-ghost" (click)="openSaveAs()" title="Verser cette séance dans la bibliothèque">
         <app-icon name="library" [size]="16" /> Enregistrer comme modèle
       </button>

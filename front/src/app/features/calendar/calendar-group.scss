@@ -47,10 +47,16 @@
 /* Cible de dépôt, pas une case de contenu : hachures discrètes, hauteur réduite — elle ne doit
    pas peser autant qu'une ligne d'athlète. */
 .gg-cell--all {
-  min-height: 40px; align-items: center; justify-content: center;
+  min-height: 40px; justify-content: center; cursor: pointer;
   background: transparent; border: 1px dashed var(--line);
 }
-.gg-cell--all .gg-all-hint { font-size: var(--text-2xs); font-weight: 700; color: var(--ink-4); text-transform: uppercase; letter-spacing: 0.04em; }
+.gg-all-hint {
+  padding: 4px 0; border: 0; background: none; cursor: pointer; text-align: center;
+  font-size: var(--text-2xs); font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em;
+}
+/* La séance commune se distingue des copies par son lavis : la toucher touche tout le monde. */
+.gg-chip--all { background: var(--primary-wash); text-align: left; }
+.gg-chip--all .wc-meta { color: var(--primary); font-weight: 600; }
 .gg-cell--all.cdk-drop-list-dragging, .gg-cell--all:hover { border-color: var(--primary); }
 .gg-cell--all:hover .gg-all-hint { color: var(--primary); }
 .gg-cell--busy { opacity: 0.5; pointer-events: none; }

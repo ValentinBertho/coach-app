@@ -62,6 +62,10 @@ import { SessionCategoryService } from '../../core/services/session-category.ser
 import { AthleteZoneValue } from '../../core/models/athlete-zone-value.model';
 import { AthleteZoneValueService } from '../../core/services/athlete-zone-value.service';
 import { ZonePickerComponent } from '../../shared/components/zone-picker/zone-picker.component';
+import { GroupEditing } from '../../core/services/group-editing';
+import { GroupSessionService } from '../../core/services/group-session.service';
+import { UndoStackService } from '../../core/services/undo-stack.service';
+import { GroupEditNoteComponent } from '../../shared/components/group-edit-note/group-edit-note.component';
 import { AutosaveBadgeComponent } from '../../shared/components/autosave-badge/autosave-badge.component';
 import { Autosave } from '../../core/services/autosave';
 import { formatMinSec, parseMinSec } from '../../core/utils/duration';
@@ -223,6 +227,7 @@ function applyUnit(
     AutosaveBadgeComponent,
     SessionLibraryPanelComponent,
     ColorSwatchesComponent,
+    GroupEditNoteComponent,
   ],
   templateUrl: './session-editor.component.html',
   styleUrl: './session-editor.component.scss',
@@ -244,6 +249,24 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
   private readonly physio = inject(PhysioService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+
+  /**
+   * Groupe et jour (paramètres d'adresse) : renseignés, l'éditeur modifie la séance de tout le
+   * groupe, et rien ne part avant « Enregistrer » — chaque envoi prévient tous les athlètes.
+   */
+  readonly group = input<string>('');
+  readonly date = input<string>('');
+  readonly isGroup = computed(() => !!this.group() && !!this.date());
+  readonly groupEditing = new GroupEditing(
+    inject(GroupSessionService),
+    inject(UndoStackService),
+  );
+
+  private backToGroup(): void {
+    this.router.navigate(['/app/calendar'], {
+      queryParams: { group: this.group(), date: this.date() },
+    });
+  }
 
   /**
    * Auto-sauvegarde : dix minutes de construction disparaissaient au premier clic sur
@@ -694,7 +717,9 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
       this.zoneService
         .list({ athleteId: this.athleteId() })
         .subscribe((z) => this.zones.set(z));
-      this.name.set('Adapter la séance');
+      this.name.set(
+        this.isGroup() ? 'Modifier pour tout le groupe' : 'Adapter la séance',
+      );
       this.calcAthleteId.set(this.athleteId());
       this.loadProfile(this.athleteId());
       this.loadZoneValues(this.athleteId());
@@ -705,6 +730,33 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
           this.workoutAthleteName.set(`${a.firstName} ${a.lastName}`),
         error: () => this.workoutAthleteName.set(''),
       });
+      if (this.isGroup()) {
+        this.autosave.manual = true;
+        this.groupEditing
+          .open(this.group(), this.date(), 'course', this.workoutId())
+          .subscribe({
+            next: (c) => {
+              this.title.set(c.title);
+              this.color.set(c.color ?? null);
+              this.notes.set(c.notes ?? '');
+              this.targetRpe.set(c.targetRpe ?? null);
+              this.structure.set(
+                (c.structure as SessionStructure | null) ?? {
+                  warmup: [],
+                  main: [],
+                  cooldown: [],
+                },
+              );
+              this.loading.set(false);
+              this.recalcAll();
+            },
+            error: () => {
+              this.toast.error('Cette séance de groupe n’est plus modifiable.');
+              this.backToGroup();
+            },
+          });
+        return;
+      }
       this.workoutService
         .prescription(this.athleteId(), this.workoutId())
         .subscribe({
@@ -1932,6 +1984,10 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
   setColor(color: string | null): void {
     const before = this.color();
     this.color.set(color);
+    if (this.isGroup()) {
+      this.touch();
+      return;
+    }
     const req: Observable<unknown> = this.isWorkout()
       ? this.workoutService.recolor(this.athleteId(), this.workoutId(), color)
       : this.templateService.setColor(this.templateId(), color);
@@ -1961,7 +2017,16 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
     return JSON.stringify([this.notes(), this.targetRpe() ?? 0]);
   }
 
-  private persist() {
+  private persist(): Observable<unknown> {
+    if (this.isGroup()) {
+      return this.groupEditing.save({
+        title: this.title(),
+        structure: this.structure(),
+        notes: this.notes(),
+        targetRpe: this.targetRpe(),
+        color: this.color(),
+      });
+    }
     if (this.isWorkout()) {
       const structure$ = this.workoutService.updateStructure(
         this.athleteId(),
@@ -2098,7 +2163,9 @@ export class SessionEditorComponent implements OnInit, HasAutosave {
         this.toast.error('Enregistrement impossible.');
         return;
       }
-      if (this.isWorkout()) {
+      if (this.isGroup()) {
+        this.backToGroup();
+      } else if (this.isWorkout()) {
         this.toast.success('Séance adaptée pour l’athlète');
         this.router.navigate([
           '/app/athletes',

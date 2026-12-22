@@ -46,6 +46,24 @@ export class UndoStackService {
     this.undone.set([]);
   }
 
+  /** Actions faites hors du calendrier, à lui remettre quand il s'ouvre. */
+  private pending: { command: UndoCommand; message: string }[] = [];
+
+  /**
+   * Remet au calendrier une action faite dans un autre écran (modifier une séance de groupe), pour
+   * qu'elle s'annule là où l'on en voit l'effet. La pile elle-même ne survivrait pas au changement
+   * d'écran : le calendrier la vide en se fermant.
+   */
+  handOver(command: UndoCommand, message: string): void {
+    this.pending.push({ command, message });
+  }
+
+  takeOver(): { command: UndoCommand; message: string }[] {
+    const taken = this.pending;
+    this.pending = [];
+    return taken;
+  }
+
   /** Vide la pile (changement d'écran ou de contexte). */
   reset(): void {
     this.done.set([]);

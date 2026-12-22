@@ -24,6 +24,12 @@ export type AutosaveState = 'clean' | 'dirty' | 'saving' | 'saved' | 'error';
 export class Autosave {
   private static readonly DEBOUNCE_MS = 1500;
 
+  /**
+   * Vrai : rien ne part tant qu'on n'a pas cliqué « Enregistrer ». Pour les écrans dont l'envoi
+   * prévient plusieurs athlètes : une phrase à moitié tapée n'a pas à partir chez tout le groupe.
+   */
+  manual = false;
+
   readonly state = signal<AutosaveState>('clean');
   /** Horodatage de la dernière sauvegarde réussie (pour « il y a 3 s »). */
   readonly savedAt = signal<number | null>(null);
@@ -48,7 +54,7 @@ export class Autosave {
     this.revision++;
     this.state.set('dirty');
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.run(), this.debounceMs);
+    if (!this.manual) this.timer = setTimeout(() => this.run(), this.debounceMs);
   }
 
   /**
