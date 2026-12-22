@@ -71,7 +71,7 @@ public class WeekOutlookService {
             if (w.getType() == WorkoutType.REST) {
                 continue;
             }
-            sessions.add(new PlannedSession(w.getScheduledDate(), w.getPlannedLoadUa(),
+            sessions.add(new PlannedSession(w.getScheduledDate(), loadOf(w, hardestRpe(w)),
                     hardestRpe(w)));
         }
 
@@ -92,13 +92,25 @@ public class WeekOutlookService {
     }
 
     /**
+     * Charge d'une séance : celle calculée, sinon RPE × durée prévue — la méthode de la charge
+     * réalisée à laquelle la semaine est comparée. {@code null} quand la durée manque aussi.
+     */
+    private Integer loadOf(Workout w, int rpe) {
+        if (w.getPlannedLoadUa() != null) {
+            return w.getPlannedLoadUa();
+        }
+        Integer durationS = com.coachrun.util.PlannedVolume.usableDurationS(w.getTargetDurationS());
+        return durationS == null ? null : (int) Math.round(rpe * durationS / 60.0);
+    }
+
+    /**
      * RPE le plus élevé de la séance : celui des blocs s'il est saisi, sinon déduit du type.
      *
      * <p>Le type est un repli assumé : un fractionné reste un fractionné même quand personne n'a
      * renseigné de RPE de bloc, et l'ignorer ferait passer une semaine à trois séances dures pour
      * une semaine calme.</p>
      */
-    private Integer hardestRpe(Workout w) {
+    private int hardestRpe(Workout w) {
         if (w.getSessionSnapshot() != null && !w.getSessionSnapshot().isBlank()) {
             try {
                 var structure = objectMapper.readValue(w.getSessionSnapshot(),

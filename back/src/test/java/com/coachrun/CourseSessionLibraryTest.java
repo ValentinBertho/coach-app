@@ -245,9 +245,9 @@ class CourseSessionLibraryTest {
                 .isLessThan(block.get("steps").get(1).get("calc").get("paceMinSecPerKm").asInt());
 
         JsonNode calc = calculated(templateId);
-        // 8 × (200 + 400) = 4 800 m de travail. Comme pour un bloc simple, la distance des
-        // récupérations n'entre pas dans le total : seule leur durée le fait.
-        assertThat(calc.get("totalDistanceM").asInt()).isEqualTo(8 * 600);
+        // 8 × (200 + 400) = 4 800 m de travail, plus 16 récups de 100 m trottées : ce sont les
+        // kilomètres que la montre affichera, et ceux que l'éditeur annonce au coach.
+        assertThat(calc.get("totalDistanceM").asInt()).isEqualTo(8 * 600 + 16 * 100);
         // Chaque allure est suivie de sa récup, la dernière comprise : 16 × 45 s.
         assertThat(calc.get("totalDurationS").asInt()).isGreaterThanOrEqualTo(16 * 45);
     }

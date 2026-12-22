@@ -191,4 +191,22 @@ class ComplianceEngineTest {
         int durationS = (int) Math.round(distanceM / 1000.0 * paceSecPerKm);
         return new RealizedLap(index, distanceM, durationS, paceSecPerKm, avgHrBpm);
     }
+
+    /** Une montre laissée sur « tour tous les kilomètres » ne dit pas où commencent les répétitions. */
+    @Test
+    void automaticKilometreLapsAreRecognised() {
+        assertThat(ComplianceEngine.automaticLaps(laps(
+                lap(1, 1000, 330), lap(2, 1004, 325), lap(3, 998, 215), lap(4, 420, 330)))).isTrue();
+        assertThat(ComplianceEngine.automaticLaps(laps(
+                lap(1, 1609, 330), lap(2, 1610, 325), lap(3, 700, 215)))).isTrue();
+    }
+
+    /** Une séance découpée au bouton porte ses récupérations : elle reste jugeable. */
+    @Test
+    void lapsPressedByTheAthleteAreNotAutomatic() {
+        assertThat(ComplianceEngine.automaticLaps(laps(
+                lap(1, 1000, 205), lap(2, 200, 400), lap(3, 1000, 203), lap(4, 200, 410)))).isFalse();
+        assertThat(ComplianceEngine.automaticLaps(laps(lap(1, 1000, 205), lap(2, 1000, 204)))).isFalse();
+        assertThat(ComplianceEngine.automaticLaps(List.of())).isFalse();
+    }
 }

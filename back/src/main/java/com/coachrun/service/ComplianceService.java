@@ -180,27 +180,27 @@ public class ComplianceService {
     }
 
     /**
-     * Les tours de la sortie : ceux de la montre s'ils existent, les splits kilométriques sinon.
+     * Les tours de la montre, ou rien.
      *
-     * <p>Les tours de montre valent toujours mieux : ce sont les répétitions telles qu'elles ont
-     * été courues. Les splits kilométriques ne les remplacent pas — sur un 10 × 400, ils décrivent
-     * une découpe qui n'a rien à voir avec la séance — mais ils permettent au moins de juger un
-     * seuil ou une sortie longue, où le kilomètre est l'unité naturelle.</p>
+     * <p>Un verdict par effort demande de savoir où chaque effort commence et finit. Les splits
+     * kilométriques ne le disent pas : ils découpent la sortie depuis le premier mètre, échauffement
+     * et récupérations compris. Ils servaient pourtant de repli, et un 6 × 1000 m parfaitement couru
+     * sortait « non tenu à 17 % » parce que ses répétitions étaient comparées aux kilomètres de
+     * l'échauffement. Les tours automatiques d'une montre laissée sur « 1 km » sont la même découpe.
+     * Dans les deux cas on ne sait pas, donc on ne juge pas.</p>
      */
     private List<RealizedLap> lapsOf(Workout w, Activity activity) {
         ActivityLapsResponse laps = activityService.laps(
                 w.getClub().getId(), activity.getAthlete().getId(), activity.getId(), ActivityLapsResponse.Kind.DEVICE);
-        if (laps == null || laps.laps().isEmpty()) {
-            laps = activityService.laps(
-                    w.getClub().getId(), activity.getAthlete().getId(), activity.getId(), ActivityLapsResponse.Kind.SPLIT);
-        }
-        if (laps == null || laps.laps().isEmpty()) {
+        // La lecture retombe d'elle-même sur les splits quand la montre n'a rien relevé.
+        if (laps == null || laps.kind() != ActivityLapsResponse.Kind.DEVICE) {
             return List.of();
         }
-        return laps.laps().stream()
+        List<RealizedLap> realized = laps.laps().stream()
                 .map(l -> new RealizedLap(l.index(), l.distanceM(), l.durationS(), l.paceSPerKm(),
                         l.avgHr()))
                 .toList();
+        return ComplianceEngine.automaticLaps(realized) ? List.of() : realized;
     }
 
     private CalculatedSessionResponse readCalculated(Workout w) {

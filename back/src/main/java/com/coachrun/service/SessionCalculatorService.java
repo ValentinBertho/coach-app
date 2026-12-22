@@ -156,7 +156,10 @@ public class SessionCalculatorService {
         // Estimation d'abord, structure ensuite : chaque grandeur connue est comptée une fois.
         totals.distanceM += distance != null ? distance : writtenDistanceM(block);
         totals.durationS += duration != null ? duration : writtenDurationS(block);
-        totals.durationS += recoveryDurationS(block);
+        int setBoundaries = setBoundaries(block);
+        addRecovery(totals, block.recovery(), recoveryCalc,
+                block.repCount() * block.setCount() - setBoundaries);
+        addSetRecovery(totals, block, setBoundaries);
         return new CalculatedBlockEntry(block, calc, recoveryCalc);
     }
 
@@ -172,7 +175,10 @@ public class SessionCalculatorService {
                                            ZoneTargets zoneTargets, Totals totals) {
         List<CalculatedSessionResponse.CalculatedStepEntry> steps = new ArrayList<>();
         int repeats = block.repCount() * block.setCount();
+        int setBoundaries = setBoundaries(block);
+        int remaining = block.stepList().size();
         for (com.coachrun.dto.session.CourseStep step : block.stepList()) {
+            remaining--;
             // Le calcul d'une étape est celui d'un bloc d'une seule répétition : ce sont les
             // répétitions du bloc qui la répètent, et les compter ici les compterait deux fois.
             CalculatedBlockResponse calc = calcPrescription(step.prescription(), 1,
@@ -183,9 +189,12 @@ public class SessionCalculatorService {
             Integer duration = computable ? calc.estimatedDurationS() : step.durationS();
             totals.distanceM += (distance == null ? 0 : distance) * repeats;
             totals.durationS += (duration == null ? 0 : duration) * repeats;
+            // La récup de série remplace, aux frontières de séries, celle de la dernière étape.
+            addRecovery(totals, step.recovery(), recoveryCalc,
+                    repeats - (remaining == 0 ? setBoundaries : 0));
             steps.add(new CalculatedSessionResponse.CalculatedStepEntry(step, calc, recoveryCalc));
         }
-        totals.durationS += chainRecoveryDurationS(block);
+        addSetRecovery(totals, block, setBoundaries);
         // Pas de cible au niveau du bloc : elle appartient aux étapes, et en inventer une
         // reviendrait à moyenner deux allures qui n'ont rien à voir.
         return new CalculatedBlockEntry(block, null, null, steps);
@@ -216,67 +225,44 @@ public class SessionCalculatorService {
     }
 
     /**
-     * Temps de récupération d'un bloc, séries comprises : {@code sets × reps} récupérations en
-     * tout, dont {@code sets-1} sont la récupération entre séries et le reste celle entre
-     * répétitions.
+     * Récupérations ajoutées aux totaux : <b>durée et distance</b>, estimation d'abord, valeur écrite
+     * sinon — la même règle que pour les efforts.
      *
-     * <p><b>Chaque répétition est suivie de sa récupération, la dernière comprise.</b> Le compte
-     * s'arrêtait à {@code reps-1} : « 10 × 20 s côtes, récup 1'15 » ne portait que 9 récupérations,
-     * et la séance repartait avec 1'15 de moins que ce que l'athlète allait courir. Une côte se
-     * termine pourtant en haut : la descente est due, y compris après la dixième — c'est elle qui
-     * ramène au calme avant la suite. Entre deux séries, c'est la récup de série qui remplace
-     * celle de la répétition (elle ne s'y ajoute pas) : « 2 × (6 × 1000 m) r90 s R5' » vaut donc
-     * 11 × 90 s + 1 × 5 min, et non 12 × 90 s + 5 min.</p>
+     * <p><b>Chaque répétition est suivie de sa récupération, la dernière comprise</b> : une côte se
+     * termine en haut, la descente est due après la dixième aussi. Entre deux séries, c'est la récup
+     * de série qui remplace celle de la répétition : « 2 × (6 × 1000 m) r90 s R5' » vaut 11 × 90 s
+     * + 1 × 5 min.</p>
      *
-     * <p>Un bloc doublé double aussi ses récupérations : les compter une seule fois sous-estimerait
-     * la durée d'un fractionné de plusieurs séries — soit précisément la séance que les séries
-     * servent à écrire.</p>
+     * <p>Une récup trottée a une allure, donc une distance. Seule sa durée était comptée ici, alors
+     * que l'éditeur ajoutait aussi ses kilomètres : la même séance annonçait 13,1 km pendant qu'on
+     * l'écrivait et 11,6 km une fois planifiée.</p>
      */
-    private int recoveryDurationS(CourseBlock block) {
-        int sets = block.setCount();
-        boolean hasSetRecovery = sets > 1 && block.setRecovery() != null
-                && block.setRecovery().durationS() != null;
-        int setRecoveries = hasSetRecovery ? sets - 1 : 0;
-        int total = hasSetRecovery ? block.setRecovery().durationS() * setRecoveries : 0;
-        if (block.recovery() != null && block.recovery().durationS() != null) {
-            total += block.recovery().durationS() * (block.repCount() * sets - setRecoveries);
+    private void addRecovery(Totals totals, CourseRecovery recovery,
+                             CalculatedBlockResponse calc, int times) {
+        if (recovery == null || times <= 0) {
+            return;
         }
-        return total;
+        boolean computable = calc != null && calc.computable();
+        Integer distance = computable && calc.estimatedDistanceM() != null
+                ? calc.estimatedDistanceM() : recovery.distanceM();
+        Integer duration = computable && calc.estimatedDurationS() != null
+                ? calc.estimatedDurationS() : recovery.durationS();
+        totals.distanceM += (distance == null ? 0 : distance) * times;
+        totals.durationS += (duration == null ? 0 : duration) * times;
     }
 
-    /**
-     * Récupérations d'un bloc enchaîné : chaque étape est suivie de la sienne, à chaque répétition
-     * et à chaque série.
-     *
-     * <p>Même règle que pour un bloc simple — la dernière récupération compte aussi, une côte se
-     * termine en haut — et même exception : entre deux séries, la récup de série <b>remplace</b>
-     * celle qui suivait la dernière étape, elle ne s'y ajoute pas.</p>
-     */
-    private int chainRecoveryDurationS(CourseBlock block) {
-        int sets = block.setCount();
-        boolean hasSetRecovery = sets > 1 && block.setRecovery() != null
+    /** Récupérations entre séries : un temps, sans allure, donc sans distance. */
+    private void addSetRecovery(Totals totals, CourseBlock block, int setBoundaries) {
+        if (setBoundaries > 0) {
+            totals.durationS += block.setRecovery().durationS() * setBoundaries;
+        }
+    }
+
+    /** Nombre de frontières entre séries portant leur propre récupération (0 sinon). */
+    private int setBoundaries(CourseBlock block) {
+        boolean hasSetRecovery = block.setCount() > 1 && block.setRecovery() != null
                 && block.setRecovery().durationS() != null;
-        int setBoundaries = hasSetRecovery ? sets - 1 : 0;
-
-        int perRepetition = 0;
-        for (com.coachrun.dto.session.CourseStep step : block.stepList()) {
-            if (step.recovery() != null && step.recovery().durationS() != null) {
-                perRepetition += step.recovery().durationS();
-            }
-        }
-        int total = perRepetition * block.repCount() * sets;
-
-        if (hasSetRecovery) {
-            total += block.setRecovery().durationS() * setBoundaries;
-            // Ce que la récup de série remplace : la récup de la dernière étape de chaque série,
-            // sauf la toute dernière du bloc, qui n'a aucune série après elle.
-            List<com.coachrun.dto.session.CourseStep> steps = block.stepList();
-            CourseRecovery last = steps.get(steps.size() - 1).recovery();
-            if (last != null && last.durationS() != null) {
-                total -= last.durationS() * setBoundaries;
-            }
-        }
-        return total;
+        return hasSetRecovery ? block.setCount() - 1 : 0;
     }
 
     /**
