@@ -118,7 +118,7 @@ import { LogoComponent } from '../../shared/components/logo/logo.component';
     .ji__sub { margin: 2px 0 0; color: var(--ink-3); }
     .ji__photo, .ji__initials { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
     .ji__initials { display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
-      background: var(--primary); color: #fff; font-size: var(--text-lg); }
+      background: var(--primary); color: var(--on-primary); font-size: var(--text-lg); }
     .ji__what { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
     .ji__what li { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--ink-2); }
     .ji__warn, .ji__ok { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0;

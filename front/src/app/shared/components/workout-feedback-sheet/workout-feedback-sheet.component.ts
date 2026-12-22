@@ -317,7 +317,7 @@ const SOURCE_LABELS: Record<string, string> = {
         padding: var(--sp-3);
         border-radius: var(--radius);
         background: var(--primary);
-        color: #fff;
+        color: var(--on-primary);
       }
       .fb__lead-date {
         font-size: var(--text-xs);

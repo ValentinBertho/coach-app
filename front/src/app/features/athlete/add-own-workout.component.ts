@@ -102,7 +102,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
     .aow-tabs { display: flex; gap: var(--sp-2); }
     .aow-tabs button { flex: 1; padding: var(--sp-2); border-radius: 999px; border: 1px solid var(--hairline);
       background: transparent; color: var(--ink-2); font-weight: 600; }
-    .aow-tabs button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .aow-tabs button.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
     .aow-list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
     .aow-list button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px;
       padding: var(--sp-2) 0; background: none; border: 0; border-top: 1px solid var(--hairline); color: var(--ink); }

@@ -132,10 +132,10 @@ import { IconComponent } from '../icon/icon.component';
       /* La couleur dit qui parle, jamais le seul alignement : sur un téléphone étroit, deux bulles
        alignées à droite et à gauche se distinguent mal, et un fil de trois messages se relit. */
       .st-msg--coach {
-        border-left: 3px solid var(--accent, #0b7);
+        background: var(--paper-sunk);
       }
       .st-msg--athlete {
-        border-left: 3px solid var(--brand, #36c);
+        background: var(--primary-wash);
       }
       .st-msg--head {
         background: color-mix(in srgb, var(--accent, #0b7) 6%, transparent);

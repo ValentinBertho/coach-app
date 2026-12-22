@@ -94,7 +94,7 @@ type Preset = 'personal' | 'public';
     @if (fresh(); as l) {
       <section class="card il-fresh">
         <h2>Ton lien est prêt</h2>
-        <app-share-kit [url]="l.url" [message]="shareMessage(l)" [title]="'Rejoins-moi sur DARI Lab'"
+        <app-share-kit [url]="l.url" [message]="shareMessage(l)" [title]="'Rejoins-moi sur Darilab'"
                        [qrName]="'invitation-' + l.token + '.png'" />
       </section>
     }
@@ -232,7 +232,7 @@ export class InviteLinksComponent implements OnInit {
   shareMessage(l: InviteLink): string {
     const who = this.auth.currentUser()?.fullName ?? 'ton coach';
     return l.directEntry
-      ? 'Voici ton lien pour me rejoindre sur DARI Lab (calendrier, séances, suivi) :'
-      : `${who} t'invite sur DARI Lab : crée ton compte et demande à rejoindre ici`;
+      ? 'Voici ton lien pour me rejoindre sur Darilab (calendrier, séances, suivi) :'
+      : `${who} t'invite sur Darilab : crée ton compte et demande à rejoindre ici`;
   }
 }

@@ -347,8 +347,8 @@ import { CoachTestimonialsComponent } from './coach-testimonials.component';
             l'aperçu affiche ta photo, ton nom et tes spécialités.
           </p>
           <app-share-kit [url]="shareUrl(p.slug)"
-                         [title]="(p.coachName ?? 'Mon coaching') + ' sur DARI Lab'"
-                         message="Voici ma page de coach sur DARI Lab, pour me demander un suivi :"
+                         [title]="(p.coachName ?? 'Mon coaching') + ' sur Darilab'"
+                         message="Voici ma page de coach sur Darilab, pour me demander un suivi :"
                          [imageUrl]="'/api/public/share/coach/' + p.slug + '/story.png'"
                          imageLabel="Image pour une story"
                          [imageName]="'story-' + p.slug + '.png'"

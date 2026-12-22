@@ -106,7 +106,6 @@ const ACTION_LABELS: Record<Advice, string> = {
         display: flex;
         flex-direction: column;
         gap: var(--sp-2);
-        border-left: 4px solid var(--lc, var(--ink-4));
       }
       .rc--green {
         --lc: var(--form-green, var(--success));

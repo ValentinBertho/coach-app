@@ -375,7 +375,7 @@ export function initials(name: string | null | undefined, email: string): string
     .aix-filters { display: flex; flex-wrap: wrap; gap: 4px; }
     .aix-filter { border: 1px solid var(--hairline); background: none; border-radius: 999px; padding: 3px 10px;
       font-size: var(--text-xs, 12px); color: var(--ink-2); cursor: pointer; }
-    .aix-filter--on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    .aix-filter--on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
     .aix-items { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
     .aix-item { display: flex; gap: var(--sp-2); width: 100%; text-align: left; padding: var(--sp-3); background: none; border: 0;
       border-bottom: 1px solid var(--hairline); cursor: pointer; color: var(--ink); align-items: flex-start; }
@@ -389,7 +389,7 @@ export function initials(name: string | null | undefined, email: string): string
     .aix-item__subject { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .aix-item__preview { font-size: var(--text-sm); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .aix-you { color: var(--ink-2); }
-    .aix-dot { align-self: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--primary); color: #fff;
+    .aix-dot { align-self: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--primary); color: var(--on-primary);
       font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
     .aix-kind { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 4px;
       background: var(--paper-sunk); color: var(--ink-2); white-space: nowrap; }

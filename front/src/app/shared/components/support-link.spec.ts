@@ -17,7 +17,7 @@ describe('supportMailto', () => {
     const link = supportMailto('Signalement depuis l’espace coach');
 
     const subject = decodeURIComponent(link.split('subject=')[1].split('&')[0]);
-    expect(subject).toBe('DARI Lab — Signalement depuis l’espace coach');
+    expect(subject).toBe('Darilab — Signalement depuis l’espace coach');
   });
 
   it('pré-remplit le corps avec la version et la page', () => {

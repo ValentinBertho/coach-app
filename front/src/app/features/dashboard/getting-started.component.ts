@@ -67,7 +67,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
     .first-run__num {
       flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
-      background: var(--accent); color: #fff;
+      background: var(--primary); color: var(--on-primary);
       font-family: var(--font-data); font-weight: 800; font-size: var(--text-lg);
     }
     .first-run__step.is-done .first-run__num { background: var(--success); }

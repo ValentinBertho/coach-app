@@ -13,7 +13,7 @@ import { LEGAL_OWNER } from '../../features/public/legal.component';
  * qu'on redemande sinon systématiquement au premier échange.</p>
  */
 export function supportMailto(context: string, page: string = location?.pathname ?? ''): string {
-  const subject = `DARI Lab — ${context}`;
+  const subject = `Darilab — ${context}`;
   const body = [
     'Décris ici ce que tu faisais et ce qui s’est passé :',
     '',

@@ -127,8 +127,8 @@ import { IconComponent } from '../icon/icon.component';
         border-top: none;
       }
       .pl__item--asked {
-        border-left: 3px solid var(--primary);
-        padding-left: var(--sp-3);
+        background: var(--primary-wash);
+        padding-inline: var(--sp-3);
       }
 
       .pl__row {
