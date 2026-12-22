@@ -1,4 +1,6 @@
 import { workoutColor } from '../../core/utils/session-color';
+import { SessionProfileComponent } from '../../shared/components/session-profile/session-profile.component';
+import { SessionProfilePipe } from '../../shared/components/session-profile/session-profile.pipe';
 import { DecimalPipe } from '@angular/common';
 import { frNumber } from '../../core/utils/number-format';
 import {
@@ -149,7 +151,10 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
 @Component({
   selector: 'app-athlete-calendar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, 
+  imports: [
+    SessionProfileComponent,
+    SessionProfilePipe,
+    DecimalPipe, 
     IconComponent,
     IntensityZoneBadgeComponent,
     DataOriginTagComponent,
@@ -332,6 +337,8 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
                     class="ses-body"
                     (click)="openDetail(w)"
                   >
+                <!-- La forme de la séance (profil) remplace le rail coloré : on voit laquelle est dure. -->
+                <app-session-profile class="ses-profile" [segments]="w.steps | sessionProfile" [compact]="true" />
                     <span class="ses-main">
                       <span class="ses-title">
                         <!-- Le rang n'apparaît que si le coach a ordonné la journée : sans décision
@@ -526,6 +533,8 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
           @for (w of d.workouts; track w.id) {
             <div class="ses ses--run" [style.--type-c]="typeColor(w)">
               <button type="button" class="ses-body" (click)="openDetail(w)">
+                <!-- La forme de la séance (profil) remplace le rail coloré : on voit laquelle est dure. -->
+                <app-session-profile class="ses-profile" [segments]="w.steps | sessionProfile" [compact]="true" />
                 <span class="ses-main">
                   <span class="ses-title">
                     @if (orderRank(w); as rank) {
@@ -1196,7 +1205,6 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
         padding: var(--sp-3);
         border-radius: var(--radius);
         border: 1px solid var(--hairline);
-        border-left: 4px solid var(--type-c, var(--primary));
         background: var(--paper);
         cursor: pointer;
         /* Les vignettes sont des <button> : sans ça, elles tombent sur la police du système au
@@ -1204,17 +1212,13 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
         font: inherit;
         color: inherit;
       }
+      .ses-profile { --profile-h: 20px; width: 100%; order: 2; }
       .ses:active {
         transform: scale(0.99);
       }
-      /* Le rail portait une seule couleur pour toutes les séances de course : ouvrir sa semaine ne
-       disait donc rien de sa forme — cinq barres identiques, qu'il fallait lire une à une pour
-       savoir laquelle était dure. Il porte maintenant la couleur du type, qui est déjà l'échelle
-       d'intensité du produit (récupération → zone 1, endurance → 2, tempo → 3, seuil → 4,
-       fractionné → 5). Aucune deuxième échelle n'est inventée : c'est la même que celle des
-       pastilles de zone et de la grille du mois.
-
-       La couleur ne porte jamais seule : le type reste écrit en toutes lettres sur la carte. */
+      /* Le rail coloré (une couleur par type, empruntée aux zones) est remplacé par le profil de
+       séance : sa forme dit laquelle est dure, et les couleurs de zone ne servent plus qu'à
+       l'intensité. */
       .ses--run {
         --type-c: var(--dari-teal);
       }

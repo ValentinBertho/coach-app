@@ -100,20 +100,17 @@ describe('athlete-calendar — courses et intensités', () => {
   });
 
   /**
-   * La couleur d'une séance est celle de son type — l'échelle d'intensité que le produit emploie
-   * déjà pour ses pastilles de zone. En inventer une seconde donnerait deux vocabulaires de
-   * couleur dans le même écran pour dire la même chose.
+   * Les couleurs de zone sont réservées à l'intensité (badges Z1…Z5, profil de séance) : un type
+   * qui les empruntait faisait lire « Z4 » sur une séance au seuil écrite autrement. L'intensité
+   * se lit maintenant sur le profil ; le type garde une gamme à lui, distincte des zones.
    */
-  it('donne à chaque intensité sa couleur, de la récupération au fractionné', () => {
+  it('ne colore plus les types avec les couleurs de zone', () => {
     const couleurs = (['RECOVERY', 'ENDURANCE', 'TEMPO', 'THRESHOLD', 'INTERVALS'] as const)
       .map((type) => component.typeColor(workout({ type })));
 
-    expect(couleurs).toEqual([
-      'var(--zone-1)', 'var(--zone-2)', 'var(--zone-3)', 'var(--zone-4)', 'var(--zone-5)',
-    ]);
-    // Deux intensités voisines ne doivent jamais retomber sur la même couleur : c'est tout
-    // l'intérêt, distinguer la séance dure du footing sans avoir à lire l'étiquette.
-    expect(new Set(couleurs).size).toBe(5);
+    for (const c of couleurs) expect(c).not.toMatch(/--zone-/);
+    // Footing et séance dure restent distinguables d'un coup d'œil.
+    expect(couleurs[1]).not.toBe(couleurs[4]);
   });
 
   /** La course garde sa couleur propre : elle n'est pas une intensité de plus. */
