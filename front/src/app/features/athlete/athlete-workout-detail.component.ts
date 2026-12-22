@@ -1,4 +1,6 @@
 import { workoutColor } from '../../core/utils/session-color';
+import { SessionProfileComponent } from '../../shared/components/session-profile/session-profile.component';
+import { ProfileSegment, profileFromCalculated, profileFromSteps } from '../../shared/components/session-profile/session-profile.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -75,7 +77,9 @@ const SOURCE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-athlete-workout-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, 
+  imports: [
+    SessionProfileComponent,
+    DecimalPipe,
     DatePipe,
     RouterLink,
     IconComponent,
@@ -126,9 +130,11 @@ const SOURCE_LABELS: Record<string, string> = {
               }}</span>
               <h1 class="wd-title">{{ w.title }}</h1>
               <div class="wd-tags">
-                <span class="badge" [class]="statusBadge[w.status]">{{
-                  statusLabels[w.status]
-                }}</span>
+                @if (w.status !== 'PLANNED') {
+                  <span class="badge" [class]="statusBadge[w.status]">{{
+                    statusLabels[w.status]
+                  }}</span>
+                }
                 <span class="wd-type"
                   ><app-icon [name]="typeIcon()" [size]="14" />
                   {{ typeLabels[w.type] }}</span
@@ -140,6 +146,10 @@ const SOURCE_LABELS: Record<string, string> = {
                   >
                 }
               </div>
+              <!-- La forme de la séance, la même que sur « Aujourd'hui » : on la reconnaît. -->
+              @if (profile().length) {
+                <app-session-profile class="wd-profile" [segments]="profile()" />
+              }
             </header>
 
             <!-- 1. Ce que ça a donné. Réalisé en grand, prévu juste en dessous. -->
@@ -365,6 +375,7 @@ const SOURCE_LABELS: Record<string, string> = {
   `,
   styles: [
     `
+      .wd-profile { margin-top: var(--sp-3); color: var(--ink-3); }
       /* padding-top : safe-area de la coquille athlète (PWA) — sinon le titre passe sous l'heure. */
       .wd {
         max-width: 560px;
@@ -580,6 +591,10 @@ export class AthleteWorkoutDetailComponent implements OnInit {
   readonly statusBadge = STATUS_BADGE;
   readonly typeLabels = WORKOUT_TYPE_LABELS;
 
+  readonly profile = computed<ProfileSegment[]>(() => {
+    const fromRx = profileFromCalculated(this.prescription()?.calculated);
+    return fromRx.length ? fromRx : profileFromSteps(this.workout()?.steps ?? []);
+  });
   readonly prescriptionHasContent = computed(() => {
     // Illisible : la carte reste, c'est elle qui porte l'avertissement.
     if (this.prescription()?.unreadable) return true;

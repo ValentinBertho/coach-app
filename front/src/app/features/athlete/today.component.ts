@@ -1,4 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { SessionProfileComponent } from '../../shared/components/session-profile/session-profile.component';
+import { ProfileSegment, profileDurationLabel, profileFromCalculated, profileFromSteps } from '../../shared/components/session-profile/session-profile.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -78,6 +80,7 @@ type State = 'loading' | 'ready' | 'error';
     RouterLink,
     OfflineBannerComponent,
     IntensityZoneBadgeComponent,
+    SessionProfileComponent,
     WorkoutFeedbackSheetComponent,
     CoursePrescriptionViewComponent,
     MorningCheckInComponent,
@@ -105,6 +108,22 @@ export class TodayComponent implements OnInit {
    * allure prescrite n'a pas de distance calculable : le total ne comptait alors que ses blocs
    * chiffrables et pouvait annoncer « 0,1 km » pour une heure de course.
    */
+  /** Durée annoncée par le coach, sinon celle du profil (estimée, d'où le « ≈ »). */
+  durationLabel(w: Workout): string {
+    if (w.targetDurationS) return profileDurationLabel(w.targetDurationS);
+    const segs = this.profiles()[w.id] ?? [];
+    const total = segs.reduce((t, x) => t + x.durationS, 0);
+    return total > 0 ? `≈ ${profileDurationLabel(total)}` : '';
+  }
+  /** « ≈ 9 km » → « ≈ 9 » et « km » : le chiffre en grand, l'unité en petit. */
+  num(label: string): string {
+    const i = label.search(/\s(km|min|h\b)/);
+    return i < 0 ? label : label.slice(0, i);
+  }
+  unit(label: string): string {
+    const i = label.search(/\s(km|min|h\b)/);
+    return i < 0 ? '' : label.slice(i + 1);
+  }
   volumeLabel(w: Workout): string {
     return plannedVolumeLabel(
       plannedVolume(w.targetDistanceM, w.targetDurationS, this.referencePace()),
@@ -220,6 +239,17 @@ export class TodayComponent implements OnInit {
   rxFor(workoutId: string): WorkoutPrescription | null {
     return this.courseRx()[workoutId] ?? null;
   }
+
+  /** Profil de chaque séance du jour, calculé une fois par chargement (et non à chaque rendu). */
+  readonly profiles = computed<Record<string, ProfileSegment[]>>(() => {
+    const out: Record<string, ProfileSegment[]> = {};
+    for (const w of this.workouts()) {
+      const calc = this.courseRx()[w.id]?.calculated;
+      const fromRx = profileFromCalculated(calc);
+      out[w.id] = fromRx.length ? fromRx : profileFromSteps(w.steps ?? []);
+    }
+    return out;
+  });
   /** Une séance attend-elle encore un retour ? (PLANNED ou PARTIAL) */
   needsFeedback(w: Workout): boolean {
     return needsFeedback(w);

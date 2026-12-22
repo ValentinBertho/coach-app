@@ -19,11 +19,9 @@ export class ThemeService {
   /**
    * L'utilisateur a-t-il <b>choisi</b> son thème, ou n'a-t-il simplement jamais rien dit ?
    *
-   * <p>La distinction compte pour le portail athlète, dont la peau sombre est un parti pris
-   * d'immersion et non un défaut hérité du système. Tant que rien n'a été choisi, ce parti pris
-   * tient ; dès qu'un athlète exprime une préférence, c'est la sienne qui s'applique — y compris
-   * « Système ». Sans ce drapeau, ouvrir le choix aux athlètes aurait éclairci du jour au
-   * lendemain le portail de tous ceux qui n'ont rien demandé.</p>
+   * <p>Le portail athlète s'en servait pour imposer le sombre tant que rien n'était choisi ; il
+   * suit désormais le mode « Système » comme le reste. Le drapeau reste exposé pour les écrans
+   * qui voudraient distinguer un choix explicite d'un réglage hérité.</p>
    */
   readonly chosen = signal(this.hasStored());
 

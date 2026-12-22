@@ -1,4 +1,6 @@
 import { DecimalPipe } from '@angular/common';
+import { SessionProfileComponent } from '../session-profile/session-profile.component';
+import { ProfileSegment, profileFromSteps } from '../session-profile/session-profile.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -83,6 +85,7 @@ const SOURCE_LABELS: Record<string, string> = {
     RpeScaleSelectorComponent,
     FeelSelectorComponent,
     InjuryPickerComponent,
+    SessionProfileComponent,
   ],
   template: `
     <app-bottom-sheet [(open)]="open" [title]="sheetTitle()">
@@ -94,6 +97,9 @@ const SOURCE_LABELS: Record<string, string> = {
           <div class="fb__lead">
             <span class="fb__lead-date metric">{{ dateLabel() }}</span>
             <span class="fb__lead-title">{{ w.title }}</span>
+            @if (profile().length) {
+              <app-session-profile class="fb__lead-profile" [segments]="profile()" [compact]="true" />
+            }
           </div>
 
           <!-- Activité rapprochée : les faits sont déjà là, l'athlète n'a qu'à confirmer.
@@ -302,6 +308,7 @@ const SOURCE_LABELS: Record<string, string> = {
   `,
   styles: [
     `
+      .fb__lead-profile { margin-top: var(--sp-2); }
       .fb {
         display: flex;
         flex-direction: column;
@@ -316,10 +323,13 @@ const SOURCE_LABELS: Record<string, string> = {
         gap: 2px;
         padding: var(--sp-3);
         border-radius: var(--radius);
-        background: var(--primary);
-        color: var(--on-primary);
+        /* Même bloc nuit que la séance sur « Aujourd'hui » : on note bien la séance qu'on a vue. */
+        background: var(--night);
+        color: var(--night-text);
       }
       .fb__lead-date {
+        color: var(--primary-light);
+        font-family: var(--font-data);
         font-size: var(--text-xs);
         font-weight: 700;
         text-transform: uppercase;
@@ -460,6 +470,8 @@ export class WorkoutFeedbackSheetComponent {
   readonly open = model(false);
   /** Séance visée. `openFor()` la positionne en même temps que les champs. */
   readonly workout = model<Workout | null>(null);
+  /** Forme de la séance notée (format « pas ») : la même silhouette que sur « Aujourd'hui ». */
+  readonly profile = computed<ProfileSegment[]>(() => profileFromSteps(this.workout()?.steps ?? []));
   /** Séance mise à jour (optimiste hors ligne) : l'appelant rafraîchit sa liste. */
   readonly saved = output<Workout>();
 

@@ -22,9 +22,8 @@ import {
  * L'athlète, lui, n'avait aucun choix du tout — son portail était sombre, point. Le même
  * réglage sert donc les deux, écrit une fois.</p>
  *
- * <p>« Système » suit <code>prefers-color-scheme</code> et reste le comportement par défaut du
- * coach ; le portail athlète, lui, garde sa peau sombre tant que rien n'a été choisi
- * (cf. {@link ThemeService.chosen}).</p>
+ * <p>« Système » suit <code>prefers-color-scheme</code> : c'est le comportement par défaut, pour
+ * le coach comme pour l'athlète.</p>
  */
 @Component({
   selector: 'app-theme-picker',

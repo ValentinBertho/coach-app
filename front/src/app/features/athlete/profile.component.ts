@@ -223,13 +223,12 @@ interface LtPoint {
             <app-push-test-button />
           </div>
 
-          <!-- Thème : le portail est sombre par défaut — c'est un parti pris d'immersion, pas
-               une fatalité. On lit sa séance dehors en plein soleil comme le soir au lit, et le
-               coach avait ce réglage depuis toujours. -->
+          <!-- Thème : par défaut le portail suit le téléphone (« Système »). On lit sa séance
+               dehors en plein soleil comme le soir au lit : chacun force le sien s'il veut. -->
           <div class="theme-row">
             <app-theme-picker
               label="Thème de l'application"
-              hint="Sombre par défaut. « Système » suit les réglages de ton téléphone."
+              hint="Par défaut, « Système » suit les réglages de ton téléphone."
             />
           </div>
 
