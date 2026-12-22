@@ -5,7 +5,17 @@ import {
   DragDropModule,
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
-import { Observable, defer, forkJoin, of, switchMap, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  defer,
+  firstValueFrom,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -146,6 +156,15 @@ interface ClipEntry extends ChipRef {
    * <b>affichée</b>, snapshot compris. On le garde parce qu'il dit d'où elle vient.</p>
    */
   readonly sourceSessionId: string | null;
+  /** Nom affiché : il dit si celui qui va recevoir la séance l'a déjà ce jour-là. */
+  readonly title: string;
+}
+
+/** Une séance à donner à un athlète du groupe, à une date. */
+interface GroupPaste {
+  readonly row: GroupCalendarRow;
+  readonly entry: ClipEntry;
+  readonly date: string;
 }
 
 /** Une séance créée par un collage, et chez qui — de quoi l'annuler. */
@@ -218,6 +237,16 @@ interface WeekRow {
 function avg1(values: (number | null | undefined)[]): number | null {
   const v = values.filter((x): x is number => x != null);
   return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
+}
+
+/** Même séance chez le même athlète, le même jour : la recoller ferait un doublon. */
+function pasteKey(athleteId: string, e: ClipEntry, date: string): string {
+  return [athleteId, e.kind, date, e.title.trim().toLowerCase()].join('|');
+}
+
+/** « 1 séance », « 12 séances ». */
+function count(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n > 1 ? many : one}`;
 }
 
 const REASON_META: Record<
@@ -810,50 +839,43 @@ export class CalendarComponent implements OnInit, OnDestroy {
       this.toast.info('Choisis une autre semaine que celle affichée.');
       return;
     }
-    const rows = this.groupRows().filter((r) => r.canWrite && this.rowEntries(r).length);
-    const total = rows.reduce((n, r) => n + this.rowEntries(r).length, 0);
-    if (!total) {
-      this.toast.info('Aucune séance à dupliquer cette semaine.');
-      return;
-    }
-    const ok = await this.confirm.ask({
-      title: 'Dupliquer la semaine du groupe',
-      message:
-        `Recopier ${total} séance(s) de ${rows.length} athlète(s) vers la semaine du ` +
-        `${this.fmtDate(target)} ? Chacun garde ses propres séances ; celles déjà présentes restent.`,
-      confirmLabel: 'Dupliquer',
-    });
-    if (!ok) return;
-    const created: Created[] = [];
-    const run = () =>
-      defer(() => {
-        created.length = 0;
-        return this.all(
-          rows.flatMap((r) =>
-            this.pasteSources(this.rowEntries(r), target, source).map((src) =>
-              this.pasteOne(src, r.athleteId, created),
-            ),
-          ),
-        );
-      });
-    run().subscribe({
-      next: () => {
-        this.anchor.set(new Date(target + 'T00:00:00'));
-        this.refreshAll();
-        this.commit(
-          {
-            label: 'la duplication de la semaine du groupe',
-            undo: () => this.all(created.map((c) => this.removeCreated(c))),
-            redo: () => run(),
-          },
-          `${total} séance(s) recopiée(s) sur la semaine du ${this.fmtDate(target)}`,
-        );
+    await this.pasteToGroup(
+      this.groupRows()
+        .filter((r) => r.canWrite)
+        .flatMap((row) =>
+          this.pasteSources(this.rowEntries(row), target, source).map((src) => ({ row, ...src })),
+        ),
+      {
+        title: 'Dupliquer la semaine du groupe',
+        what: `La semaine de chacun est recopiée vers celle du ${this.fmtDate(target)}`,
+        confirm: 'Dupliquer',
+        label: 'la duplication de la semaine du groupe',
+        show: target,
       },
-      error: () => {
-        this.refreshAll();
-        this.toast.error('Duplication impossible.');
+    );
+  }
+
+  /**
+   * Donne la semaine affichée d'un athlète à tous les autres, d'un seul geste. Il fallait la
+   * copier depuis sa ligne, puis trouver « Coller » dans le menu d'une autre.
+   */
+  async ctxGroupGiveRowWeek(): Promise<void> {
+    const row = this.groupWeekMenu()?.row;
+    this.closeGroupWeekMenu();
+    if (!row) return;
+    const monday = this.weekDates()[0].date;
+    const entries = this.rowEntries(row);
+    await this.pasteToGroup(
+      this.groupRows()
+        .filter((r) => r.canWrite && r.athleteId !== row.athleteId)
+        .flatMap((r) => this.pasteSources(entries, monday, monday).map((src) => ({ row: r, ...src }))),
+      {
+        title: `Donner la semaine de ${row.firstName} à tout le groupe`,
+        what: `Semaine du ${this.fmtDate(monday)}, avec les allures de chacun`,
+        confirm: 'Donner la semaine',
+        label: 'la semaine donnée au groupe',
       },
-    });
+    );
   }
 
   /** Lundi suivant la semaine affichée, valeur par défaut du champ « Dupliquer vers ». */
@@ -1489,6 +1511,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
       athleteId: row.athleteId,
       date: chip.scheduledDate,
       sourceSessionId: isStrength ? (strength.sourceSessionId ?? null) : null,
+      title: chip.title,
     };
   }
 
@@ -1591,54 +1614,122 @@ export class CalendarComponent implements OnInit, OnDestroy {
       return;
     }
     const rows = this.groupRows().filter((r) => r.canWrite);
-    const skipped = this.groupRows().length - rows.length;
     if (!rows.length) {
       this.toast.warning('Aucun athlète du groupe n’est modifiable.');
       return;
     }
 
+    const at = this.pasteAnchor(date);
+    await this.pasteToGroup(
+      rows.flatMap((row) =>
+        this.pasteSources(entries, at.target, at.base).map((src) => ({ row, ...src })),
+      ),
+      {
+        title: 'Coller pour tout le groupe',
+        what:
+          `« ${this.clipboardLabel()} », ${at.base ? 'semaine du' : 'le'} ` +
+          `${this.fmtDate(at.target)}, avec les allures de chacun`,
+        confirm: 'Coller',
+        label: 'le collage sur le groupe',
+      },
+    );
+  }
+
+  /**
+   * Ajoute des séances à plusieurs athlètes : le bout commun de tout ce qui remplit un groupe.
+   *
+   * <p><b>Jamais deux fois la même.</b> Celui qui a déjà la séance ce jour-là la garde telle quelle
+   * — la version de l'athlète dont on part, une adaptation, un collage refait par sécurité. On relit
+   * le calendrier du serveur : la semaine visée n'est pas toujours celle affichée.</p>
+   *
+   * <p><b>Un refus n'arrête pas les autres</b>, et ce qui est passé reste annulable. Relancer le
+   * même geste ne complète alors que ce qui manque.</p>
+   */
+  private async pasteToGroup(
+    wanted: GroupPaste[],
+    say: { title: string; what: string; confirm: string; label: string; show?: string },
+  ): Promise<void> {
+    if (!wanted.length) {
+      this.toast.info('Aucune séance à recopier.');
+      return;
+    }
+    const dates = wanted.map((g) => g.date).sort();
+    this.groupScheduling.set(true);
+    let plan: GroupPaste[];
+    try {
+      const { athletes } = await firstValueFrom(
+        this.groupService.calendar(this.selectedGroupId, dates[0], dates[dates.length - 1]),
+      );
+      const has = new Set(
+        athletes.flatMap((r) =>
+          [...r.workouts, ...r.strength]
+            .map((c) => this.groupEntry(r, c))
+            .map((e) => pasteKey(r.athleteId, e, e.date)),
+        ),
+      );
+      plan = wanted.filter((g) => !has.has(pasteKey(g.row.athleteId, g.entry, g.date)));
+    } catch {
+      this.toast.error('Le calendrier du groupe n’a pas pu être relu. Rien n’a été ajouté.');
+      return;
+    } finally {
+      this.groupScheduling.set(false);
+    }
+    if (!plan.length) {
+      this.toast.info('Tout le monde a déjà ces séances.');
+      return;
+    }
+
+    const kept = wanted.length - plan.length;
+    const locked = this.groupRows().filter((r) => !r.canWrite).map((r) => r.firstName);
+    const athletes = new Set(plan.map((g) => g.row.athleteId)).size;
     const ok = await this.confirm.ask({
-      title: 'Coller pour tout le groupe',
+      title: say.title,
       message:
-        `Donner « ${this.clipboardLabel()} » à ${rows.length} athlète(s) le ` +
-        `${this.fmtDate(this.pasteAnchor(date).target)} ?`,
-      confirmLabel: 'Coller',
+        `${say.what}. ${count(plan.length, 'séance')} pour ${count(athletes, 'athlète')}.` +
+        (kept ? ` ${count(kept, 'séance')} déjà au calendrier : pas de doublon.` : '') +
+        (locked.length ? ` Lecture seule, donc sans changement : ${namesLabel(locked)}.` : ''),
+      confirmLabel: say.confirm,
     });
     if (!ok) return;
 
-    // Un seul lot, une seule entrée d'annulation : le coach a fait un geste, il doit pouvoir le
-    // défaire d'un geste — pas athlète par athlète.
     const created: Created[] = [];
-    const at = this.pasteAnchor(date);
-    const sourcesFor = (athleteId: string) =>
-      this.pasteSources(entries, at.target, at.base).map((src) =>
-        this.pasteOne(src, athleteId, created),
+    const paste = (g: GroupPaste) => this.pasteOne(g, g.row.athleteId, created);
+
+    this.groupScheduling.set(true);
+    const attempts = this.groupSessions.every(plan, (g) =>
+      paste(g).pipe(
+        map(() => true),
+        catchError(() => of(false)),
+      ),
+    );
+    attempts.subscribe((passes) => {
+      this.groupScheduling.set(false);
+      if (say.show && created.length) this.anchor.set(new Date(say.show + 'T00:00:00'));
+      this.refreshAll();
+      if (!created.length) {
+        this.toast.error('Rien n’a pu être ajouté. Réessaie dans un instant.');
+        return;
+      }
+      const passed = plan.filter((_, i) => passes[i]);
+      const failed = plan.filter((_, i) => !passes[i]);
+      this.commit(
+        {
+          label: say.label,
+          undo: () => this.groupSessions.every(created, (c) => this.removeCreated(c)),
+          redo: () =>
+            defer(() => {
+              created.length = 0;
+              return this.groupSessions.every(passed, paste);
+            }),
+        },
+        `${count(created.length, 'séance ajoutée', 'séances ajoutées')} au calendrier du groupe`,
       );
-    const run = () =>
-      defer(() => {
-        created.length = 0;
-        return this.all(rows.flatMap((r) => sourcesFor(r.athleteId)));
-      });
-    run().subscribe({
-      next: () => {
-        this.refreshAll();
-        const note =
-          skipped > 0
-            ? ` — ${skipped} athlète(s) ignoré(s) (lecture seule)`
-            : '';
-        this.commit(
-          {
-            label: 'le collage sur le groupe',
-            undo: () => this.all(created.map((c) => this.removeCreated(c))),
-            redo: () => run(),
-          },
-          `${this.clipboardLabel()} collée pour ${rows.length} athlète(s)${note}`,
+      if (failed.length) {
+        const names = [...new Set(failed.map((g) => g.row.firstName))];
+        this.toast.error(
+          `Incomplet chez ${namesLabel(names)} : refais le même geste, seul ce qui manque sera ajouté.`,
         );
-      },
-      error: () => {
-        this.refreshAll();
-        this.toast.error('Collage impossible.');
-      },
+      }
     });
   }
 
@@ -3324,6 +3415,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
           athleteId,
           date: w.scheduledDate,
           sourceSessionId: null,
+          title: w.title,
         })),
       ...this.strength()
         .filter((x) => inWeek(x.scheduledDate))
@@ -3333,6 +3425,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
           athleteId,
           date: x.scheduledDate,
           sourceSessionId: x.sourceSessionId ?? null,
+          title: x.title,
         })),
     ];
   }
@@ -3654,6 +3747,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   /** Résout des positions de la grille athlète en entrées autoportantes. */
   private entriesFor(picked: readonly ChipPosition[]): ClipEntry[] {
     const strengthById = new Map(this.strength().map((x) => [x.id, x]));
+    const workoutById = new Map(this.workouts().map((x) => [x.id, x]));
     return picked.map((p) => ({
       kind: p.kind,
       id: p.id,
@@ -3663,6 +3757,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
         p.kind === 'strength'
           ? (strengthById.get(p.id)?.sourceSessionId ?? null)
           : null,
+      title: strengthById.get(p.id)?.title ?? workoutById.get(p.id)?.title ?? '',
     }));
   }
 
@@ -4317,6 +4412,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
           athleteId: this.selectedAthleteId,
           date: m.session.scheduledDate,
           sourceSessionId: m.session.sourceSessionId ?? null,
+          title: m.session.title,
         },
       ],
       m.session.title,
@@ -4493,6 +4589,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
           athleteId: this.selectedAthleteId,
           date: s.scheduledDate,
           sourceSessionId: s.sourceSessionId ?? null,
+          title: s.title,
         },
       ],
       this.selectedAthleteId,

@@ -7,6 +7,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { ICONS } from '../../app.config';
 import { Workout } from '../../core/models/workout.model';
 import { GroupCalendarRow } from '../../core/services/training-group.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { CalendarComponent } from './calendar.component';
 
 /**
@@ -131,5 +132,74 @@ describe('calendrier — copier-coller en vue groupe', () => {
 
     expect(component.clipboard().entries.length).toBe(1);
     expect(component.clipboard().entries[0].id).toBe('w1');
+  });
+
+  describe('donner la semaine d’un athlète à tout le groupe', () => {
+    const PAUL = 'ath-paul';
+    let monday: string;
+    let confirm: jasmine.Spy;
+    const settle = () => new Promise((r) => setTimeout(r));
+    const calendar = () => http.expectOne((r) =>
+      r.url.endsWith('/groups/g1/calendar') && r.params.get('from') === monday && r.params.get('to') === monday);
+    const copies = () => http.match((r) => r.method === 'POST' && /copy-from/.test(r.url));
+
+    beforeEach(() => {
+      component.selectedGroupId = 'g1';
+      monday = component.weekDates()[0].date;
+      component.groupRows.set([
+        row(MARC, 'Marc', [seance('w1', MARC, monday)]),
+        row(JULIE, 'Julie', []),
+        row(PAUL, 'Paul', []),
+      ]);
+      confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
+      component.groupWeekMenu.set({ x: 0, y: 0, row: component.groupRows()[0] });
+    });
+
+    it('la recopie chez les autres, sans toucher à celui dont on part', async () => {
+      void component.ctxGroupGiveRowWeek();
+      calendar().flush({ athletes: component.groupRows() });
+      await settle();
+
+      const sent = copies();
+      expect(sent.map((r) => r.request.url.includes(MARC))).toEqual([false, false]);
+      expect(sent.length).toBe(2);
+      sent.forEach((r, i) => r.flush({ id: `n${i}` }));
+      expect(component.canUndo()).toBeTrue();
+    });
+
+    it('ne double pas une séance déjà là, et le dit', async () => {
+      void component.ctxGroupGiveRowWeek();
+      calendar().flush({ athletes: [
+        component.groupRows()[0], row(JULIE, 'Julie', [seance('w2', JULIE, monday)]), row(PAUL, 'Paul', []),
+      ] });
+      await settle();
+
+      expect(confirm.calls.mostRecent().args[0].message).toContain('pas de doublon');
+      const sent = copies();
+      expect(sent.length).toBe(1);
+      expect(sent[0].request.url).toContain(PAUL);
+    });
+
+    it('garde annulable ce qui est passé quand un athlète est refusé', async () => {
+      void component.ctxGroupGiveRowWeek();
+      calendar().flush({ athletes: component.groupRows() });
+      await settle();
+      const [julie, paul] = copies();
+      julie.flush(null, { status: 500, statusText: 'KO' });
+      paul.flush({ id: 'n1' });
+
+      expect(component.canUndo()).toBeTrue();
+      component.undoLast();
+      http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith(`/${PAUL}/workouts/n1`));
+    });
+
+    it('n’ajoute rien si le calendrier du groupe n’a pas pu être relu', async () => {
+      void component.ctxGroupGiveRowWeek();
+      calendar().flush(null, { status: 500, statusText: 'KO' });
+      await settle();
+
+      expect(confirm).not.toHaveBeenCalled();
+      expect(copies().length).toBe(0);
+    });
   });
 });

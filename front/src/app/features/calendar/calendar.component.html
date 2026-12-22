@@ -432,6 +432,9 @@
       <div class="ctx-menu ctx-menu--wide" [style.left.px]="wm.x" [style.top.px]="wm.y" (click)="$event.stopPropagation()">
         <span class="ctx-title">{{ wm.row ? 'Semaine de ' + wm.row.firstName + ' ' + wm.row.lastName : 'Semaine de tout le groupe' }}</span>
         @if (wm.row) {
+          <button type="button" class="ctx-item" (click)="ctxGroupGiveRowWeek()">
+            <app-icon name="users-round" [size]="14" /> Donner sa semaine à tout le groupe
+          </button>
           <button type="button" class="ctx-item" (click)="ctxGroupCopyRowWeek()">
             <app-icon name="copy" [size]="14" /> Copier sa semaine
           </button>
@@ -448,7 +451,7 @@
           <button type="button" class="ctx-item" (click)="ctxGroupDuplicateWeek(dupTo.value)">
             <app-icon name="calendar-days" [size]="14" /> Dupliquer
           </button>
-          <span class="ctx-hint ctx-hint--block">Pour coller la semaine d'un athlète, copie-la depuis « ⋯ » de sa ligne.</span>
+          <span class="ctx-hint ctx-hint--block">Pour donner la semaine d'un athlète à tous, passe par « ⋯ » au bout de sa ligne.</span>
         }
       </div>
     }

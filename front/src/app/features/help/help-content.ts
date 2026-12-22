@@ -348,6 +348,7 @@ const COACH: HelpGuide = {
           'Dupliquez une semaine entière ou appliquez un mésocycle d\'un coup.',
           'Vues semaine et mois ; le drag & drop est conservé entre les deux.',
           'Vue groupe : clique « + tout le groupe » sur un jour pour donner une séance à chacun, avec ses propres allures.',
+          'Donner la même semaine à tout un groupe : construis-la chez un athlète, puis « ⋯ » au bout de sa ligne et « Donner sa semaine à tout le groupe ». Chacun la reçoit avec ses allures, sans doublon s\'il a déjà une des séances.',
           'Corriger pour tous : clique la séance sur la ligne « Tout le groupe », puis modifie-la, déplace-la ou supprime-la. Un athlète dont tu as adapté la séance garde sa version, sauf si tu coches le contraire.',
           'Corriger pour un seul athlète : clic droit sur sa séance, puis « Modifier pour … seulement ». « Annuler » défait la dernière action, même pour tout le groupe.',
         ] },
