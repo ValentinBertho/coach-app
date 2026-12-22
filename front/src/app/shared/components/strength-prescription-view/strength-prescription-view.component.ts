@@ -3,10 +3,12 @@ import {
   Component,
   computed,
   input,
+  signal,
 } from '@angular/core';
 import {
   BlockType,
   BlockFormat,
+  ExerciseGuidance,
   StrengthBlock,
   StrengthExerciseItem,
   StrengthPrescriptionView,
@@ -22,6 +24,8 @@ import {
   EffortBadgeComponent,
   type EffortKind,
 } from '../effort-badge/effort-badge.component';
+import { IconComponent } from '../icon/icon.component';
+import { VideoEmbedComponent } from '../video-embed/video-embed.component';
 import { RangePrescriptionPillComponent } from '../range-prescription-pill/range-prescription-pill.component';
 
 const BLOCK_LABELS: Record<BlockType, string> = {
@@ -71,7 +75,12 @@ interface BlockRow {
 @Component({
   selector: 'app-strength-prescription-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RangePrescriptionPillComponent, EffortBadgeComponent],
+  imports: [
+    RangePrescriptionPillComponent,
+    EffortBadgeComponent,
+    IconComponent,
+    VideoEmbedComponent,
+  ],
   template: `
     @if (prescription()?.unreadable) {
       <p class="alert alert-danger" role="alert" style="margin: 0;">
@@ -163,6 +172,41 @@ interface BlockRow {
                 </div>
                 @if (ex.item.coachNotes) {
                   <p class="spv__notes">{{ ex.item.coachNotes }}</p>
+                }
+                @if (guidanceOf(ex); as g) {
+                  @let key = b.id + '#' + $index;
+                  <button
+                    type="button"
+                    class="spv__howto-btn"
+                    [attr.aria-expanded]="howToFor() === key"
+                    (click)="howToFor.set(howToFor() === key ? null : key)"
+                  >
+                    <app-icon
+                      [name]="howToFor() === key ? 'chevron-up' : 'chevron-down'"
+                      [size]="14"
+                    />
+                    Comment faire
+                  </button>
+                  @if (howToFor() === key) {
+                    <div class="spv__howto">
+                      <app-video-embed [url]="g.videoUrl" [title]="g.name" />
+                      @if (g.instructions) {
+                        <p>{{ g.instructions }}</p>
+                      }
+                      @if (g.technicalNotes) {
+                        <p>
+                          <app-icon name="target" [size]="13" />
+                          {{ g.technicalNotes }}
+                        </p>
+                      }
+                      @if (g.contraindications) {
+                        <p class="spv__howto-warn">
+                          <app-icon name="alert-triangle" [size]="13" />
+                          {{ g.contraindications }}
+                        </p>
+                      }
+                    </div>
+                  }
                 }
               </div>
             }
@@ -258,6 +302,34 @@ interface BlockRow {
         font-size: var(--text-sm);
         color: var(--ink-2);
       }
+      .spv__howto-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--sp-1);
+        align-self: flex-start;
+        min-height: 32px;
+        padding: 0;
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--primary);
+        font-size: var(--text-sm);
+        font-weight: 700;
+      }
+      .spv__howto {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-2);
+        font-size: var(--text-sm);
+        color: var(--ink-2);
+      }
+      .spv__howto p {
+        margin: 0;
+        white-space: pre-line;
+      }
+      .spv__howto .spv__howto-warn {
+        color: var(--danger-text, var(--danger));
+      }
       .spv__side {
         font-size: var(--text-xs);
         font-weight: 700;
@@ -272,6 +344,11 @@ interface BlockRow {
 export class StrengthPrescriptionViewComponent {
   /** Prescription figée + charges calculées (endpoint `/scheduled/{id}/prescription`). */
   readonly prescription = input<StrengthPrescriptionView | null>(null);
+
+  /** Démonstrations et consignes par exercice ; absentes côté coach, qui les a écrites. */
+  readonly guidance = input<Record<string, ExerciseGuidance>>({});
+  /** Exercice dont « Comment faire » est déplié : un seul à la fois, la séance reste lisible. */
+  readonly howToFor = signal<string | null>(null);
 
   /**
    * Source d'affichage : le calcul backend quand il existe (il porte l'item prescrit ET la
@@ -330,6 +407,15 @@ export class StrengthPrescriptionViewComponent {
   /** Méthode de série en une phrase (« Cluster : 3 blocs de 2 reps… »), vide pour une série standard. */
   method(ex: ExerciseRow): string {
     return describeSetMethod(ex.item.setType, ex.item.setConfig);
+  }
+
+  /** Rien à montrer (ni vidéo, ni consigne) : pas de bouton qui s'ouvrirait sur du vide. */
+  guidanceOf(ex: ExerciseRow): ExerciseGuidance | null {
+    const g = this.guidance()[ex.item.exerciseId];
+    return g &&
+      (g.videoUrl || g.instructions || g.technicalNotes || g.contraindications)
+      ? g
+      : null;
   }
 
   setsLabel(ex: ExerciseRow): string {

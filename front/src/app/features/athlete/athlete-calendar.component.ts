@@ -28,6 +28,7 @@ import {
 import { CalendarNoteService } from '../../core/services/calendar-note.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AddOwnWorkoutComponent } from './add-own-workout.component';
+import { StrengthDetailSheetComponent } from './strength-detail-sheet.component';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Activity } from '../../core/models/activity.model';
@@ -161,6 +162,7 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
     CycleBannerComponent,
     FormsModule,
     AddOwnWorkoutComponent,
+    StrengthDetailSheetComponent,
   ],
   template: `
     <header class="cal-top">
@@ -363,24 +365,26 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
                 </div>
               }
               @for (s of day.strength; track s.id) {
-                <button
-                  type="button"
-                  class="ses ses--strength"
-                  (click)="openMove('strength', s.id, s.title, s.scheduledDate)"
-                >
-                  <span class="ses-main">
-                    <span class="ses-title"
-                      ><app-icon name="dumbbell" [size]="14" />
-                      {{ s.title }}</span
-                    >
-                    @if (s.completed) {
-                      <span class="badge badge-success">Réalisé</span>
-                    }
-                  </span>
-                  <span class="ses-move" aria-hidden="true"
-                    ><app-icon name="move" [size]="13" /> déplacer</span
+                <div class="ses ses--strength">
+                  <button type="button" class="ses-body" (click)="openStrength(s)">
+                    <span class="ses-main">
+                      <span class="ses-title"
+                        ><app-icon name="dumbbell" [size]="14" />
+                        {{ s.title }}</span
+                      >
+                      @if (s.completed) {
+                        <span class="badge badge-success">Réalisé</span>
+                      }
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="ses-move-btn"
+                    (click)="openMove('strength', s.id, s.title, s.scheduledDate)"
                   >
-                </button>
+                    <app-icon name="move" [size]="13" /> déplacer
+                  </button>
+                </div>
               }
               <!-- Sorties réellement effectuées. Celles qui ne sont rattachées à aucune séance
                  portent « hors programme » : c'est l'information que l'agenda taisait. -->
@@ -565,23 +569,25 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
             </div>
           }
           @for (s of d.strength; track s.id) {
-            <button
-              type="button"
-              class="ses ses--strength"
-              (click)="openMove('strength', s.id, s.title, s.scheduledDate)"
-            >
-              <span class="ses-main">
-                <span class="ses-title"
-                  ><app-icon name="dumbbell" [size]="14" /> {{ s.title }}</span
-                >
-                @if (s.completed) {
-                  <span class="badge badge-success">Réalisé</span>
-                }
-              </span>
-              <span class="ses-move" aria-hidden="true"
-                ><app-icon name="move" [size]="13" /> déplacer</span
+            <div class="ses ses--strength">
+              <button type="button" class="ses-body" (click)="openStrength(s)">
+                <span class="ses-main">
+                  <span class="ses-title"
+                    ><app-icon name="dumbbell" [size]="14" /> {{ s.title }}</span
+                  >
+                  @if (s.completed) {
+                    <span class="badge badge-success">Réalisé</span>
+                  }
+                </span>
+              </button>
+              <button
+                type="button"
+                class="ses-move-btn"
+                (click)="openMove('strength', s.id, s.title, s.scheduledDate)"
               >
-            </button>
+                <app-icon name="move" [size]="13" /> déplacer
+              </button>
+            </div>
           }
           @for (a of d.activities; track a.id) {
             <button
@@ -880,6 +886,11 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
         </div>
       }
     </app-bottom-sheet>
+
+    <!-- Contenu (lecture seule) d'une séance de renfo -->
+    <app-strength-detail-sheet
+      (move)="openMove('strength', $event.id, $event.title, $event.scheduledDate)"
+    />
 
     <!-- Feuille de ressenti partagée avec « Aujourd'hui » et l'historique. -->
     <app-workout-feedback-sheet (saved)="onFeedbackSaved($event)" />
@@ -1330,11 +1341,6 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
         flex-wrap: wrap;
         gap: var(--sp-1);
       }
-      .ses-move {
-        font-size: var(--text-xs);
-        color: var(--ink-3);
-        font-weight: 600;
-      }
       .ses-mine {
         padding: 2px 8px;
         border-radius: var(--radius-full);
@@ -1621,6 +1627,7 @@ export class AthleteCalendarComponent implements OnInit {
   /** Feuille de ressenti partagée (même parcours que « Aujourd'hui »). */
   private readonly feedbackSheet = viewChild(WorkoutFeedbackSheetComponent);
 
+  private readonly strengthSheet = viewChild.required(StrengthDetailSheetComponent);
   readonly moveOpen = signal(false);
   readonly moveTarget = signal<MoveTarget | null>(null);
   readonly detailOpen = signal(false);
@@ -2220,6 +2227,12 @@ export class AthleteCalendarComponent implements OnInit {
     this.dayOpen.set(false);
     this.moveTarget.set({ kind, id, title, date });
     this.moveOpen.set(true);
+  }
+
+  /** Lire une séance de renfo, même des jours à l'avance : matériel et charges se préparent. */
+  openStrength(s: ScheduledStrength): void {
+    this.dayOpen.set(false);
+    this.strengthSheet().show(s);
   }
 
   /**

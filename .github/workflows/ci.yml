@@ -51,6 +51,24 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          # Clé propre à ce job. Il partageait la sienne avec le job « bout en bout », plus rapide,
+          # qui enregistrait donc le cache en premier — sans les plugins qu'il n'utilise pas (clean,
+          # surefire). Ce job les retéléchargeait à chaque passage, et un refus de Maven Central
+          # (429) suffisait à le faire échouer, donc à bloquer le déploiement du back.
+          cache-dependency-path: |
+            back/pom.xml
+            .github/workflows/ci.yml
+
+      # Seul le téléchargement se réessaie, jamais les tests. Un dernier échec n'arrête rien ici :
+      # l'étape suivante dira précisément ce qui manque.
+      - name: Dépendances Maven (réessaie si Maven Central refuse)
+        run: |
+          for attente in 20 60 120 0; do
+            mvn -B -ntp -q -U dependency:go-offline && exit 0
+            echo "Téléchargement incomplet, nouvel essai dans ${attente} s"
+            sleep "$attente"
+          done
+          echo "::warning::Dépendances Maven incomplètes après 4 essais"
 
       - name: Build & test (Liquibase sur H2)
         run: mvn -B -ntp clean verify

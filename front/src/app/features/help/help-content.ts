@@ -98,10 +98,11 @@ const ATHLETE: HelpGuide = {
       blocks: [
         { kind: 'text', text: 'C\'est l\'écran qui s\'ouvre quand tu lances l\'application : ton mois entier, une case par jour, avec la durée et la distance de chaque séance. Les flèches changent de mois, la boucle revient à aujourd\'hui, et le jour même est entouré.' },
         { kind: 'text', text: 'Touche un jour pour l\'ouvrir : tu y trouves le détail de chaque séance, ses blocs et ses cibles, le bouton pour la déplacer, et tes sorties réellement effectuées. La bascule « Semaine » donne la même chose en liste verticale, jour après jour.' },
+        { kind: 'text', text: 'Une séance de renforcement se lit aussi à l\'avance : touche-la pour voir les exercices, les charges et « Comment faire », et préparer ton matériel. Le jour même, tu la démarres depuis « Aujourd\'hui » ou depuis cette fenêtre.' },
         { kind: 'text', text: 'Trois lectures, au choix : « Prévu » (le programme de ton coach), « Réalisé » (tes sorties réelles, y compris celles qui n\'étaient pas prévues — une course, un footing improvisé), et « Les deux » pour comparer d\'un coup d\'œil. Une sortie qui ne correspond à aucune séance est marquée « hors programme » ; touche-la pour ouvrir son détail.' },
         { kind: 'text', text: 'Tu peux déplacer une séance (par exemple décaler la sortie longue d\'un jour) :' },
         { kind: 'steps', items: [
-          'Touche la séance à déplacer.',
+          'Touche « déplacer » sous la séance.',
           'Dans la fenêtre qui s\'ouvre, choisis le nouveau jour.',
           'C\'est fait — ton coach voit le changement.',
         ] },
