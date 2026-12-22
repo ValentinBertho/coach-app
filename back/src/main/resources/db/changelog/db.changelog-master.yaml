@@ -291,3 +291,5 @@ databaseChangeLog:
       file: db/changelog/changes/139-pilotage-croissance.yaml
   - include:
       file: db/changelog/changes/140-messagerie-admin.yaml
+  - include:
+      file: db/changelog/changes/141-distances-bibliotheque.yaml

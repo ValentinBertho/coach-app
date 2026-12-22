@@ -82,6 +82,15 @@ public class WeekOutlookEngine {
         if (total <= 0) {
             return new WeekOutlook(0, chronicWeeklyUa, null, null, hard, Level.CALM, null);
         }
+        long unknown = sessions.stream().filter(s -> s.loadUa() == null).count();
+        if (unknown > 0) {
+            // Une séance de charge inconnue n'est pas une séance de charge nulle : la compter zéro
+            // annonçait « −83 %, semaine de décharge » sur une semaine ordinaire. La somme est
+            // partielle, donc on la dit telle quelle, sans la comparer.
+            return new WeekOutlook(total, round(chronicWeeklyUa), null, null, hard, Level.NORMAL,
+                    total + " UA prévues, sans compter " + unknown + " séance" + s((int) unknown)
+                            + " de charge inconnue.");
+        }
         if (!chronicReady || chronicWeeklyUa <= 0) {
             // Sans charge chronique fiable, on énonce le fait sans le juger. Un « +340 % » sur un
             // athlète qui vient de commencer serait faux, et le premier chiffre faux discrédite

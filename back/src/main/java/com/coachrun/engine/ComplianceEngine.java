@@ -138,6 +138,33 @@ public class ComplianceEngine {
     private static final double MIN_VOLUME_RATIO = 0.5;
     private static final double MAX_VOLUME_RATIO = 1.8;
 
+    /** Découpes automatiques usuelles d'une montre : le kilomètre et le mile. */
+    private static final int[] AUTO_LAP_M = {1000, 1609};
+    /** Écart toléré autour de la découpe : une montre arrondit de quelques mètres. */
+    private static final double AUTO_LAP_TOLERANCE = 0.02;
+    /** Sous ce nombre de tours, une distance ronde peut être un hasard. */
+    private static final int AUTO_LAP_MIN_LAPS = 3;
+
+    /**
+     * La montre a-t-elle découpé la sortie toute seule, à intervalle régulier ?
+     *
+     * <p>Tous les tours font alors un kilomètre (ou un mile), sauf le dernier, qui est le reste. Une
+     * séance découpée au bouton contient au moins ses récupérations, d'une autre longueur.</p>
+     */
+    public static boolean automaticLaps(List<RealizedLap> laps) {
+        if (laps == null || laps.size() < AUTO_LAP_MIN_LAPS) {
+            return false;
+        }
+        List<RealizedLap> full = laps.subList(0, laps.size() - 1);
+        for (int unit : AUTO_LAP_M) {
+            if (full.stream().allMatch(l -> l.distanceM() != null
+                    && Math.abs(l.distanceM() - unit) <= unit * AUTO_LAP_TOLERANCE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public SessionCompliance evaluate(List<PrescribedEffort> prescribed, List<RealizedLap> laps) {
         if (prescribed == null || prescribed.isEmpty() || laps == null || laps.isEmpty()) {
             return SessionCompliance.empty();

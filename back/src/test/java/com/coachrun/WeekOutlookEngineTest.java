@@ -75,4 +75,15 @@ class WeekOutlookEngineTest {
     private PlannedSession session(int dayOffset, int loadUa, int rpe) {
         return new PlannedSession(MONDAY.plusDays(dayOffset), loadUa, rpe);
     }
+
+    /** Une séance sans charge connue ne vaut pas zéro : pas de « décharge » sur une semaine ordinaire. */
+    @Test
+    void anUnknownLoadForbidsTheComparison() {
+        var outlook = engine.compute(List.of(
+                session(0, 80, 3), new PlannedSession(MONDAY.plusDays(2), null, 7)), 1500, true);
+
+        assertThat(outlook.deltaPct()).isNull();
+        assertThat(outlook.level()).isEqualTo(Level.NORMAL);
+        assertThat(outlook.sentence()).isEqualTo("80 UA prévues, sans compter 1 séance de charge inconnue.");
+    }
 }

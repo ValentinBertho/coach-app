@@ -128,4 +128,27 @@ class OrphanEnginesTest {
         // Les secondes sous 10 doivent rester sur deux chiffres : « 4:5 » n'est pas une allure.
         assertThat(PaceUtil.formatPace(245)).isEqualTo("4:05");
     }
+
+    private CalculatedBlockEntry uncalculated(Integer distanceM, Integer durationS, int rpe) {
+        return new CalculatedBlockEntry(new CourseBlock(null, null, 2, distanceM, durationS, null, null,
+                rpe, null, null, null, null, null), null, null);
+    }
+
+    /** Vingt minutes durent vingt minutes, même quand l'athlète n'a pas encore d'allure. */
+    @Test
+    void usesTheWrittenDurationWhenThePaceIsUnknown() {
+        var session = new CalculatedSessionResponse(
+                List.of(), List.of(uncalculated(null, 600, 4)), List.of(), null, null);
+
+        assertThat(planned.compute(session)).isEqualTo(80);
+    }
+
+    /** Le corps de séance en mètres sans allure : la charge du seul échauffement serait fausse. */
+    @Test
+    void isUnknownWhenARatedBlockHasNoDuration() {
+        var session = new CalculatedSessionResponse(
+                List.of(block(3, 1200)), List.of(uncalculated(1000, null, 8)), List.of(), null, null);
+
+        assertThat(planned.compute(session)).isNull();
+    }
 }

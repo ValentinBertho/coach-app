@@ -276,4 +276,16 @@ class ClubStarterKitTest {
         // aucune prescription à porter.
         assertThat(zoneRepository.existsByClubId(clubId)).isTrue();
     }
+
+    /** « Footing 30 min » annonçait 360 km : aucune séance d'exemple ne dépasse un marathon. */
+    @Test
+    void sessionDistancesAreRunnable() {
+        UUID clubId = freshClub();
+        starterKit.install(clubId);
+
+        assertThat(templates(clubId)).allSatisfy(t ->
+                assertThat(t.getTargetDistanceM()).as(t.getName()).isBetween(1000, 42_195));
+        assertThat(templates(clubId)).filteredOn(t -> t.getName().equals("Footing 30 min"))
+                .singleElement().extracting(WorkoutTemplate::getTargetDistanceM).isEqualTo(6000);
+    }
 }

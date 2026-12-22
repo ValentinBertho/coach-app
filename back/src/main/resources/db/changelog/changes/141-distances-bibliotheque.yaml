@@ -1,0 +1,35 @@
+# ============================================================================
+# 141 — Distances de la bibliothèque de départ.
+#
+#   La séance « Footing 30 min » offerte à chaque nouveau club annonçait 360 km : sa durée, en
+#   secondes, était convertie comme des minutes. Quatre séances sont touchées, et celles que les
+#   coachs en ont déjà planifiées. La distance fausse vaut exactement 60 fois la bonne.
+#
+#   Modèles : ils n'ont pas de durée cible, on vise les quatre valeurs exactes (480, 360, 720 et
+#   900 km). Séances planifiées : la distance suppose plus de 360 km/h, aucune vraie séance n'y
+#   ressemble, y compris une copie dont le volume a été ajusté.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 141-starter-template-distances
+      author: coachrun
+      changes:
+        - sql:
+            sql: >
+              UPDATE workout_templates
+              SET target_distance_m = target_distance_m / 60
+              WHERE type = 'ENDURANCE'
+                AND target_distance_m IN (480000, 360000, 720000, 900000)
+
+  - changeSet:
+      id: 141-starter-workout-distances
+      author: coachrun
+      changes:
+        - sql:
+            sql: >
+              UPDATE workouts
+              SET target_distance_m = target_distance_m / 60
+              WHERE type = 'ENDURANCE'
+                AND target_duration_s > 0
+                AND target_distance_m >= 100000
+                AND target_distance_m / target_duration_s >= 100

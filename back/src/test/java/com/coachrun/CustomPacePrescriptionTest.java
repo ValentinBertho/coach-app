@@ -158,4 +158,28 @@ class CustomPacePrescriptionTest {
         JsonNode prescription = readStructure(templateId).get("structure").get("main").get(0).get("prescription");
         assertThat(prescription.get("zoneId").isNull()).isFalse();
     }
+
+    /** Une récup trottée a une distance : la séance planifiée doit annoncer la même que l'éditeur. */
+    @Test
+    void joggedRecoveriesCountInTheSessionDistance() throws Exception {
+        String templateId = createTemplate("6×1000 récup trottée");
+        putStructure(templateId, """
+            {"structure":{"warmup":[],"cooldown":[],
+              "main":[{"id":"m1","type":"intervals","reps":6,"distanceM":1000,
+                       "prescription":{"ref":"PCT_LT2","minPct":100,"maxPct":105,"custom":true},
+                       "recovery":{"type":"jog","durationS":90,
+                         "prescription":{"ref":"PCT_LT2","minPct":70,"maxPct":75,"custom":true}}}]}}""");
+
+        JsonNode session = objectMapper.readTree(mvc.perform(
+                        get("/clubs/{c}/athletes/{a}/workout-templates/{t}/calculated", clubId, athleteId, templateId)
+                                .header("Authorization", bearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        JsonNode block = session.get("main").get(0);
+        int recoveryM = block.get("recoveryCalc").get("estimatedDistanceM").asInt();
+
+        assertThat(recoveryM).isPositive();
+        assertThat(session.get("totalDistanceM").asInt()).isEqualTo(6000 + 6 * recoveryM);
+        assertThat(session.get("totalDurationS").asInt())
+                .isEqualTo(block.get("calc").get("estimatedDurationS").asInt() + 6 * 90);
+    }
 }

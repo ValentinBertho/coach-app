@@ -41,6 +41,10 @@ import {
   usableDurationS,
 } from '../../core/utils/planned-volume';
 import {
+  validatedDistanceM,
+  validatedWithoutActivity,
+} from '../../core/utils/realized-volume';
+import {
   formatBlockSets,
   formatBlockVolume,
   formatSplitRange,
@@ -1760,10 +1764,25 @@ export class AthleteCalendarComponent implements OnInit {
     showDone: boolean,
   ): Pick<MonthWeek, 'totalKm' | 'totalDone' | 'totalTitle'> {
     const dates = new Set(days.map((d) => d.date));
+    const done = this.activities().filter((a) => dates.has(a.activityDate));
     const doneM = showDone
-      ? this.activities()
-          .filter((a) => dates.has(a.activityDate))
-          .reduce((s, a) => s + (a.distanceM ?? 0), 0)
+      ? done.reduce((s, a) => s + (a.distanceM ?? 0), 0) +
+        validatedWithoutActivity(
+          this.workouts().filter((w) => dates.has(w.scheduledDate)),
+          done,
+        ).reduce(
+          (s, w) =>
+            s +
+            validatedDistanceM(
+              w,
+              plannedVolume(
+                w.targetDistanceM,
+                w.targetDurationS,
+                this.referencePace(),
+              )?.distanceM ?? 0,
+            ),
+          0,
+        )
       : 0;
     if (doneM > 0) {
       return {
