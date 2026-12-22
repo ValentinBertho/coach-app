@@ -42,10 +42,10 @@
 
         <!-- 10.1.20 portait 7 avis critiques, dont CVE-2025-24813 (exécution de code
              à distance sur écriture partielle du PUT). Les correctifs se sont
-             échelonnés en 10.1.35, 10.1.55 puis 10.1.58 : on prend la dernière de la
+             échelonnés en 10.1.35, 10.1.55, 10.1.58 puis 10.1.62 (CVE-2026-118028) : on prend la dernière de la
              ligne 10.1. On n'en sort pas — Tomcat 11 implémente Jakarta EE 11, que
              Spring Boot 3.x ne sait pas accueillir. -->
-        <tomcat.version>10.1.59</tomcat.version>
+        <tomcat.version>10.1.63</tomcat.version>
 
         <!-- 4.1.109 → CVE-2026-75595, corrigée en 4.1.137. Netty n'entre ici que par
              async-http-client (Web Push), mais c'est le BOM de Spring Boot qui en
