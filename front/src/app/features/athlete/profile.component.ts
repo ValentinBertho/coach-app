@@ -41,6 +41,7 @@ import {
   UnavailabilityReason,
   UnavailabilityRequest,
 } from '../../core/models/unavailability.model';
+import { TermHelpComponent } from '../../shared/components/term-help/term-help.component';
 
 interface TrendPoint {
   date: string;
@@ -60,7 +61,7 @@ interface LtPoint {
 @Component({
   selector: 'app-athlete-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TermHelpComponent, 
     RouterLink,
     FormsModule,
     IconComponent,
@@ -328,13 +329,13 @@ interface LtPoint {
               <div class="grid">
                 @if (p.vdot != null) {
                   <div class="kpi">
-                    <span class="kpi-l">VDOT</span
+                    <span class="kpi-l">Niveau (VDOT) <app-term-help term="vdot" /></span
                     ><span class="kpi-v">{{ p.vdot | number: '1.0-1' }}</span>
                   </div>
                 }
                 @if (p.lt1Kmh != null) {
                   <div class="kpi">
-                    <span class="kpi-l">LT1 (seuil aéro)</span
+                    <span class="kpi-l">Seuil 1 (LT1) <app-term-help term="lt1" /></span
                     ><span class="kpi-v"
                       >{{ p.lt1Kmh | number: '1.1-1'
                       }}<small> km/h</small></span
@@ -343,7 +344,7 @@ interface LtPoint {
                 }
                 @if (p.lt2Kmh != null) {
                   <div class="kpi">
-                    <span class="kpi-l">LT2 (seuil anaéro)</span
+                    <span class="kpi-l">Seuil 2 (LT2) <app-term-help term="lt2" /></span
                     ><span class="kpi-v"
                       >{{ p.lt2Kmh | number: '1.1-1'
                       }}<small> km/h</small></span
@@ -366,13 +367,13 @@ interface LtPoint {
                 }
                 @if (p.fcLt1 != null) {
                   <div class="kpi">
-                    <span class="kpi-l">FC LT1</span
+                    <span class="kpi-l">FC au seuil 1</span
                     ><span class="kpi-v">{{ p.fcLt1 }}<small> bpm</small></span>
                   </div>
                 }
                 @if (p.fcLt2 != null) {
                   <div class="kpi">
-                    <span class="kpi-l">FC LT2</span
+                    <span class="kpi-l">FC au seuil 2</span
                     ><span class="kpi-v">{{ p.fcLt2 }}<small> bpm</small></span>
                   </div>
                 }

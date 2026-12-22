@@ -565,7 +565,7 @@ export class HelpCenterComponent {
       case 'admin':
         return '/admin';
       default:
-        return '/app';
+        return '/app/journee';
     }
   }
 

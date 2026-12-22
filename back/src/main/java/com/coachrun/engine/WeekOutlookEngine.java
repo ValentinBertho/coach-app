@@ -128,8 +128,11 @@ public class WeekOutlookEngine {
         StringBuilder sb = new StringBuilder();
         sb.append(total).append(" UA · ");
         sb.append(deltaPct >= 0 ? "+" : "").append(deltaPct).append(" % vs habituel");
-        if (level == Level.HIGH || level == Level.WATCH) {
-            sb.append(" · ACWR projeté ").append(fr(projected));
+        // Le ratio projeté ne s'écrit plus : « +60 % vs habituel » dit déjà la même chose.
+        if (projected >= ACWR_HIGH) {
+            sb.append(" · risque de blessure");
+        } else if (projected >= ACWR_WATCH) {
+            sb.append(" · hausse à surveiller");
         }
         sb.append('.');
         if (crowded && hard > 1) {
@@ -142,11 +145,6 @@ public class WeekOutlookEngine {
 
     private String s(int n) {
         return n > 1 ? "s" : "";
-    }
-
-    /** Virgule décimale : le produit parle français partout ailleurs. */
-    private String fr(double v) {
-        return String.valueOf(v).replace('.', ',');
     }
 
     private double round(double v) {

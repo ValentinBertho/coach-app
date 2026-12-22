@@ -1,4 +1,4 @@
-import { DatePipe, LowerCasePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,10 +20,8 @@ import {
   CoachFormDashboard,
   FormStatus,
 } from '../../core/services/coach-dashboard.service';
-import {
-  ReadinessGaugeComponent,
-  type FormLevel,
-} from '../../shared/components/physiology';
+import { groupAlerts } from '../../core/utils/alert-groups';
+import { GettingStartedComponent } from './getting-started.component';
 import {
   MetricCardComponent,
   SegmentedControlComponent,
@@ -37,38 +35,18 @@ import {
 
 type Scope = CoachScope;
 
-const LEVEL_OF: Record<FormStatus, FormLevel> = {
-  GREEN: 'green',
-  ORANGE: 'orange',
-  RED: 'red',
-  STALE: 'stale',
-};
 /**
- * Criticité de tri. « Sans signal » se place entre le vert et l'orange : ce n'est pas une
- * alerte — on ne sait rien — mais ça mérite d'être vu avant les athlètes qui vont bien, parce
- * que le silence est précisément ce qu'un coach doit aller chercher.
- */
-const SEVERITY: Record<FormStatus, number> = {
-  RED: 3,
-  ORANGE: 2,
-  STALE: 1,
-  GREEN: 0,
-};
-
-/**
- * Cockpit coach (blueprint §7.2) : zone « à surveiller » dominante, KPI rail,
- * club overview, prochaines courses. Câblé sur CoachDashboardService (données
+ * Tableau de bord du coach : chiffres clés, forme du club, groupes, prochaines courses. Câblé sur CoachDashboardService (données
  * réelles, scope club). L'état de forme est calculé backend (formStatus).
  */
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    LowerCasePipe,
     IconComponent,
     RouterLink,
     DatePipe,
-    ReadinessGaugeComponent,
+    GettingStartedComponent,
     MetricCardComponent,
     SegmentedControlComponent,
     RevealDirective,
@@ -115,42 +93,17 @@ export class DashboardComponent implements OnInit {
     return f ? [...f.routeAthletes, ...f.trailAthletes] : [];
   });
 
-  /**
-   * Athlètes nécessitant une attention : forme orange ou rouge, ou douleur ≥ 4, triés par
-   * criticité.
-   *
-   * <p>Les athlètes « sans signal » n'y sont plus : une carte sans aucune donnée, répétée pour
-   * chaque athlète qui n'a rien renseigné, noyait les deux ou trois qui avaient vraiment mal. Ils
-   * sont comptés à part, sur une ligne ({@link #silent}).</p>
-   */
-  readonly attention = computed<AthleteForm[]>(() =>
-    this.allAthletes()
-      .filter(
-        (a) =>
-          a.formStatus === 'ORANGE' ||
-          a.formStatus === 'RED' ||
-          (a.pain ?? 0) >= 4,
-      )
-      .sort(
-        (a, b) =>
-          SEVERITY[b.formStatus] - SEVERITY[a.formStatus] ||
-          (b.pain ?? 0) - (a.pain ?? 0) ||
-          (b.fatigue ?? 0) - (a.fatigue ?? 0),
-      ),
-  );
+  /** Les mêmes athlètes, dans le même ordre, que la liste de « Ma journée ». */
+  readonly toSee = computed(() => groupAlerts(this.alerts()));
 
-  /** Athlètes sans retour récent : on n'en sait rien, ce qui se dit en une ligne. */
-  readonly silent = computed(
-    () => this.allAthletes().filter((a) => a.formStatus === 'STALE').length,
-  );
-
-  readonly scopeLabel = this.scopeStore.label;
-
-  /** « 3 athlètes sans retour récent. » */
-  silentText(): string {
-    const n = this.silent();
-    return n === 1 ? ' 1 athlète sans retour récent.' : ` ${n} athlètes sans retour récent.`;
-  }
+  /** « Chloé Dubois, Julie Martin et 2 autres » */
+  readonly toSeeNames = computed(() => {
+    const names = this.toSee().map((g) => g.athleteName);
+    const rest = names.length - 3;
+    return rest > 0
+      ? `${names.slice(0, 3).join(', ')} et ${rest} autre${rest > 1 ? 's' : ''}`
+      : names.join(', ');
+  });
 
   /** Répartition de la forme sur tout le périmètre. */
   readonly formCounts = computed(() => {
@@ -229,34 +182,6 @@ export class DashboardComponent implements OnInit {
     this.scopeStore.set(value as Scope);
     this.load();
     this.dashboardService.refreshPendingReviews().subscribe({ error: () => undefined });
-  }
-
-  level(status: FormStatus): FormLevel {
-    return LEVEL_OF[status];
-  }
-
-  /** Note contextuelle pour la jauge (dernier retour). */
-  /**
-   * Ancienneté du signal, toujours affichée.
-   *
-   * <p>Elle ne l'était pas : une pastille rouge datant d'une compétition de novembre était
-   * indiscernable d'une douleur signalée ce matin. Deux informations très différentes, la même
-   * couleur, et un tri qui remontait la plus ancienne en premier.</p>
-   */
-  feedbackNote(a: AthleteForm): string {
-    if (!a.lastFeedbackDate) return 'Aucun retour';
-    const days = Math.floor(
-      (Date.parse(this.todayIso()) - Date.parse(a.lastFeedbackDate)) /
-        86_400_000,
-    );
-    if (days <= 0) return "Retour d'aujourd'hui";
-    if (days === 1) return "Retour d'hier";
-    return `Retour d'il y a ${days} jours`;
-  }
-
-  private todayIso(): string {
-    const n = new Date();
-    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   }
 
   countdown(days: number): string {

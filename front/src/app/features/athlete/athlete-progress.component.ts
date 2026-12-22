@@ -171,7 +171,7 @@ const SOURCE_LABEL: Record<string, string> = {
                 origin="calcule"
               />
               <app-metric-card
-                label="Adhérence"
+                label="Plan suivi"
                 [value]="t.compliance != null ? t.compliance : '—'"
                 [unit]="t.compliance != null ? '%' : ''"
                 origin="calcule"
@@ -321,19 +321,22 @@ const SOURCE_LABEL: Record<string, string> = {
           </div>
           <div class="charge-kpis">
             <app-metric-card
-              label="Charge aiguë (7 j)"
+              label="Charge de la semaine (7 j)"
+              term="acute"
               [value]="round(l.acuteLoad7d)"
               unit="UA"
               origin="calcule"
             />
             <app-metric-card
-              label="Charge chronique (28 j)"
+              label="Charge habituelle (28 j)"
+              term="chronic"
               [value]="round(l.chronicLoad28d)"
               unit="UA"
               origin="calcule"
             />
             <app-metric-card
               label="Monotonie"
+              term="monotony"
               [value]="l.monotony != null ? (l.monotony | number: '1.2-2') : '—'"
               origin="calcule"
               [tone]="(l.monotony ?? 0) >= 2 ? 'alert' : 'neutral'"

@@ -201,7 +201,7 @@ export class CoachLayoutComponent implements OnInit {
       return;
     }
     this.auth.setActiveClub(clubId);
-    window.location.assign('/app');
+    window.location.assign('/app/journee');
   }
 
   ngOnInit(): void {

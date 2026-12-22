@@ -10,136 +10,30 @@
   }
 </section>
 
-<!--
-  Première ouverture : sans athlète, le cockpit n'a rien à piloter. Ces étapes disent quoi faire, et
-  restent au-dessus du cockpit jusqu'à la première séance qui porte une allure.
--->
-@if (gettingStarted(); as g) {
-  <section class="first-run" aria-labelledby="first-run-title">
-    <div class="card first-run__intro">
-      <h2 id="first-run-title">Trois étapes pour démarrer</h2>
-      <p class="field-hint">Au bout, ton athlète reçoit une séance avec ses allures à lui.</p>
-    </div>
-
-    <ol class="first-run__steps">
-      <li class="card first-run__step" [class.is-done]="g.athleteId">
-        <span class="first-run__num" aria-hidden="true">
-          @if (g.athleteId) { <app-icon name="check" [size]="18" /> } @else { 1 }
-        </span>
-        <div class="first-run__body">
-          <strong>Crée ton premier athlète</strong>
-          @if (g.athleteId) { <p class="field-hint">Fait.</p> }
-          @else { <p class="field-hint">Son nom, son e-mail et un chrono récent suffisent.</p> }
-        </div>
-        @if (!g.athleteId) { <a class="btn btn-primary" routerLink="/app/athletes/new">Créer un athlète</a> }
-      </li>
-
-      <li class="card first-run__step" [class.is-done]="g.reference">
-        <span class="first-run__num" aria-hidden="true">
-          @if (g.reference) { <app-icon name="check" [size]="18" /> } @else { 2 }
-        </span>
-        <div class="first-run__body">
-          <strong>Donne {{ g.athleteName ? 'à ' + g.athleteName : 'lui' }} un chrono ou une VMA</strong>
-          @if (g.reference) { <p class="field-hint">Fait.</p> }
-          @else { <p class="field-hint">Ses allures en découlent, y compris sur les séances déjà planifiées.</p> }
-        </div>
-        @if (g.athleteId && !g.reference) {
-          <a class="btn btn-primary" [routerLink]="['/app/athletes', g.athleteId, 'tests']">Ajouter un chrono</a>
-        }
-      </li>
-
-      <li class="card first-run__step" [class.is-done]="g.sessionPlanned">
-        <span class="first-run__num" aria-hidden="true">
-          @if (g.sessionPlanned) { <app-icon name="check" [size]="18" /> } @else { 3 }
-        </span>
-        <div class="first-run__body">
-          <strong>Planifie sa première séance</strong>
-          @if (g.sessionPlanned) { <p class="field-hint">Fait.</p> }
-          @else { <p class="field-hint">Glisse une séance de la bibliothèque sur un jour du calendrier.</p> }
-        </div>
-        @if (g.athleteId && !g.sessionPlanned) {
-          <a class="btn" [class.btn-primary]="g.reference" [class.btn-ghost]="!g.reference"
-             [routerLink]="['/app/athletes', g.athleteId, 'programme']">Ouvrir son calendrier</a>
-        }
-      </li>
-    </ol>
-  </section>
-}
+<!-- Première ouverture : les étapes restent jusqu'à la première séance qui porte une allure. -->
+@if (gettingStarted(); as g) { <app-getting-started [g]="g" /> }
 
 @if (!firstRun()) {
 
 
-<!-- ===== Zone 0 : ce qui attend une décision ===== -->
-<!-- Les alertes et les retours se traitent dans « Ma journée », la seule boîte de tri. Le cockpit
-     les listait aussi, avec son propre compteur : deux endroits pour la même tâche. Il dit
-     maintenant combien, et y mène. -->
+<!-- Qui suivre ce matin se décide dans « Ma journée », et là seulement. Cet écran avait sa propre
+     liste, calculée autrement : le même matin, les deux citaient des athlètes différents. -->
 @if (data(); as d) {
-  @if (alerts().length || d.sessionsToReview) {
+  @if (toSee().length || d.sessionsToReview) {
     <a routerLink="/app/journee" class="card card-interactive triage-link">
-      <span class="triage-link__ic"><app-icon name="inbox" [size]="20" /></span>
+      <span class="triage-link__ic"><app-icon name="sun" [size]="20" /></span>
       <span class="triage-link__body">
         <strong>
-          @if (alerts().length) { {{ alerts().length }} alerte{{ alerts().length > 1 ? 's' : '' }} }
-          @if (alerts().length && d.sessionsToReview) { et }
-          @if (d.sessionsToReview) { {{ d.sessionsToReview }} retour{{ d.sessionsToReview > 1 ? 's' : '' }} }
-          à traiter
+          @if (toSee().length) { {{ toSee().length }} athlète{{ toSee().length > 1 ? 's' : '' }} à voir }
+          @if (toSee().length && d.sessionsToReview) { et }
+          @if (d.sessionsToReview) { {{ d.sessionsToReview }} retour{{ d.sessionsToReview > 1 ? 's' : '' }} à lire }
         </strong>
-        <span class="field-hint">Dans Ma journée, sur {{ scopeLabel() | lowercase }}.</span>
+        <span class="field-hint">{{ toSeeNames() || 'Dans Ma journée.' }}</span>
       </span>
       <app-icon name="arrow-right" [size]="18" />
     </a>
   }
 }
-
-<!-- ===== Zone 1 : à surveiller aujourd'hui (priorité) ===== -->
-<section class="cockpit-zone">
-  <header class="zone-head">
-    <h2>À surveiller aujourd'hui</h2>
-    @if (attention().length) { <span class="zone-count">{{ attention().length }}</span> }
-  </header>
-
-  @if (form(); as f) {
-    @if (attention().length) {
-      <p class="zone-lead">
-        {{ attention().length === 1 ? '1 athlète mérite' : attention().length + ' athlètes méritent' }} ton attention.
-        @if (silent()) { <span class="field-hint">{{ silentText() }}</span> }
-      </p>
-      <div class="attention-grid">
-        @for (a of attention(); track a.id) {
-          <a class="attention-card card-interactive" [routerLink]="['/app/athletes', a.id]">
-            <div class="attention-head">
-              <span class="avatar avatar-sm">{{ a.firstName[0] }}{{ a.lastName[0] }}</span>
-              <div class="attention-id">
-                <strong>{{ a.firstName }} {{ a.lastName }}</strong>
-                <span class="discipline-chip"
-                      [class.discipline-chip--route]="a.discipline === 'ROUTE'"
-                      [class.discipline-chip--trail]="a.discipline === 'TRAIL'">
-                  <app-icon [name]="a.discipline === 'ROUTE' ? 'footprints' : 'mountain'" [size]="13" /> {{ a.discipline === 'ROUTE' ? 'Route' : 'Trail' }}
-                </span>
-              </div>
-              <span class="attention-go"><app-icon name="arrow-right" [size]="16" /></span>
-            </div>
-            <app-readiness-gauge
-              [level]="level(a.formStatus)"
-              [fatigue]="a.fatigue"
-              [pain]="a.pain"
-              [note]="feedbackNote(a)" />
-          </a>
-        }
-      </div>
-    } @else {
-      <div class="card zone-ok">
-        <span class="zone-ok__icon"><app-icon name="check" [size]="20" /></span>
-        <div>
-          <strong>Aucun signal de fatigue ou de douleur</strong>
-          <p class="field-hint">Rien à surveiller sur ton périmètre.@if (silent()) { {{ silentText() }}}</p>
-        </div>
-      </div>
-    }
-  } @else {
-    <div class="card"><div class="skeleton" style="height: 80px;"></div></div>
-  }
-</section>
 
 <!-- ===== Zone 2 : KPI rail ===== -->
 @if (data(); as d) {
@@ -199,7 +93,7 @@
             <span class="trend-adh metric"
                   [class.trend-adh--low]="g.totals.compliancePct != null && g.totals.compliancePct < 70">
               {{ g.totals.compliancePct != null ? g.totals.compliancePct + ' %' : '—' }}
-              <span class="field-hint">adhérence</span>
+              <span class="field-hint">suivi</span>
             </span>
           </a>
         }

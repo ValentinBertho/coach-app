@@ -73,7 +73,9 @@
     </div>
   }
 
-  @if (quiet()) {
+  @if (guide(); as g) { <app-getting-started [g]="g" /> }
+
+  @if (quiet() && !guide()) {
     <div class="card cd-quiet">
       <span class="cd-quiet__ic"><app-icon name="check" [size]="20" /></span>
       <div>
@@ -91,52 +93,55 @@
   <!-- Deux colonnes au bureau : ce qui attend une décision à gauche, la journée et les messages
        à droite. Sur une seule colonne de 40 rem, un écran de 1 440 px laissait les deux tiers vides
        et la journée arrivait sous trois écrans de défilement. -->
+  @if (!newcomer()) {
   <div class="cd-grid">
   <div class="cd-col">
   <app-proposal-list [proposals]="proposals()" (decided)="onProposalDecided()" />
 
-  @if (alerts().length) {
+  @if (toSee().length) {
     <section class="cd-sec">
       <header class="cd-sec__hd">
-        <h2>À traiter maintenant</h2>
-        <span class="cd-count">{{ alerts().length }}</span>
+        <h2>À voir ce matin</h2>
+        <span class="cd-count">{{ toSee().length }}</span>
       </header>
       <ul class="cd-list">
-        @for (al of topAlerts(); track $index) {
-          <li class="cd-card" [class.cd-card--red]="al.severity === 'RED'"
-              [class.cd-card--orange]="al.severity === 'ORANGE'">
-            <div class="cd-card__top">
-              <strong>{{ al.athleteName }}</strong>
-              <span class="cd-chip">{{ al.title }}</span>
+        <!-- Une ligne par athlète : une raison, un geste. Le nom ouvre sa fiche. -->
+        @for (g of topToSee(); track g.athleteId) {
+          <li class="cd-card cd-see" [class.cd-card--red]="g.main.severity === 'RED'"
+              [class.cd-card--orange]="g.main.severity === 'ORANGE'">
+            <div class="cd-see__body">
+              <a class="cd-see__name" [routerLink]="['/app/athletes', g.athleteId]">{{ g.athleteName }}</a>
+              <p class="cd-card__detail"><strong>{{ g.main.title }}.</strong> {{ g.main.detail }}</p>
+              @if (g.others.length) { <p class="field-hint cd-see__more">Aussi : {{ otherReasons(g) }}.</p> }
             </div>
-            <p class="cd-card__detail">{{ al.detail }}</p>
-            <div class="cd-acts">
-              <!-- L'action que l'alerte appelle, exécutable d'ici : une file de décisions, pas un
-                   inventaire de problèmes. Le geste dépend du type d'alerte (douleur → la séance
-                   de demain, charge → la semaine, silence → la conversation). -->
-              @if (al.action; as act) {
+            <div class="cd-acts cd-see__acts">
+              @if (g.main.action; as act) {
                 @if (act.code === 'RESCHEDULE_WEEK') {
                   <!-- Replanifier ne déplace rien : cela fabrique des propositions de report,
                        que le coach accepte ou refuse une à une juste au-dessus. -->
                   <button type="button" class="btn btn-primary btn-sm"
-                          [disabled]="catchingUp() === al.athleteId" (click)="catchUp(al)">
-                    {{ catchingUp() === al.athleteId ? 'Recherche…' : act.label }}
+                          [disabled]="catchingUp() === g.athleteId" (click)="catchUp(g.main)">
+                    {{ catchingUp() === g.athleteId ? 'Recherche…' : act.label }}
                   </button>
+                } @else if (act.code === 'MESSAGE') {
+                  <button type="button" class="btn btn-primary btn-sm" (click)="replyToAlert(g.main)">{{ act.label }}</button>
                 } @else {
                   <a class="btn btn-primary btn-sm" [routerLink]="act.link">{{ act.label }}</a>
                 }
               }
-              <a class="btn btn-ghost btn-sm" [routerLink]="['/app/athletes', al.athleteId]">Voir la fiche</a>
-              <button type="button" class="btn btn-ghost btn-sm" (click)="replyToAlert(al)">
-                <app-icon name="message-square" [size]="15" /> Répondre
-              </button>
+              @if (g.main.action?.code !== 'MESSAGE') {
+                <button type="button" class="icon-btn cd-see__msg" (click)="replyToAlert(g.main)"
+                        [attr.aria-label]="'Écrire à ' + g.athleteName" [title]="'Écrire à ' + g.athleteName">
+                  <app-icon name="message-square" [size]="16" />
+                </button>
+              }
             </div>
           </li>
         }
       </ul>
-      @if (moreAlerts()) {
+      @if (moreToSee()) {
         <button type="button" class="btn btn-ghost cd-more-btn" (click)="alertsExpanded.set(true)">
-          Afficher {{ moreAlerts() === 1 ? "l'autre alerte" : 'les ' + moreAlerts() + ' autres alertes' }}
+          Afficher {{ moreToSee() === 1 ? "l'autre athlète" : 'les ' + moreToSee() + ' autres athlètes' }}
         </button>
       }
     </section>
@@ -146,7 +151,7 @@
        quatorze jours — le même chiffre que la pastille du menu et le tableau de bord. -->
   <section class="cd-sec" id="retours" aria-labelledby="cd-reviews-title">
     <header class="cd-sec__hd">
-      <h2 id="cd-reviews-title">Retours à traiter</h2>
+      <h2 id="cd-reviews-title">Retours à lire</h2>
       @if (reviewCount() !== null) { <span class="cd-count">{{ reviewCount() }}</span> }
     </header>
     <app-feedback-queue [scope]="scope()" (reply)="replyToReview($event)"
@@ -298,6 +303,7 @@
   </section>
   </div>
   </div>
+  }
 }
 
 <!-- Feuille « planifier » : athlète, date, séance. Trois choix, dans cet ordre — c'est celui

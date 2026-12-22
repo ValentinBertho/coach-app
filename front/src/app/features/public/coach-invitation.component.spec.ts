@@ -70,9 +70,9 @@ describe('invitation coach', () => {
     fixture.detectChanges();
     host = fixture.nativeElement as HTMLElement;
 
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/app');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/app/journee');
     // Et si la redirection n'aboutissait pas, l'écran ne laisse pas le coach devant son formulaire.
     expect(host.textContent).toContain('Compte activé');
-    expect(links()).toContain('/app');
+    expect(links()).toContain('/app/journee');
   });
 });

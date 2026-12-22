@@ -136,6 +136,37 @@ class CoachAlertsTest {
                 .doesNotContain("MISSED", "SILENCE", "ACWR_LOW");
     }
 
+    /**
+     * Le tableau de bord citait les athlètes fatigués, « Ma journée » non : le même matin, deux
+     * listes différentes. La fatigue déclarée lève maintenant une alerte, aux seuils de la pastille
+     * de forme, dite en mots simples.
+     */
+    @Test
+    void aReportedFatigueIsOnTheMorningList() throws Exception {
+        String athleteId = objectMapper.readTree(mvc.perform(post("/clubs/{c}/athletes", clubId)
+                        .header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Julie\",\"lastName\":\"Fatiguée\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("id").asText();
+        UUID workoutId = UUID.fromString(objectMapper.readTree(mvc.perform(
+                        post("/clubs/{c}/athletes/{a}/workouts", clubId, athleteId)
+                                .header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"scheduledDate\":\"" + LocalDate.now().minusDays(1)
+                                        + "\",\"type\":\"ENDURANCE\",\"title\":\"Footing\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("id").asText());
+        Workout w = workoutRepository.findById(workoutId).orElseThrow();
+        w.setStatus(WorkoutStatus.COMPLETED);
+        w.setRpe(6);
+        w.setFatigue(6);
+        workoutRepository.flush();
+        assertThat(alertTypesFor(athleteId)).contains("FATIGUE");
+
+        w.setFatigue(4);
+        workoutRepository.flush();
+        assertThat(alertTypesFor(athleteId)).doesNotContain("FATIGUE");
+    }
+
     /** Types d'alerte remontés pour un athlète donné. */
     private java.util.List<String> alertTypesFor(String athleteId) throws Exception {
         JsonNode alerts = objectMapper.readTree(mvc.perform(

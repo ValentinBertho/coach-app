@@ -246,7 +246,8 @@ export class AuthService {
         ? '/athlete/today'
         : '/coachs';
       case 'COACH':
-      case 'HEAD_COACH': return '/app';
+      // « Ma journée » d'abord : c'est là que se trouve ce qui attend le coach ce matin.
+      case 'HEAD_COACH': return '/app/journee';
       default: return '/login';
     }
   }

@@ -261,3 +261,21 @@ app-install-prompt, app-push-prompt { display: block; margin-bottom: var(--sp-3)
   .cd-row__badges .badge-neutral { display: none; }
   .cd-row__acts { grid-row: 1; grid-column: 3; }
 }
+
+/* --- À voir ce matin : une raison, un geste ------------------------------- */
+.cd-see { flex-direction: row; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
+.cd-see__body { flex: 1 1 16rem; min-width: 0; }
+.cd-see__name { font-size: var(--text-md); font-weight: 700; color: var(--ink); text-decoration: none; }
+.cd-see__name:hover { color: var(--primary); text-decoration: underline; }
+.cd-see__more { margin: 2px 0 0; }
+.cd-see__acts { flex: 0 0 auto; align-items: center; }
+@media (max-width: 480px) { .cd-see__acts { flex: 1 1 100%; } }
+
+/* Ces boutons gardaient l'habillage du navigateur. */
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px; padding: 0; cursor: pointer;
+  background: none; border: 0; border-radius: var(--radius); color: var(--ink-2);
+}
+.icon-btn:hover { background: var(--paper-sunk); color: var(--ink); }
+.cd-see__msg { width: 44px; height: 44px; border: 1px solid var(--hairline); background: var(--paper); }

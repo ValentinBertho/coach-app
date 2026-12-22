@@ -66,7 +66,8 @@ const FORM_DOT: Record<string, string> = {
         } @else {
           <div class="kpi-rail">
             <app-metric-card
-              label="ACWR moyen"
+              label="Charge / habitude (moyenne)"
+              term="acwr"
               [value]="d.totals.avgAcwr ?? '—'"
               [decimals]="2"
               origin="calcule"
@@ -87,7 +88,7 @@ const FORM_DOT: Record<string, string> = {
               origin="calcule"
             />
             <app-metric-card
-              label="Adhérence"
+              label="Plan suivi"
               [value]="d.totals.compliancePct ?? '—'"
               [unit]="d.totals.compliancePct != null ? '%' : ''"
               origin="calcule"
@@ -155,10 +156,10 @@ const FORM_DOT: Record<string, string> = {
                 <tr>
                   <th>Athlète</th>
                   <th>Forme</th>
-                  <th>ACWR</th>
+                  <th>Charge / habitude</th>
                   <th>Prévu</th>
                   <th>Réalisé</th>
-                  <th>Adhérence</th>
+                  <th>Plan suivi</th>
                   <th>Dernier retour</th>
                 </tr>
               </thead>

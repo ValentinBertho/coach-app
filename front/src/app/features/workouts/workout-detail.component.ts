@@ -56,6 +56,7 @@ import {
 import { SessionThreadComponent } from '../../shared/components/session-thread/session-thread.component';
 import { Message } from '../../core/models/message.model';
 import { MessageService } from '../../core/services/message.service';
+import { TermHelpComponent } from '../../shared/components/term-help/term-help.component';
 
 /** Segment de la barre de répartition du temps par zone (façon Nolio). */
 interface ZoneSegment {
@@ -76,7 +77,7 @@ type State = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-workout-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, 
+  imports: [TermHelpComponent, DecimalPipe, 
     IconComponent,
     RouterLink,
     FormsModule,

@@ -92,23 +92,23 @@ const PAD_T = 10;
 
         <figcaption class="lc__legend">
           <span class="lc__lg"
-            ><span class="lc__swatch lc__swatch--ctl"></span> Charge chronique
-            (CTL)</span
+            ><span class="lc__swatch lc__swatch--ctl"></span> Charge habituelle
+            (28 jours)</span
           >
           <span class="lc__lg"
-            ><span class="lc__swatch lc__swatch--atl"></span> Charge aiguë
-            (ATL)</span
+            ><span class="lc__swatch lc__swatch--atl"></span> Charge de la
+            semaine (7 jours)</span
           >
           <span class="lc__lg"
-            ><span class="lc__swatch lc__swatch--band"></span> Bande de sécurité
-            ACWR {{ series()!.safeRatioMin }}–{{ series()!.safeRatioMax }}</span
+            ><span class="lc__swatch lc__swatch--band"></span> Zone sans
+            risque</span
           >
           @if (g.last; as l) {
             <span class="lc__now metric">
-              Aujourd'hui : {{ l.acute | number: '1.0-0' }} UA aiguë ·
-              {{ l.chronic | number: '1.0-0' }} UA chronique
+              Aujourd'hui : {{ l.acute | number: '1.0-0' }} UA sur 7 jours ·
+              {{ l.chronic | number: '1.0-0' }} UA d'habitude
               @if (l.ratio != null) {
-                · ACWR {{ l.ratio }}
+                · rapport {{ l.ratio }}
               }
             </span>
           }

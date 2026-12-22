@@ -8,7 +8,9 @@ import {
   DataOriginTagComponent,
   type DataOrigin,
 } from '../data-origin-tag/data-origin-tag.component';
+import type { GlossaryKey } from '../../../core/utils/glossary';
 import { CounterComponent } from '../counter/counter.component';
+import { TermHelpComponent } from '../term-help/term-help.component';
 
 /** Tonalité sémantique de la carte (encadre la décision, pas la déco). */
 export type MetricTone = 'neutral' | 'alert' | 'success';
@@ -27,7 +29,7 @@ export type MetricTone = 'neutral' | 'alert' | 'success';
 @Component({
   selector: 'app-metric-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataOriginTagComponent, CounterComponent],
+  imports: [TermHelpComponent, DataOriginTagComponent, CounterComponent],
   template: `
     <article
       class="mc"
@@ -36,6 +38,7 @@ export type MetricTone = 'neutral' | 'alert' | 'success';
     >
       <header class="mc__head">
         <span class="mc__label">{{ label() }}</span>
+        @if (term(); as t) { <app-term-help [term]="t" /> }
         @if (origin()) {
           <app-data-origin-tag [origin]="origin()!" [compact]="true" />
         }
@@ -156,6 +159,8 @@ export type MetricTone = 'neutral' | 'alert' | 'success';
 })
 export class MetricCardComponent {
   readonly label = input.required<string>();
+  /** Mot technique à expliquer d'un « ? » à côté du libellé. */
+  readonly term = input<GlossaryKey | null>(null);
   readonly value = input<string | number | null>(null);
   /** Décimales pour l'animation du compteur (les valeurs numériques sont animées). */
   readonly decimals = input(0);

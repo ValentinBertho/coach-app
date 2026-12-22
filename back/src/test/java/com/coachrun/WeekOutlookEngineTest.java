@@ -39,7 +39,7 @@ class WeekOutlookEngineTest {
 
         assertThat(outlook.level()).isEqualTo(Level.HIGH);
         assertThat(outlook.projectedAcwr()).isGreaterThan(1.5);
-        assertThat(outlook.sentence()).contains("ACWR projeté");
+        assertThat(outlook.sentence()).contains("risque de blessure").doesNotContain("ACWR");
     }
 
     /** Deux séances dures collées : le problème n'est pas le total, c'est l'espacement. */

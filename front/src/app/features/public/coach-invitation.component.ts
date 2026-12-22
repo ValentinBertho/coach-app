@@ -195,7 +195,7 @@ export class CoachInvitationComponent implements OnInit {
   readonly info = signal<CoachInvitationInfo | null>(null);
   readonly joining = signal(false);
   /** Destination après activation : l'accueil du rôle réel, jamais /app en dur. */
-  home = '/app';
+  home = '/app/journee';
   readonly error = signal('');
   password = '';
   termsAccepted = false;

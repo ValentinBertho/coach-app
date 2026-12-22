@@ -277,11 +277,13 @@ public class CoachDashboardService {
     }
 
     /**
-     * Ratio en écriture française, deux décimales : « 1,38 », pas « 1.38 », ni « 1.3833 » qu'un
-     * {@code Double} concaténé pouvait donner.
+     * L'ACWR dit en français : « 1,60 » n'apprend rien à qui ne connaît pas le sigle, « 60 % au-dessus
+     * de son habituel » se comprend sans formation. C'est le même chiffre.
      */
-    static String decimalFr(double value) {
-        return String.format(java.util.Locale.FRANCE, "%.2f", value);
+    static String loadGap(double ratio) {
+        long pct = Math.round(Math.abs(ratio - 1) * 100);
+        return "Charge " + pct + " % "
+                + (ratio >= 1 ? "au-dessus" : "en dessous") + " de son habituel, sur 7 jours.";
     }
 
     private static String displayName(Athlete a) {
@@ -433,7 +435,7 @@ public class CoachDashboardService {
     }
 
     /**
-     * File d'alertes actionnables : pour chaque athlète actif du périmètre, détecte douleur,
+     * File d'alertes actionnables : pour chaque athlète actif du périmètre, détecte douleur, fatigue,
      * charge à risque (ACWR/monotonie), séances manquées et silence. Triées par gravité (rouge
      * d'abord). Transforme le tableau de bord « descriptif » en outil de pilotage par exception.
      */
@@ -478,26 +480,37 @@ public class CoachDashboardService {
                         "Douleur signalée", "Douleur " + pain + "/10 au dernier retour."));
             }
 
+            // --- Fatigue (dernier retour) ---
+            // Mêmes seuils que la pastille de forme (FormStatusEngine). Sans cette ligne, le tableau
+            // de bord citait des athlètes que « Ma journée » ne montrait pas, et inversement.
+            Integer fatigue = lastFeedback.isFresh(today) ? lastFeedback.fatigue() : null;
+            if (fatigue != null && fatigue >= 5) {
+                alerts.add(alert(a, name, discipline, fatigue >= 8 ? "RED" : "ORANGE", FATIGUE,
+                        fatigue >= 8 ? "Grosse fatigue" : "Fatigue signalée",
+                        "Fatigue " + fatigue + "/10 au dernier retour."));
+            }
+
             // --- Charge (ACWR / monotonie) ---
             try {
                 var load = loadService.load(clubId, a.getId());
                 Double ratio = load.ratio();
                 if (ratio != null && ratio > 1.5) {
                     alerts.add(alert(a, name, discipline, "RED", "ACWR_HIGH",
-                            "Charge en forte hausse", "ACWR " + decimalFr(ratio) + " (> 1,5 : risque de blessure)."));
+                            "Charge en forte hausse", loadGap(ratio) + " Risque de blessure."));
                 } else if (ratio != null && ratio >= 1.3) {
                     alerts.add(alert(a, name, discipline, "ORANGE", "ACWR_HIGH",
-                            "Charge en hausse", "ACWR " + decimalFr(ratio) + " (zone de vigilance)."));
+                            "Charge en hausse", loadGap(ratio)));
                 } else if (ratio != null && ratio < 0.8 && load.sessions28d() > 0
                         && unavailable.isEmpty()) {
                     // Une charge qui retombe pendant une coupure déclarée n'est pas un
                     // désentraînement subi : c'est le plan.
                     alerts.add(alert(a, name, discipline, "ORANGE", "ACWR_LOW",
-                            "Charge en baisse", "ACWR " + decimalFr(ratio) + " (désentraînement possible)."));
+                            "Charge en baisse", loadGap(ratio)));
                 }
                 if (load.monotony() != null && load.monotony() >= 2.0) {
                     alerts.add(alert(a, name, discipline, "ORANGE", "MONOTONY",
-                            "Monotonie élevée", "Monotonie " + decimalFr(load.monotony()) + " (manque de variété)."));
+                            "Journées trop semblables",
+                            "Il manque un vrai jour facile, ou du repos, entre les jours durs."));
                 }
             } catch (RuntimeException e) {
                 // un calcul de charge en échec ne doit pas masquer les autres alertes
@@ -565,6 +578,9 @@ public class CoachDashboardService {
         return alerts;
     }
 
+    /** Code d'alerte de fatigue. Le digest du matin n'en retient que les plus graves. */
+    public static final String FATIGUE = "FATIGUE";
+
     /** Code d'alerte d'une réponse d'athlète non lue. Partagé par le tri et l'action attachée. */
     private static final String REPLY = "REPLY";
 
@@ -605,12 +621,15 @@ public class CoachDashboardService {
             // Le détail nomme la séance et sa date, jamais le texte de la réponse : le cockpit
             // s'ouvre en salle, et un ressenti peut parler de douleur ou de moral.
             out.add(new CoachAlertResponse(a.getId(), name, discipline, "ORANGE", REPLY,
-                    "T'a répondu", w.getTitle() + " — " + w.getScheduledDate(),
+                    "T'a répondu", w.getTitle() + ", " + w.getScheduledDate().format(DAY_FR),
                     new CoachAlertResponse.SuggestedAction("OPEN_REPLY", "Lire la réponse",
                             "/app/athletes/" + a.getId() + "/workouts/" + w.getId())));
         }
         return out;
     }
+
+    private static final java.time.format.DateTimeFormatter DAY_FR =
+            java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.FRANCE);
 
     /** Profondeur de la fenêtre « séances manquées », et donc de la recherche d'indisponibilités. */
     private static final int MISSED_WINDOW_DAYS = 14;
@@ -649,7 +668,7 @@ public class CoachDashboardService {
                     "REVIEW_LOAD", "Revoir sa semaine", athlete + "/programme");
             case "MISSED" -> new CoachAlertResponse.SuggestedAction(
                     "RESCHEDULE_WEEK", "Replanifier", athlete + "/programme");
-            case "SILENCE" -> new CoachAlertResponse.SuggestedAction(
+            case "SILENCE", FATIGUE -> new CoachAlertResponse.SuggestedAction(
                     "MESSAGE", "Lui écrire", athlete + "/messages?reply=1");
             case "ACWR_LOW" -> new CoachAlertResponse.SuggestedAction(
                     "REVIEW_LOAD", "Voir sa charge", athlete + "/load");

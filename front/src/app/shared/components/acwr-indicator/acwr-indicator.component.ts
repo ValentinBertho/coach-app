@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { DataOriginTagComponent } from '../data-origin-tag/data-origin-tag.component';
 import { CounterComponent } from '../counter/counter.component';
+import { TermHelpComponent } from '../term-help/term-help.component';
 
 /** Statut ACWR dérivé des seuils (affichage uniquement, valeur calculée backend). */
 type AcwrStatus = 'detraining' | 'optimal' | 'caution' | 'risk';
@@ -47,7 +48,7 @@ const STATUS_META: Record<
 @Component({
   selector: 'app-acwr-indicator',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataOriginTagComponent, CounterComponent],
+  imports: [TermHelpComponent, DataOriginTagComponent, CounterComponent],
   template: `
     @if (value() === null) {
       <div
@@ -56,7 +57,8 @@ const STATUS_META: Record<
         [attr.aria-label]="ariaLabel()"
       >
         <div class="acwr__head">
-          <span class="acwr__title">ACWR</span>
+          <span class="acwr__title">Charge / habitude (ACWR)</span>
+          <app-term-help term="acwr" />
           <span class="acwr__building"
             >En construction — {{ historyDays() }}/{{
               windowDays()
@@ -68,7 +70,7 @@ const STATUS_META: Record<
           <span class="acwr__progress" [style.width.%]="progressPct()"></span>
         </div>
         <p class="acwr__hint">
-          Le rapport charge aiguë / chronique demande assez d'historique pour
+          Comparer la semaine à l'habitude demande assez d'historique pour
           vouloir dire quelque chose. Il s'affichera automatiquement.
         </p>
       </div>
@@ -80,7 +82,8 @@ const STATUS_META: Record<
         [attr.aria-label]="ariaLabel()"
       >
         <div class="acwr__head">
-          <span class="acwr__title">ACWR</span>
+          <span class="acwr__title">Charge / habitude (ACWR)</span>
+          <app-term-help term="acwr" />
           <app-counter class="acwr__value" [value]="value()" [decimals]="2" />
           <span class="acwr__status">{{ meta().label }}</span>
           <app-data-origin-tag
