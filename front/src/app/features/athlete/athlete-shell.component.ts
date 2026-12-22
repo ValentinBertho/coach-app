@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ConversationService } from '../../core/services/conversation.service';
-import { ThemeService } from '../../core/services/theme.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { AthleteTopbarComponent } from './athlete-topbar.component';
 import { DebriefPromptComponent } from './debrief-prompt.component';
@@ -18,12 +17,10 @@ import { DebriefPromptComponent } from './debrief-prompt.component';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, DebriefPromptComponent,
     AthleteTopbarComponent],
   template: `
-    <!-- Peau « night-track » : le portail athlète est sombre par défaut (immersion mobile).
-         Ce n'est plus une fatalité — un athlète qui choisit son thème dans son profil obtient
-         le sien, y compris « Système ». Tant qu'il n'a rien choisi, le parti pris tient : le
-         sous-arbre force le sombre, quel que soit le réglage de l'appareil. Dès qu'il a choisi,
-         l'attribut disparaît d'ici et c'est <html> — donc ThemeService — qui décide. -->
-    <div class="ashell" [attr.data-theme]="skin()">
+    <!-- Pas de thème imposé : sans choix de l'athlète, <html> (ThemeService, mode « Système »)
+         suit le réglage du téléphone. En plein soleil, le clair se lit mieux ; la nuit pétrole
+         reste la marque de la séance elle-même (bloc « instrument » d'Aujourd'hui). -->
+    <div class="ashell">
       <!-- Marque, cloche et compte : dans la coquille, donc sur TOUS les écrans du portail. Cette
            barre ne vivait que dans « Aujourd'hui » : le calendrier, les progrès, l'historique
            n'avaient ni notifications ni accès au profil. -->
@@ -149,7 +146,6 @@ import { DebriefPromptComponent } from './debrief-prompt.component';
   `],
 })
 export class AthleteShellComponent implements OnInit {
-  private readonly theme = inject(ThemeService);
   private readonly auth = inject(AuthService);
   private readonly conversations = inject(ConversationService);
 
@@ -188,10 +184,4 @@ export class AthleteShellComponent implements OnInit {
       error: () => this.hasPastThreads.set(false),
     });
   }
-
-  /**
-   * Peau du portail : `dark` imposé tant que l'athlète n'a pas choisi, rien ensuite — auquel cas
-   * la préférence posée sur `<html>` s'applique d'elle-même.
-   */
-  readonly skin = computed(() => (this.theme.chosen() ? null : 'dark'));
 }

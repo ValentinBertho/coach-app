@@ -61,9 +61,16 @@
 
             <h2 class="hero__title">{{ w.title }}</h2>
 
-            <!-- « ≈ » quand la distance est estimée depuis la durée, faute d'allure prescrite. -->
-            @if (volumeLabel(w); as km) {
-              <p class="hero__target metric">{{ km }}</p>
+            <!-- Les deux chiffres de la séance en grand, puis sa forme : on la reconnaît avant de la lire.
+                 « ≈ » quand la distance est estimée depuis la durée, faute d'allure prescrite. -->
+            @if (volumeLabel(w) || durationLabel(w)) {
+              <p class="hero__nums">
+                @if (volumeLabel(w); as km) { <span class="hero__num">{{ num(km) }}<small>{{ unit(km) }}</small></span> }
+                @if (durationLabel(w); as d) { <span class="hero__num">{{ num(d) }}<small>{{ unit(d) }}</small></span> }
+              </p>
+            }
+            @if (profiles()[w.id]?.length) {
+              <app-session-profile class="hero__profile" [segments]="profiles()[w.id]" [durationLabel]="durationLabel(w)" />
             }
 
             @if (rxHasContent(w.id)) {
