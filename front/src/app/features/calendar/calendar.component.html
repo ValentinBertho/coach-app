@@ -737,7 +737,7 @@
                   </span>
                 }
               </span>
-              <app-zone-bar [steps]="w.steps" />
+              <app-session-profile class="mini-profile" [segments]="w.steps | sessionProfile" [compact]="true" />
               @if (done) {
                 <span class="wc-done" [title]="complianceTitle(w, done)">
                   <app-icon name="check" [size]="11" />

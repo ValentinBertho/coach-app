@@ -5,6 +5,7 @@ import com.coachrun.entity.Workout;
 import com.coachrun.entity.enums.WorkoutStatus;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -31,7 +32,12 @@ public record CoachDaySessionResponse(
         /** L'athlète a déplacé cette séance lui-même — le coach doit pouvoir le voir sans l'ouvrir. */
         boolean movedByAthlete,
         /** Un retour d'athlète attend d'être traité sur cette séance (RPE, douleur, commentaire). */
-        boolean awaitingReview
+        boolean awaitingReview,
+        /**
+         * Les pas de la séance, pour dessiner son profil (durée × intensité) dans la ligne du
+         * groupe : le coach reconnaît la séance à sa forme avant d'en lire le titre.
+         */
+        List<WorkoutStepResponse> steps
 ) {
 
     public static CoachDaySessionResponse from(Workout w, String athleteName) {
@@ -47,6 +53,7 @@ public record CoachDaySessionResponse(
                 w.getStatus(),
                 w.getScheduledDate(),
                 w.isMovedByAthlete(),
-                awaiting);
+                awaiting,
+                w.getSteps().stream().map(WorkoutStepResponse::from).toList());
     }
 }

@@ -104,7 +104,7 @@
         <h2>À voir ce matin</h2>
         <span class="cd-count">{{ toSee().length }}</span>
       </header>
-      <ul class="cd-list">
+      <ul class="cd-list cd-list--panel">
         <!-- Une ligne par athlète : une raison, un geste. Le nom ouvre sa fiche. -->
         @for (g of topToSee(); track g.athleteId) {
           <li class="cd-card cd-see" [class.cd-card--red]="g.main.severity === 'RED'"
@@ -119,14 +119,14 @@
                 @if (act.code === 'RESCHEDULE_WEEK') {
                   <!-- Replanifier ne déplace rien : cela fabrique des propositions de report,
                        que le coach accepte ou refuse une à une juste au-dessus. -->
-                  <button type="button" class="btn btn-primary btn-sm"
+                  <button type="button" class="btn btn-ghost btn-sm"
                           [disabled]="catchingUp() === g.athleteId" (click)="catchUp(g.main)">
                     {{ catchingUp() === g.athleteId ? 'Recherche…' : act.label }}
                   </button>
                 } @else if (act.code === 'MESSAGE') {
-                  <button type="button" class="btn btn-primary btn-sm" (click)="replyToAlert(g.main)">{{ act.label }}</button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="replyToAlert(g.main)">{{ act.label }}</button>
                 } @else {
-                  <a class="btn btn-primary btn-sm" [routerLink]="act.link">{{ act.label }}</a>
+                  <a class="btn btn-ghost btn-sm" [routerLink]="act.link">{{ act.label }}</a>
                 }
               }
               @if (g.main.action?.code !== 'MESSAGE') {
@@ -239,6 +239,10 @@
             @if (g.type) { <span class="field-hint">{{ typeLabel(g.type) }}</span> }
             <span class="cd-group__n">{{ g.items.length }}</span>
           </div>
+          <!-- Même séance pour tout le groupe : sa forme, dessinée une fois en tête. -->
+          @if (g.items[0].steps | sessionProfile; as segs) {
+            @if (segs.length) { <app-session-profile class="cd-group__profile" [segments]="segs" [compact]="true" /> }
+          }
           <ul class="cd-rows">
             @for (s of g.items; track s.workoutId) {
               <li class="cd-row">

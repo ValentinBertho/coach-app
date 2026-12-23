@@ -111,8 +111,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 @if (it.feel != null) {
                   <span class="badge fq__feel" [style.--fc]="feelColor(it.feel)">{{ feelText(it.feel) }}</span>
                 }
-                @if (it.rpe != null) { <span class="badge badge-neutral">RPE {{ it.rpe }}/10</span> }
-                @if (it.fatigue != null) { <span class="badge badge-neutral">Fatigue {{ it.fatigue }}/10</span> }
+                @if (it.rpe != null) { <span class="fq__m">RPE <b>{{ it.rpe }}</b>/10</span> }
+                @if (it.fatigue != null) { <span class="fq__m">Fatigue <b>{{ it.fatigue }}</b>/10</span> }
                 @if (it.pain != null) {
                   <span class="badge" [class.badge-danger]="it.pain >= 5"
                         [class.badge-warning]="it.pain >= 3 && it.pain < 5"
@@ -199,8 +199,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               @if (it.feel != null) {
                 <span class="badge fq__feel" [style.--fc]="feelColor(it.feel)">{{ feelText(it.feel) }}</span>
               }
-              @if (it.rpe != null) { <span class="badge badge-neutral">RPE {{ it.rpe }}/10</span> }
-              @if (it.fatigue != null) { <span class="badge badge-neutral">Fatigue {{ it.fatigue }}/10</span> }
+              @if (it.rpe != null) { <span class="fq__m">RPE <b>{{ it.rpe }}</b>/10</span> }
+              @if (it.fatigue != null) { <span class="fq__m">Fatigue <b>{{ it.fatigue }}</b>/10</span> }
               @if (it.pain != null) {
                 <span class="badge" [class.badge-danger]="it.pain >= 5" [class.badge-warning]="it.pain >= 3 && it.pain < 5"
                       [class.badge-neutral]="it.pain < 3">Douleur {{ it.pain }}/10</span>
@@ -290,6 +290,9 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
         border-radius: var(--radius-md);
         background: var(--paper);
       }
+      /* Chiffres du retour : texte et grand chiffre, plus de pastille grise par valeur. */
+      .fq__m { font-size: var(--text-sm); color: var(--ink-3); white-space: nowrap; }
+      .fq__m b { font-family: var(--font-display); font-size: var(--text-lg); color: var(--ink); margin-left: 2px; }
       .fq__row--alert {
         border-color: color-mix(in srgb, var(--danger) 55%, var(--hairline));
       }

@@ -40,8 +40,8 @@ const NAMES: Record<ProfileSegment['level'], string> = {
   styles: [`
     :host { display: block; }
     .sp { margin: 0; }
-    .sp__svg { display: block; width: 100%; height: 64px; }
-    .sp--compact .sp__svg { height: 28px; }
+    .sp__svg { display: block; width: 100%; height: var(--profile-h, 64px); }
+    .sp--compact .sp__svg { height: var(--profile-h, 28px); }
     .sp__axis {
       display: flex; justify-content: space-between; margin-top: 4px;
       font-family: var(--font-data); font-variant-numeric: tabular-nums;

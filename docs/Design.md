@@ -1,211 +1,138 @@
-# Design.md — Design System (Plateforme de coaching course à pied)
+# Design.md — Darilab, « l'instrument de labo »
 
-> Design system réutilisable pour une app de coaching running (« **Pace Design System** »).
-> Reprend la structure tokenisée éprouvée du SaaS source, avec une **identité athlétique** :
-> énergie, performance, lisibilité des données (allures, FC, charge).
-> Sections _(hypothèse)_ = propositions cohérentes, à ajuster selon la marque du coach/club.
-
----
-
-## 1. Philosophie & identité visuelle
-
-**Direction artistique** : _« track & data »_ — un univers **dynamique, focalisé, sportif**, qui met en
-valeur **la donnée** (allure, fréquence cardiaque, charge) sans surcharge. Deux ambiances :
-
-- **App coach (back-office)** : claire, dense, efficace — beaucoup de tableaux/calendriers/graphes.
-- **App athlète (PWA mobile)** : plus immersive, surfaces sombres « night track » possibles, focus sur la séance du jour et le ressenti.
-
-Principes directeurs :
-- **Énergie maîtrisée** : un accent vif (effort) sur une base sobre — jamais d'arc-en-ciel.
-- **Données d'abord** : chiffres en tabulaire (`tnum`), unités claires (km, /km, bpm, m D+), zones colorées.
-- **Tactilité** : boutons pleine confiance, `:active scale`, micro-animations de progression.
-- **Mobile-first athlète** : bottom-nav, cibles ≥44px, lecture rapide « séance du jour ».
-- **Tokens d'abord** : tout passe par `var(--…)`, aucune valeur en dur → rebrand facile par club.
+> Référence du système visuel **tel qu'il est dans le code** (`front/src/styles.scss`).
+> Mis à jour en décembre 2026 avec l'évolution « L'instrument affirmé » : mêmes codes
+> qu'avant (pétrole, Archivo / IBM Plex, papier crème, rayons, nuit), moins d'effets, et une
+> signature : le **profil de séance**.
+> L'ancienne version de ce fichier (« Pace Design System », bleu `#3D5AFE`, Space Grotesk)
+> ne correspondait plus à l'application ; elle est remplacée.
 
 ---
 
-## 2. Couleurs (design tokens)
+## 1. Idée directrice
 
-### Surfaces
-| Token | Valeur _(hypothèse)_ | Usage |
+Un instrument de précision pour le moteur de l'athlète : du papier chaud, une encre vraie, une
+seule couleur d'action (pétrole), et la séance dessinée comme un profil d'étape.
+
+Règles :
+- **Une couleur d'action** : `--primary`. Pas de deuxième bouton « coloré » concurrent.
+- **Les zones ne servent qu'à l'intensité.** Les types de séance ont leur propre gamme.
+- **Pas d'effets décoratifs** : ni dégradé, ni aurore « mesh », ni halo coloré sous les
+  boutons, ni liseré gauche de couleur sur les cartes, ni titre en dégradé.
+- **Des listes à filets plutôt qu'une carte par ligne.** Une carte regroupe, elle ne décore pas.
+- **Une pastille = un statut à traiter.** L'état normal (« Prévu ») n'en a pas.
+- **Les chiffres qui comptent en grand** (Archivo), l'unité en petit à côté.
+- Tout passe par `var(--…)` : aucune couleur en dur dans les composants.
+
+## 2. Couleurs
+
+### Surfaces et encre (thème clair)
+| Token | Valeur | Usage |
 |---|---|---|
-| `--canvas` | `#F6F7FB` | Fond de page (app coach) |
-| `--paper` | `#FFFFFF` | Surface par défaut |
-| `--paper-2` | `#FFFFFF` | Cards surélevées |
-| `--paper-sunk` | `#EEF1F7` | Surface enfoncée |
-| `--night` | `#0E1422` | Surfaces premium / app athlète / hero |
-| `--night-2` | `#161E30` | Surface sombre surélevée |
-| `--bg-overlay` | `rgba(10,16,26,.55)` | Overlay modale |
+| `--canvas` | `#F4F2EC` | Fond de page |
+| `--paper` | `#FFFEFB` | Cartes, panneaux |
+| `--paper-sunk` | `#EBE7DD` | Surfaces enfoncées, champs inactifs |
+| `--hairline` | `#E3DDD0` | Filets et bordures |
+| `--night` / `--night-2` | `#0A1518` / `#0F2125` | Bloc « instrument », héros public |
+| `--ink` … `--ink-4` | `#18191C` `#44464D` `#6B6D76` `#86888F` | Texte, du principal au discret |
 
-### Encre (texte) — 4 niveaux
-`--ink #0E1422` · `--ink-2 #36405A` · `--ink-3 #6B7590` (muted) · `--ink-4 #A7AFC4` (placeholder).
-Sur fond sombre : `--night-text #EAF0FF` · `--night-text-2 #9AA6C2`.
-
-### Marque & énergie
-| Token | Valeur _(hypothèse)_ | Usage |
-|---|---|---|
-| `--primary` | `#3D5AFE` (electric blue) | Marque, CTA, allure cible |
-| `--primary-hover` | `#2D45D6` | Hover/pressé |
-| `--primary-light` | `#E0E5FF` | Fond teinté |
-| `--primary-wash` | `#F1F3FF` | États actifs (nav/onglet) |
-| `--accent` (Go) | `#16C47F` (green) | Réalisé/positif/progression |
-| `--energy` (Effort) | `#FF5630` (coral) | Effort intense / alerte surcharge |
-
-### Zones d'intensité (FC / allure) — code couleur **canonique**
-| Zone | Token | Couleur | Sens |
+### Marque
+| Token | Clair | Nuit | Usage |
 |---|---|---|---|
-| Z1 | `--zone-1` | `#7C8AA5` (gris-bleu) | Récupération |
-| Z2 | `--zone-2` | `#16C47F` (vert) | Endurance fondamentale |
-| Z3 | `--zone-3` | `#F2B807` (jaune) | Tempo / marathon |
-| Z4 | `--zone-4` | `#FF8A1E` (orange) | Seuil |
-| Z5 | `--zone-5` | `#E5392E` (rouge) | VO2max / anaérobie |
+| `--primary` | `#0E6E78` | `#2FB3C0` | Action, liens, sélection |
+| `--on-primary` | `#FFFFFF` (6:1) | `#08181B` (7,2:1) | Texte posé sur `--primary` |
+| `--primary-light` | `#C5E6E8` | `#8FDBE3` | Texte clair sur la nuit, fonds teintés |
+| `--primary-wash` | `#EDF6F6` | pétrole 14 % | États actifs (onglet, filtre) |
+| `--energy` | `#E25E3A` | `#FF7A52` | Course objectif, effort |
 
-### Statuts (chacun `bg` / `text` / `border`)
-| Statut | Base | Fond | Texte |
+Les noms `--gradient-*` existent encore mais valent des **aplats** ; `--mesh` vaut `none` et
+`--shadow-colored` vaut `none`. Ne pas en réintroduire.
+
+### Zones d'intensité (Z1 à Z5)
+Mêmes teintes qu'avant, clartés écartées pour qu'elles restent distinctes en deutéranopie
+(écart minimal ΔE 23 ; Z3 et Z4 se confondaient à 9,7).
+
+| Zone | Token | Couleur | Texte dessus |
 |---|---|---|---|
-| Succès | `--success #119D6B` | `--success-bg #D8F3E7` | `#0B5E40` |
-| Avertissement | `--warning #C77A0A` | `--warning-bg #FBEED2` | `#7A4A06` |
-| Danger | `--danger #DC3024` | `--danger-bg #FBE0DD` | `#8A1810` |
-| Info | `--info #3D5AFE` | `--info-bg #E0E5FF` | `#1E2A9E` |
+| Z1 Récupération | `--zone-1` | `#AEB9CC` | `--zone-ink` `#14161A` |
+| Z2 Endurance | `--zone-2` | `#18B377` | `--zone-ink` |
+| Z3 Tempo | `--zone-3` | `#F5CD3D` | `--zone-ink` |
+| Z4 Seuil | `--zone-4` | `#E0701C` | `--zone-ink` |
+| Z5 VO₂ | `--zone-5` | `#A8231C` | `--zone-5-ink` blanc (7,2:1) |
 
-**Mapping statut métier → badge** :
-- 🟢 Vert : `COMPLETED`, `MATCHED`, `ACTIVE` (plan), `DONE` (course)
-- 🔵 Bleu : `PLANNED`, `UPCOMING`, `IMPORTED`
-- 🟠 Ambre : `PARTIAL`, `PAST_DUE`, charge « élevée »
-- 🔴 Rouge : `MISSED`, `CANCELLED`, alerte surcharge / `REVOKED`
-- 🟣 Violet/Or : `RACE` (séance course / objectif A) — accent spécial
-- ⚪ Neutre : `DRAFT`, `ARCHIVED`, `REST`
+Un badge de zone porte toujours aussi une forme (○ ◔ ◑ ◕ ●) et le libellé « Zx » : jamais la
+couleur seule.
 
----
+### Types de séance
+Gamme propre, plus sourde, pour ne pas faire lire une zone : `--type-easy` (endurance,
+récupération), `--type-key` (= `--primary` : tempo, seuil, fractionné, sortie longue),
+`--energy` (course), `--type-strength` (renforcement), `--type-cross` (croisé). Source unique :
+`WORKOUT_TYPE_META` (`core/models/workout.model.ts`). La couleur du type ne teinte que l'icône
+de la carte ; la forme de la séance vient du profil.
+
+### Statuts
+`--success`, `--warning`, `--danger`, `--info`, chacun avec `-bg` et `-text` (texte AA sur
+papier). Forme de l'athlète : `--form-green`, `--form-orange`, `--form-red`.
+Les anciennes teintes `--dari-*` sont ramenées dans cette palette ; ne pas en ajouter.
 
 ## 3. Typographie
 
-| Token | Police _(hypothèse)_ | Usage |
+| Rôle | Police | Usage |
 |---|---|---|
-| `--font-display` | **Space Grotesque** / Clash Display (fallback Poppins) | Titres, gros chiffres (chrono, distance) |
-| `--font-ui` | **Inter** / Geist | Corps, UI, formulaires |
-| `--font-mono` | **JetBrains Mono** | Métriques, allures, FC (toujours `tnum`) |
+| Titres, grands chiffres | **Archivo** (600–800), `--font-display` | h1–h3, chiffres clés (34 px sur la séance du jour) |
+| Texte d'interface | **IBM Plex Sans**, `--font-ui` | Tout le reste |
+| Données alignées | **IBM Plex Mono**, `--font-mono` / `--font-data` | Colonnes d'allures, axes, heures alignées, sur-titres courts |
 
-- Base body 14px, `line-height 1.6`, anti-aliasing.
-- Titres : `letter-spacing -0.025em`.
-- Échelle tokens : `--text-xs .75rem` → `--text-3xl 2rem`. Display : `.display-lg 56px` (ex. chrono objectif), `.display-md 32px`, `.display-sm 24px`.
-- **Métriques** : `.metric` (mono, tabular-nums) pour allures `4:35 /km`, FC `156 bpm`, distance `12.4 km`, D+ `340 m`.
-- **Mobile** : inputs forcés à 16px (anti-zoom iOS).
+Polices auto-hébergées (`assets/fonts`, OFL). Tailles : `--text-2xs` 11 px (minimum, y compris
+axes) à `--text-3xl` 32 px. Chiffres toujours en `tabular-nums`. Le mono ne sert pas au texte
+courant ni aux chiffres héros.
 
----
+## 4. Formes, espaces, mouvement
 
-## 4. Espacements, rayons, ombres
+- Rayons : `--radius-sm` 8, `--radius` 10 (boutons, champs), `--radius-lg` 14 (cartes),
+  `--radius-xl` 20, `--radius-full` (pastilles, à réserver aux statuts).
+- Espacements : échelle de 4 px (`--sp-1` 4 → `--sp-16` 64).
+- Ombres neutres et serrées (`--shadow-xs` à `--shadow-lg`). Aucune ombre colorée.
+- Boutons : hauteur 48 (40 en `btn-sm`, 56 en `btn-lg`), pas de soulèvement au survol,
+  `:active` à 0,97. Cible tactile ≥ 44 px.
+- Durées : 110 / 200 / 320 ms, courbe `--ease`.
 
-- **Espacement base 4px** : `--sp-1 4px` → `--sp-16 64px`.
-- **Rayons** : `--radius-sm 10px` · `--radius 14px` · `--radius-lg 20px` · `--radius-xl 28px` · `--radius-full` (pills/badges/avatars).
-- **Ombres** : `--shadow-xs` → `--shadow-lg`, `--shadow-colored` (lueur bleue CTA), `--shadow-night` (cards sombres).
-- **Conteneurs** : `.container-narrow ≤720px` · `.container-standard ≤900px` · `.container-wide ≤1200px` (calendrier/graphes).
+## 5. Signature : le profil de séance
 
----
+`app-session-profile` (`shared/components/session-profile`) dessine la séance comme un profil
+d'étape : **largeur = durée, hauteur et couleur = intensité** (Z1 28 % … Z5 100 % de la hauteur).
 
-## 5. Composants UI
+- Sources : `profileFromCalculated()` pour une séance structurée (intensité lue sur l'effort
+  perçu visé, sinon sur le type de bloc) et `profileFromSteps()` / le pipe `sessionProfile`
+  pour l'ancien format « pas ». Un bloc écrit en distance seule reçoit une largeur estimée.
+- Tailles : 64 px avec axe (séance du jour, détail), compact 28 px sans axe, réglable par
+  `--profile-h` (20 px dans le calendrier, 22 px en bibliothèque et sur Ma journée).
+- Où : Aujourd'hui, détail de séance, débrief, calendrier coach, bibliothèque, Ma journée.
+- Accessibilité : `role="img"` et une phrase (« environ 50 min, 8 efforts, intensité maximale
+  VO₂ »).
 
-### Génériques (repris du socle)
-- **Boutons** pilule 48px : `.btn` + `.btn-primary` (bleu), `.btn-accent` (vert « Valider la séance »), `.btn-energy` (coral), `.btn-ghost`, `.btn-danger`, `.btn-icon`, tailles `sm/lg/xl`.
-- **Cards** : `.card`, `.card-interactive` (ring bleu au hover), `.card-night` (athlète/hero).
-- **Formulaires** : `.form-group`, `.form-control` (focus ring bleu), grilles `.form-row`/`.form-row-3`, `.error-message`, `.field-hint`.
-- **Badges** : `.badge` + `.badge-<STATUS>` (mapping § 2).
-- **Tables**, **pagination**, **status-tabs**, **search-bar**, **avatar** (initiales athlète), **alert**, **toast**, **timeline**, **stat-card** (`.stats-grid`).
+## 6. Le bloc « instrument » (nuit)
 
-### Spécifiques au coaching (à créer)
-| Composant | Rôle |
-|---|---|
-| `app-training-calendar` | Grille semaine × jour de séances, glisser-déposer pour replanifier, vue mois/semaine, total volume hebdo |
-| `app-workout-card` | Pastille de séance dans le calendrier : type (icône), durée/distance cible, barre de zone, badge statut |
-| `app-workout-step-editor` | Éditeur d'étapes structurées (échauffement / répétitions ×N / récup / RAC) avec cible par zone |
-| `app-zone-bar` | Barre horizontale de répartition Z1→Z5 (couleurs canoniques) |
-| `app-load-chart` | Graphe charge d'entraînement (CTL/ATL/forme) — `sparkline` réutilisable pour les versions compactes |
-| `app-metric-tile` | Tuile métrique : valeur mono + unité + libellé + delta (vs prévu / semaine précédente) |
-| `app-rpe-selector` | Sélecteur de ressenti d'effort 1→10 (échelle colorée Z1→Z5) côté athlète |
-| `app-wellness-form` | Saisie quotidienne : sommeil, fatigue, courbatures, humeur, FC repos (sliders/emoji) |
-| `app-planned-vs-actual` | Comparatif prévu/réalisé d'une séance (écart distance/temps/allure) |
-| `app-athlete-selector` | Sélecteur d'athlète filtrable (réutilise le pattern `searchable-select`) |
-| `app-race-countdown` | Compte à rebours objectif (J-XX) + chrono visé |
+La nuit pétrole est réservée à **la séance** : carte du jour sur Aujourd'hui (sur-titre mono,
+titre, km et minutes en Archivo, profil, liste des blocs à filets, bouton principal) et en-tête
+du débrief. Le reste de l'app suit le thème choisi ; sans choix, le mode « Système » suit le
+téléphone, pour le coach comme pour l'athlète.
 
----
+## 7. Accessibilité
 
-## 6. Conventions UX
+- Contraste AA vérifié : texte courant ≥ 4,5:1, bouton principal ≥ 6:1 dans les deux thèmes.
+- Zones distinctes pour les trois daltonismes courants ; jamais l'information par la couleur
+  seule.
+- Pas de texte sous 11 px. Focus visible (`outline` 2 px `--primary`).
 
-- **« Séance du jour » en première vue athlète** : ce qu'il doit faire aujourd'hui, en un écran.
-- **Prévu vs réalisé toujours visible** : couleur verte si conforme, ambre si écart, rouge si manqué.
-- **Glisser-déposer** pour replanifier (desktop) ; appui long → menu (mobile) ; confirmation avec avant/après.
-- **Feedback obligatoire** : toast sur chaque action ; `ConfirmDialogService` pour confirmer (jamais `confirm()`).
-- **Données lisibles d'un coup d'œil** : unités explicites, zones colorées, chiffres en mono tabulaire.
-- **Saisie rapide athlète** : RPE en 1 tap, commentaire optionnel, formulaire wellness < 20s.
-- **Pré-remplissage contextuel** via queryParams (`?athleteId=…&date=…`).
-- **Libellés français**, statuts/zones traduits via pipes.
+## 8. Ce qu'on ne fait plus
 
----
+Dégradés et aurores, halos colorés, liserés gauches de couleur, titres en dégradé, rangées de
+pastilles Z1–Z5 décoratives, fonds teintés par type de séance, une carte par ligne de liste.
+À éviter dans les nouveaux écrans : les emoji dans les libellés d'interface (« vu 👏 » reste :
+c'est le nom d'un geste du produit).
 
-## 7. Animations & easing
+## 9. Nom
 
-Tokens : `--ease cubic-bezier(.32,.72,0,1)`, `--ease-spring` (entrées tactiles), durées `--duration-fast 110ms` / `--duration 180ms` / `--duration-slow 280ms`.
-Keyframes : `fadeIn`, `slideInUp`, `toastIn`, `bounceIn`, `shake` (erreurs), `pulse`/`pulseDot` (séance du jour), `shimmer` (skeletons), `spin`, et **`progressFill`** _(hypothèse)_ pour animer les barres de zone / d'objectif.
-Classes : `.celebration` (🎉) sur séance validée / objectif atteint. **Animations ≤280ms, au service du feedback.**
-
----
-
-## 8. États d'interface (à toujours couvrir)
-
-| État | Pattern |
-|---|---|
-| **Loading** | Skeleton shimmer (`app-skeleton-list/card`, `.skeleton`) plutôt que spinner |
-| **Vide** | `app-empty-state` (ex. « Aucune séance cette semaine — Planifier ») |
-| **Erreur** | Toast rouge global (intercepteur) + `.alert-danger` inline |
-| **Erreur champ** | `.ng-invalid.ng-touched` + `.error-message` |
-| **Succès** | Toast vert, `.celebration` (séance validée / record) |
-| **Sync en cours** | État dédié sur l'import Strava/Garmin (spinner + « Dernière sync il y a … ») |
-| **Non rapproché** | Badge « activité non rattachée » (`UNMATCHED`) avec action de rapprochement manuel |
-| **Offline / 401** | Toast réseau (status 0) ; logout + redirect (401) via intercepteur |
-
----
-
-## 9. Structure des pages & hiérarchie
-
-### Squelette type (app coach)
-```
-.page-header  (h1 + .subtitle | .actions)
-.status-tabs  (filtres : statut séance / groupe)
-.search-bar
-[contenu : calendrier / table athlètes / graphes]
-.pagination
-```
-
-### Écrans clés
-- **Dashboard coach** : KPI (athlètes actifs, séances à valider, charge moyenne), séances du jour, alertes (surcharge / non-conformité).
-- **Fiche athlète** : hero (avatar, objectifs, prochaine course) + onglets *Plan / Activités / Charge / Wellness / Messages*. Layout 2 colonnes desktop (principal + sidebar contextuelle), stack mobile.
-- **Éditeur de plan / séance** : calendrier + panneau d'édition d'étapes structurées.
-- **App athlète (PWA)** : `.bottom-nav` (Aujourd'hui / Calendrier / Mes activités / Messages / Profil), surfaces `night` possibles, « séance du jour » mise en avant.
-
-### Hiérarchie visuelle
-Display (titre/chrono) → sections semibold `--text-md/lg` → corps 14px → muted secondaire. Les **métriques** sont l'élément le plus saillant après le titre (gros mono coloré par zone).
-
----
-
-## 10. Responsive & accessibilité
-
-- **Breakpoints** : `≤480px`, `≤768px` (athlète mobile, bottom-nav), `≥768px` (coach : drag&drop, split-view), `≥960px` (calendrier/graphes 2 col).
-- **A11y** : `:focus-visible` ring bleu ; couleurs de zone **doublées d'un libellé/texte** (ne jamais coder l'info uniquement par la couleur — daltonisme) ; cibles ≥44px ; pinch-zoom conservé.
-- **PWA** : service worker, bannière d'installation (clé côté athlète), offline-friendly pour consulter la séance du jour _(hypothèse)_.
-
----
-
-## 11. Checklist « composant conforme »
-
-- [ ] Tokens CSS uniquement (rebrandable par club).
-- [ ] Métriques en mono/tabulaire avec unités ; zones via couleurs canoniques **+ libellé**.
-- [ ] Couvre loading (skeleton), vide, erreur, état sync/non-rapproché si pertinent.
-- [ ] Responsive ≤768px (cibles ≥44px, inputs 16px).
-- [ ] Statuts via badges mappés ; libellés FR.
-- [ ] Feedback toast ; confirmations via `ConfirmDialogService`.
-- [ ] Animations ≤280ms tokenisées.
-
----
-
-*Pace Design System — réutilisable tel quel ; rebrander en changeant `--primary`/`--accent`, la palette de zones
-restant un standard métier. Prévoir un thème sombre pour l'app athlète.*
+La marque s'écrit **Darilab** dans l'interface. Les mentions légales gardent leur libellé
+juridique.

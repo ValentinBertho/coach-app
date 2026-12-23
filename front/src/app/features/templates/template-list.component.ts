@@ -1,4 +1,5 @@
-import { ZoneBarComponent } from '../../shared/components/zone-bar/zone-bar.component';
+import { SessionProfileComponent } from '../../shared/components/session-profile/session-profile.component';
+import { SessionProfilePipe } from '../../shared/components/session-profile/session-profile.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,7 +41,8 @@ import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.com
     FormsModule,
     RouterLink,
     SessionDetailModalComponent,
-    ZoneBarComponent,
+    SessionProfileComponent,
+    SessionProfilePipe,
   ],
   templateUrl: './template-list.component.html',
   styleUrl: './template-list.component.scss',

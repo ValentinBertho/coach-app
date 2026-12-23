@@ -117,9 +117,10 @@
 /* Chip de séance : rail + icône colorés par type d'événement. */
 .workout-card {
   display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left;
-  background: color-mix(in srgb, var(--type-color) 10%, var(--paper));
-  border: 1px solid color-mix(in srgb, var(--type-color) 22%, transparent);
-  border-left: 3px solid var(--type-color);
+  /* Carte papier à filet : la forme de la séance (profil) dit ce qu'elle est, la couleur du
+     type ne teinte plus que l'icône. Plus de liseré gauche ni de fond teinté. */
+  background: var(--paper);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm); padding: var(--sp-2); cursor: pointer;
   transition: transform var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
 }
@@ -138,7 +139,9 @@
 .day-col { container: day-col / inline-size; }
 .day-col--hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--hairline)); }
 .day-col--ranged { background: color-mix(in srgb, var(--accent-2) 8%, var(--paper)); border-color: var(--accent-2); }
-.workout-card--key { border-left-width: 4px; }
+.workout-card--key .w-title { font-weight: 700; }
+.workout-card .wc-type { color: var(--type-color); }
+.workout-card .mini-profile { --profile-h: 20px; margin-top: 2px; }
 .wc-head { display: flex; align-items: center; gap: var(--sp-1); }
 /* Rang dans la journée : un chiffre, pas un mot. Il doit se lire avant le titre — c'est l'ordre
    qu'on cherche quand on regarde une journée à deux séances — sans prendre la place d'un libellé. */

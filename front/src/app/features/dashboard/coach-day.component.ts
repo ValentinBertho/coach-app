@@ -1,4 +1,6 @@
 import { DatePipe, LowerCasePipe } from '@angular/common';
+import { SessionProfileComponent } from '../../shared/components/session-profile/session-profile.component';
+import { SessionProfilePipe } from '../../shared/components/session-profile/session-profile.pipe';
 import { blankSessionTitle } from '../../core/utils/blank-session-title';
 import { FormsModule } from '@angular/forms';
 import {
@@ -80,6 +82,8 @@ const STAMP_KEY = 'coach-day-loaded-at';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    SessionProfileComponent,
+    SessionProfilePipe,
     DatePipe,
     LowerCasePipe,
     FormsModule,

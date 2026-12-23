@@ -1,4 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { WorkoutStep } from '../models/workout.model';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -63,6 +64,8 @@ export interface CoachDaySession {
   movedByAthlete: boolean;
   /** Un retour attend d'être traité sur cette séance. */
   awaitingReview: boolean;
+  /** Pas de la séance (profil). Optionnel : un serveur antérieur ne l'envoie pas. */
+  steps?: WorkoutStep[];
 }
 
 export type FormStatus = 'GREEN' | 'ORANGE' | 'RED' | 'STALE';
