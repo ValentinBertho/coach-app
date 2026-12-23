@@ -17,6 +17,7 @@ import lombok.Setter;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * L'identité d'un athlète sur la plateforme — la personne, pas le dossier.
@@ -129,6 +130,10 @@ public class AthleteAccount extends BaseEntity {
 
     @Column(name = "pending_request_message", length = 2000)
     private String pendingRequestMessage;
+
+    /** La formule choisie avec cette demande ; nulle quand l'athlète préfère en discuter. */
+    @Column(name = "pending_request_offer_id")
+    private UUID pendingRequestOfferId;
 
     @Column(name = "terms_accepted_at")
     private Instant termsAcceptedAt;

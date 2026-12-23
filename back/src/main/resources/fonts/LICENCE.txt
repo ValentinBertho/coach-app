@@ -1,0 +1,7 @@
+Polices des images de partage (aperçu WhatsApp, story).
+
+darilab-titre.ttf : dérivée d'Archivo (Copyright The Archivo Project Authors), graisse 800.
+darilab-texte.ttf : dérivée d'IBM Plex Sans (Copyright IBM Corp.), graisse 400.
+
+Extraites des polices variables de front/src/assets/fonts, renommées comme l'exige la licence, et
+distribuées sous SIL Open Font License 1.1 : https://openfontlicense.org

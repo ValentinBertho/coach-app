@@ -51,6 +51,13 @@ public enum MailKind {
     /** Message reçu, quand aucun appareil ne peut être joint. Routine. */
     MESSAGE(false),
 
+    /**
+     * Une étape d'une demande de coaching : reçue, question, réponse, acceptée, refusée, rappel,
+     * close. Transactionnel : le visiteur vient de s'inscrire et n'a pas encore l'habitude de
+     * l'application, l'e-mail est souvent le seul moyen de le faire revenir.
+     */
+    COACHING_REQUEST(true),
+
     /** Indisponibilité déclarée par un athlète. Routine. */
     UNAVAILABILITY(false),
 
@@ -108,6 +115,7 @@ public enum MailKind {
             case MODERATION_DIGEST -> "Files de modération";
             case WORKOUT_REMINDER -> "Rappel de séance";
             case MESSAGE -> "Message";
+            case COACHING_REQUEST -> "Demande de coaching";
             case UNAVAILABILITY -> "Indisponibilité";
             case WEEKLY_RECAP -> "Bilan hebdomadaire";
             case PILOTAGE_DIGEST -> "Résumé de pilotage";

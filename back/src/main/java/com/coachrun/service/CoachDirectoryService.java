@@ -82,6 +82,7 @@ public class CoachDirectoryService {
     private final CoachPhotoRepository photoRepository;
     private final CoachResponsivenessService responsiveness;
     private final ClockService clock;
+    private final SignatureSessionService signature;
 
     /**
      * Cherche dans l'annuaire.
@@ -151,7 +152,8 @@ public class CoachDirectoryService {
                 certificationRepository.findByProfileIdOrderByObtainedYearDesc(p.getId())
                         .stream().map(CoachCertificationResponse::from).toList(),
                 activeOffers(p.getId()).stream().map(CoachOfferResponse::from).toList(),
-                testimonials.getObject().published(p.getCoach().getId()));
+                testimonials.getObject().published(p.getCoach().getId()),
+                signature.forProfile(p));
     }
 
     /**
@@ -264,7 +266,8 @@ public class CoachDirectoryService {
     }
 
     private PublicCoachSummaryResponse summary(CoachProfile p) {
-        return PublicCoachSummaryResponse.of(p, fromMonthlyCents(p.getId()), photoUrl(p));
+        return PublicCoachSummaryResponse.of(p, fromMonthlyCents(p.getId()), photoUrl(p),
+                signature.forProfile(p));
     }
 
     /**

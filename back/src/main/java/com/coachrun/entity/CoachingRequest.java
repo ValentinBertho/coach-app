@@ -116,6 +116,13 @@ public class CoachingRequest extends BaseEntity {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
+    /**
+     * Rappels déjà envoyés : 0, puis 1 (trois jours) et 2 (dix jours). Un compteur plutôt qu'une
+     * date : c'est lui qui empêche d'écrire deux fois la même relance.
+     */
+    @Column(name = "reminders_sent", nullable = false)
+    private int remindersSent = 0;
+
     /** Ce que l'acceptation a créé — comme {@code ClubCreationRequest.created_club_id}. */
     @Column(name = "created_athlete_id")
     private UUID createdAthleteId;

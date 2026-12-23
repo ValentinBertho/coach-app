@@ -40,8 +40,18 @@ public interface CoachingRequestRepository extends JpaRepository<CoachingRequest
     /** Combien en a-t-il envoyées depuis telle date ? Le plafond glissant. */
     long countByAthleteAccountIdAndCreatedAtAfter(UUID athleteAccountId, Instant since);
 
-    /** Les demandes en attente de ce coach : la pastille de sa file. */
-    long countByCoachIdAndStatus(UUID coachId, CoachingRequestStatus status);
+    /**
+     * Les demandes qui attendent une décision de ce coach : la pastille de sa file. Celles où il a
+     * posé une question encore sans réponse n'en font pas partie, il n'a rien à y faire.
+     */
+    @Query("""
+            select count(r) from CoachingRequest r
+             where r.coach.id = :coachId
+               and r.status = com.coachrun.entity.enums.CoachingRequestStatus.PENDING
+               and r.expiresAt > :now
+               and (r.coachQuestion is null or r.athleteAnswer is not null)
+            """)
+    long countAwaitingCoach(@Param("coachId") UUID coachId, @Param("now") Instant now);
 
     /**
      * Les demandes <b>tranchées</b> d'un coach, pour mesurer sa réactivité.
@@ -80,19 +90,50 @@ public interface CoachingRequestRepository extends JpaRepository<CoachingRequest
     @Query("select distinct r.coach.id from CoachingRequest r")
     List<UUID> findCoachIdsWithRequests();
 
+    /** Les demandes échues, encore ouvertes : à clore une par une, l'athlète étant prévenu. */
+    @Query("""
+            select r.id from CoachingRequest r
+             where r.status = com.coachrun.entity.enums.CoachingRequestStatus.PENDING
+               and r.expiresAt < :now
+            """)
+    List<UUID> findOverdueIds(@Param("now") Instant now);
+
+    /** Les demandes ouvertes déposées avant {@code createdBefore} et relancées moins de {@code stage} fois. */
+    @Query("""
+            select r.id from CoachingRequest r
+             where r.status = com.coachrun.entity.enums.CoachingRequestStatus.PENDING
+               and r.expiresAt > :now
+               and r.createdAt < :createdBefore
+               and r.remindersSent < :stage
+            """)
+    List<UUID> findDueForReminder(@Param("now") Instant now,
+                                  @Param("createdBefore") Instant createdBefore,
+                                  @Param("stage") int stage);
+
+    /** Réserve le rappel : rend 1 à un seul appelant, qui est alors seul à écrire. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update CoachingRequest r set r.remindersSent = :stage
+             where r.id = :id and r.remindersSent < :stage
+               and r.status = com.coachrun.entity.enums.CoachingRequestStatus.PENDING
+            """)
+    int claimReminder(@Param("id") UUID id, @Param("stage") int stage);
+
     /**
-     * Périme les demandes que personne n'a tranchées dans le délai.
+     * Périme une demande que personne n'a tranchée dans le délai.
      *
-     * <p>Une écriture en masse plutôt qu'un statut calculé à la lecture : l'état doit être le même
+     * <p>Rend 1 au seul appelant qui l'a fait passer à EXPIRED : deux lectures simultanées ne
+     * préviennent pas l'athlète deux fois. Une écriture plutôt qu'un statut calculé à la lecture : l'état doit être le même
      * pour tout le monde, et une demande « périmée à l'affichage mais PENDING en base » finirait
      * par être acceptée depuis un écran qui n'avait pas rafraîchi.</p>
      */
-    @Modifying
+    @Modifying(flushAutomatically = true)
     @Query("""
             update CoachingRequest r
                set r.status = com.coachrun.entity.enums.CoachingRequestStatus.EXPIRED
              where r.status = com.coachrun.entity.enums.CoachingRequestStatus.PENDING
+               and r.id = :id
                and r.expiresAt < :now
             """)
-    int expireOverdue(@Param("now") Instant now);
+    int expire(@Param("id") UUID id, @Param("now") Instant now);
 }

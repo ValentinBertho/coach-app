@@ -1,0 +1,49 @@
+# ============================================================================
+# 142 — Des demandes qui ne se perdent plus, et la séance signature du coach.
+#
+#   reminders_sent           : rappels déjà partis pour une demande en attente
+#                              (0, 1 = trois jours, 2 = dix jours). Évite d'écrire
+#                              deux fois la même chose.
+#   pending_request_offer_id : la formule choisie avant l'inscription. Elle se
+#                              perdait : la demande partait sans elle.
+#   signature_*              : la séance dessinée en couverture de la page
+#                              publique. Sans choix du coach, celle qu'il donne le
+#                              plus ; signature_hidden retire le dessin.
+#
+#   Les demandes déjà échues sont closes ici, en silence : la clôture prévient
+#   désormais l'athlète, et une demande oubliée depuis des mois ne doit pas
+#   lui valoir un e-mail le jour de la mise en ligne.
+# ============================================================================
+databaseChangeLog:
+  - changeSet:
+      id: 142-coaching-request-reminders
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: coaching_requests
+            columns:
+              - column: { name: reminders_sent, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addColumn:
+            tableName: athlete_accounts
+            columns:
+              - column: { name: pending_request_offer_id, type: UUID }
+        - sql:
+            sql: UPDATE coaching_requests SET status = 'EXPIRED' WHERE status = 'PENDING' AND expires_at < CURRENT_TIMESTAMP
+  - changeSet:
+      id: 142-coach-signature-session
+      author: coachrun
+      changes:
+        - addColumn:
+            tableName: coach_profiles
+            columns:
+              - column: { name: signature_template_id, type: UUID }
+              - column: { name: signature_note, type: VARCHAR(400) }
+              - column: { name: signature_hidden, type: BOOLEAN, defaultValueBoolean: false, constraints: { nullable: false } }
+        # Un modèle supprimé rend simplement la main au choix automatique.
+        - addForeignKeyConstraint:
+            constraintName: fk_coach_profiles_signature_template
+            baseTableName: coach_profiles
+            baseColumnNames: signature_template_id
+            referencedTableName: workout_templates
+            referencedColumnNames: id
+            onDelete: SET NULL

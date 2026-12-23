@@ -1777,10 +1777,10 @@ public class NotificationService {
     // ================================================================================
     // Mise en relation (hub) — les quatre moments où quelqu'un attend une réponse.
     //
-    // Notification in-app seulement, sans e-mail : ces événements sont fréquents dans une place de
-    // marché active, et le quota d'envoi de la bêta porte déjà les vérifications d'adresse, les
-    // réinitialisations et les invitations — ceux qu'on ne peut pas perdre. L'e-mail viendra quand
-    // le plan d'envoi le permettra.
+    // Chaque étape d'une demande part aussi par e-mail, vers celui qui doit agir ou apprendre la
+    // suite. Sans e-mail, une demande se perdait en silence : le visiteur vient de s'inscrire, il
+    // n'a ni l'application installée ni le réflexe d'y revenir. Le volume reste borné par les
+    // plafonds de CoachingRequestService. Les événements d'un suivi en cours restent in-app.
     // ================================================================================
 
     /**
@@ -1914,15 +1914,119 @@ public class NotificationService {
                 "/athlete/progress");
     }
 
+    /**
+     * E-mail d'une étape de demande : un nom, une échéance, un bouton.
+     *
+     * <p><b>Jamais le texte libre</b> (message, question, réponse, motif) : on y parle de blessure
+     * ou de santé, et l'e-mail passe par un prestataire. Le bouton mène à l'écran où il se lit.
+     * Une famille coupée ou l'e-mail refusé restent respectés.</p>
+     */
+    private void mailRequestStep(User target, Audience audience, String subject, String bodyHtml,
+                                 String button, String link) {
+        if (target == null || target.getEmail() == null || !target.isNotifyEmailEnabled()
+                || target.mutedCategories().contains(NotificationCategory.of("COACHING_REQUEST"))) {
+            return;
+        }
+        send(target.getEmail(), subject, "<p>Bonjour " + esc(target.getFullName()) + ",</p>"
+                + bodyHtml + cta(button, frontendUrl + link), audience, MailKind.COACHING_REQUEST);
+    }
+
+    /** « mercredi 6 janvier », à l'heure de la personne prévenue. */
+    private String deadline(User target, Instant at) {
+        return DAY_FR.format(at.atZone(clock.clockIn(target).getZone()));
+    }
+
     /** Une demande vient d'arriver : c'est ce qui fait ouvrir la file au coach. */
-    public void notifyCoachingRequestReceived(User coach, String athleteName) {
+    public void notifyCoachingRequestReceived(User coach, String athleteName, String offerLabel,
+                                              Integer offerAmountCents, Instant expiresAt) {
         if (coach == null) {
             return;
         }
         notifyUser(coach, "COACHING_REQUEST",
                 "Nouvelle demande de coaching",
-                athleteName + " aimerait que vous le coachiez.",
+                athleteName + " aimerait que vous l'accompagniez.",
                 "/app/demandes");
+        String offer = offerLabel == null ? "" : "<p>Formule choisie : <strong>" + esc(offerLabel)
+                + "</strong>" + (offerAmountCents == null ? "" : ", " + euros(offerAmountCents)) + ".</p>";
+        mailRequestStep(coach, Audience.COACH, athleteName + " aimerait que vous l'accompagniez",
+                "<p><strong>" + esc(athleteName) + "</strong> vous a envoyé une demande depuis votre "
+                        + "page Darilab.</p>" + offer
+                        + "<p>Vous pouvez accepter, refuser ou poser une question. Sans réponse, la "
+                        + "demande se fermera le " + deadline(coach, expiresAt) + ".</p>",
+                "Lire sa demande", "/app/demandes");
+    }
+
+    /** L'athlète a répondu à la question du coach : c'est de nouveau à lui de décider. */
+    public void notifyCoachingRequestAnswered(User coach, String athleteName, Instant expiresAt) {
+        if (coach == null) {
+            return;
+        }
+        notifyUser(coach, "COACHING_REQUEST", athleteName + " a répondu à votre question",
+                "Sa demande attend votre décision.", "/app/demandes");
+        mailRequestStep(coach, Audience.COACH, athleteName + " a répondu à votre question",
+                "<p><strong>" + esc(athleteName) + "</strong> a répondu à votre question. Sa demande "
+                        + "attend votre décision jusqu'au " + deadline(coach, expiresAt) + ".</p>",
+                "Lire sa réponse", "/app/demandes");
+    }
+
+    /** Rappel au coach d'une demande restée sans décision ; {@code last} : c'est le dernier. */
+    public void notifyCoachingRequestCoachReminder(User coach, String athleteName, Instant expiresAt,
+                                                   boolean last) {
+        if (coach == null) {
+            return;
+        }
+        String day = deadline(coach, expiresAt);
+        String title = last ? "Dernier rappel : " + athleteName + " attend votre réponse"
+                : athleteName + " attend votre réponse";
+        notifyUser(coach, "COACHING_REQUEST", title,
+                "Sans réponse, sa demande se fermera le " + day + ".", "/app/demandes");
+        mailRequestStep(coach, Audience.COACH, title,
+                "<p><strong>" + esc(athleteName) + "</strong> vous a demandé de l'accompagner et n'a pas "
+                        + "encore de réponse.</p><p>Même un refus l'aide à avancer. Sans réponse, la "
+                        + "demande se fermera le " + day + ".</p>",
+                "Lire sa demande", "/app/demandes");
+    }
+
+    /** Rappel à l'athlète d'une question restée sans réponse : c'est lui que la demande attend. */
+    public void notifyCoachingRequestAthleteReminder(User athleteUser, String coachName, Instant expiresAt) {
+        if (athleteUser == null) {
+            return;
+        }
+        String day = deadline(athleteUser, expiresAt);
+        notifyUser(athleteUser, "COACHING_REQUEST", coachName + " attend votre réponse",
+                "Une question vous a été posée. Sans réponse, votre demande se fermera le " + day + ".",
+                "/athlete/demandes");
+        mailRequestStep(athleteUser, Audience.ATHLETE, coachName + " attend votre réponse",
+                "<p><strong>" + esc(coachName) + "</strong> vous a posé une question avant de décider."
+                        + "</p><p>Sans réponse, votre demande se fermera le " + day + ".</p>",
+                "Répondre", "/athlete/demandes");
+    }
+
+    /**
+     * La demande s'est fermée sans décision. Dit comme un silence, pas comme un refus.
+     *
+     * @param unanswered vrai quand c'est la question du coach qui est restée sans réponse
+     */
+    public void notifyCoachingRequestClosed(User athleteUser, String coachName, boolean unanswered) {
+        if (athleteUser == null) {
+            return;
+        }
+        String why = unanswered
+                ? "La question de " + coachName + " est restée sans réponse."
+                : coachName + " n'a pas répondu à temps. Ce n'est pas un refus.";
+        notifyUser(athleteUser, "COACHING_REQUEST", "Votre demande s'est fermée",
+                why + " Vous pouvez renvoyer une demande ou choisir un autre coach.",
+                "/athlete/demandes");
+        mailRequestStep(athleteUser, Audience.ATHLETE, "Votre demande à " + coachName + " s'est fermée",
+                "<p>" + esc(why) + "</p><p>Vous pouvez renvoyer une demande, ou en parler à un autre "
+                        + "coach : votre compte et votre calendrier restent à vous.</p>",
+                "Voir mes demandes", "/athlete/demandes");
+    }
+
+    /** « 75 € », « 82,50 € ». */
+    private static String euros(int cents) {
+        return (cents % 100 == 0 ? String.valueOf(cents / 100)
+                : String.format(Locale.FRENCH, "%.2f", cents / 100.0)) + " €";
     }
 
     /** Un athlète vient d'entrer par un lien d'invitation à entrée directe : il est déjà suivi. */
@@ -1938,7 +2042,7 @@ public class NotificationService {
     }
 
     /** Le coach a posé sa question : sans notification, l'athlète ne saurait pas qu'on l'attend. */
-    public void notifyCoachingRequestQuestion(User athleteUser, String coachName) {
+    public void notifyCoachingRequestQuestion(User athleteUser, String coachName, Instant expiresAt) {
         if (athleteUser == null) {
             return;
         }
@@ -1946,6 +2050,11 @@ public class NotificationService {
                 "Une question sur votre demande",
                 coachName + " vous demande une précision avant de décider.",
                 "/athlete/demandes");
+        mailRequestStep(athleteUser, Audience.ATHLETE, coachName + " a une question pour vous",
+                "<p><strong>" + esc(coachName) + "</strong> a lu votre demande et vous pose une question "
+                        + "avant de décider.</p><p>Vous avez jusqu'au " + deadline(athleteUser, expiresAt)
+                        + " pour répondre.</p>",
+                "Lire et répondre", "/athlete/demandes");
     }
 
     /**
@@ -1960,6 +2069,11 @@ public class NotificationService {
                 "Votre demande est acceptée",
                 coachName + " vous suit désormais. Votre espace d'entraînement est ouvert.",
                 "/athlete/calendar");
+        mailRequestStep(athleteUser, Audience.ATHLETE, coachName + " accepte de vous accompagner",
+                "<p><strong>" + esc(coachName) + "</strong> a accepté votre demande et devient votre "
+                        + "coach.</p><p>Vos séances arriveront dans votre calendrier. En attendant, vous "
+                        + "pouvez brancher votre montre et lui écrire depuis la messagerie.</p>",
+                "Ouvrir mon calendrier", "/athlete/calendar");
     }
 
     /**
@@ -1976,6 +2090,12 @@ public class NotificationService {
                 + (reason == null || reason.isBlank() ? "" : " Motif : " + reason);
         notifyUser(athleteUser, "COACHING_REQUEST", "Réponse à votre demande", body,
                 "/athlete/demandes");
+        mailRequestStep(athleteUser, Audience.ATHLETE, coachName + " a répondu à votre demande",
+                "<p><strong>" + esc(coachName) + "</strong> ne peut pas vous accompagner cette fois."
+                        + (reason == null || reason.isBlank() ? "" : " Un mot vous attend sur Darilab.")
+                        + "</p><p>D'autres coachs prennent des athlètes en ce moment, et votre compte "
+                        + "reste ouvert.</p>",
+                "Lire sa réponse", "/athlete/demandes");
     }
 
     /**

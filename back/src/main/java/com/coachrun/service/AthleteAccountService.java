@@ -14,6 +14,7 @@ import com.coachrun.exception.ApiException;
 import com.coachrun.exception.ConflictException;
 import com.coachrun.exception.NotFoundException;
 import com.coachrun.repository.AthleteAccountRepository;
+import com.coachrun.repository.CoachOfferRepository;
 import com.coachrun.repository.CoachProfileRepository;
 import com.coachrun.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -65,6 +66,7 @@ public class AthleteAccountService {
     private final ClockService clock;
     private final AuthService authService;
     private final CoachProfileRepository profileRepository;
+    private final CoachOfferRepository offerRepository;
     private final PersonalSpaceService personalSpace;
 
     @Value("${app.frontend-url}")
@@ -120,6 +122,7 @@ public class AthleteAccountService {
         if (draft != null) {
             account.setPendingRequestCoachSlug(draft.coachSlug());
             account.setPendingRequestMessage(draft.message());
+            account.setPendingRequestOfferId(draft.offerId());
             // Sans objectif saisi, le mot adressé au coach en tient lieu : c'est la même chose
             // dite une fois, et il restera sur le compte si la demande ne peut pas partir.
             if (account.getGoal() == null) {
@@ -171,10 +174,14 @@ public class AthleteAccountService {
             throw new ConflictException(profile.getCoach().getFullName()
                     + " ne prend pas de nouveaux athlètes en ce moment.");
         }
-        return new PendingDraft(profile.getSlug(), message);
+        UUID offerId = request.requestOfferId();
+        if (offerId != null && offerRepository.findByIdAndProfileId(offerId, profile.getId()).isEmpty()) {
+            throw new NotFoundException("Cette formule n'existe pas chez ce coach.");
+        }
+        return new PendingDraft(profile.getSlug(), message, offerId);
     }
 
-    private record PendingDraft(String coachSlug, String message) {
+    private record PendingDraft(String coachSlug, String message, UUID offerId) {
     }
 
     private AthleteAccountResponse render(AthleteAccount account) {
