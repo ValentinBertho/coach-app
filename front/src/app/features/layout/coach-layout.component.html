@@ -42,7 +42,12 @@
       }
       <!-- Les demandes de coaching venues de l'annuaire : une file à traiter, donc dans le menu
            principal. La fiche publique, elle, se règle une fois : elle vit dans le menu du compte. -->
-      <a routerLink="/app/demandes" routerLinkActive="active" title="Demandes de coaching"><app-icon name="inbox" [size]="16" /><span>Demandes</span></a>
+      <a routerLink="/app/demandes" routerLinkActive="active" title="Demandes de coaching">
+        <app-icon name="inbox" [size]="16" /><span>Demandes</span>
+        @if (awaitingRequests() > 0) {
+          <span class="nav-badge" [attr.aria-label]="awaitingRequests() + ' demandes à traiter'">{{ badgeText(awaitingRequests()) }}</span>
+        }
+      </a>
     </nav>
 
     <div class="topnav__tools">
@@ -161,7 +166,12 @@
         @if (!solo()) {
           <a routerLink="/app/club" routerLinkActive="active" (click)="closeMore()"><app-icon name="building-2" [size]="18" /><span>Club</span></a>
         }
-        <a routerLink="/app/demandes" routerLinkActive="active" (click)="closeMore()"><app-icon name="inbox" [size]="18" /><span>Demandes</span></a>
+        <a routerLink="/app/demandes" routerLinkActive="active" (click)="closeMore()">
+          <app-icon name="inbox" [size]="18" /><span>Demandes</span>
+          @if (awaitingRequests() > 0) {
+            <span class="nav-badge" [attr.aria-label]="awaitingRequests() + ' demandes à traiter'">{{ badgeText(awaitingRequests()) }}</span>
+          }
+        </a>
         <button type="button" class="snav-action" (click)="palette.show(); closeMore()"><app-icon name="search" [size]="18" /><span>Rechercher</span></button>
 
         <span class="snav-group">Mon compte</span>

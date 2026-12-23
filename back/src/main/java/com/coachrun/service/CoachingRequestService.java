@@ -69,6 +69,12 @@ public class CoachingRequestService {
     /** Aligné sur la validité d'une invitation athlète : deux semaines. */
     private static final int VALIDITY_DAYS = 14;
 
+    /** Jours après le dépôt où l'on relance celui que la demande attend. */
+    private static final int[] REMINDER_DAYS = {3, 10};
+
+    /** Temps laissé au coach pour lire une réponse arrivée juste avant l'échéance. */
+    private static final int ANSWER_GRACE_DAYS = 3;
+
     /** Demandes simultanément en attente. Au-delà, l'athlète arrose plutôt qu'il ne choisit. */
     private static final int MAX_PENDING = 5;
 
@@ -137,7 +143,7 @@ public class CoachingRequestService {
         }
 
         Instant now = Instant.now();
-        requestRepository.expireOverdue(now);
+        closeOverdue(now);
 
         if (requestRepository.existsByAthleteAccountIdAndCoachIdAndStatus(
                 account.getId(), profile.getCoach().getId(), CoachingRequestStatus.PENDING)) {
@@ -170,8 +176,8 @@ public class CoachingRequestService {
         applyOffer(request, profile, submission.offerId());
 
         requestRepository.save(request);
-        notificationService.notifyCoachingRequestReceived(profile.getCoach(),
-                account.getFirstName() + " " + account.getLastName());
+        notificationService.notifyCoachingRequestReceived(profile.getCoach(), athleteName(request),
+                request.getOfferLabel(), request.getOfferAmountCents(), request.getExpiresAt());
         log.info("Demande de coaching {} déposée (coach={})", request.getId(), profile.getCoach().getId());
         return render(request);
     }
@@ -217,9 +223,11 @@ public class CoachingRequestService {
         String message = account.getPendingRequestMessage();
         account.setPendingRequestCoachSlug(null);
         account.setPendingRequestMessage(null);
+        UUID offerId = account.getPendingRequestOfferId();
+        account.setPendingRequestOfferId(null);
         try {
             CoachingRequestResponse sent = submit(userId,
-                    new CoachingRequestSubmission(slug, null, message), null, null);
+                    new CoachingRequestSubmission(slug, offerId, message), null, null);
             return Optional.ofNullable(sent.coachName());
         } catch (ApiException e) {
             log.info("Demande préparée à l'inscription non envoyée (user={}, coach={}) : {}",
@@ -236,7 +244,7 @@ public class CoachingRequestService {
         // Filet : si l'envoi qui suit la vérification de l'e-mail n'a pas eu lieu (requête
         // interrompue), la demande préparée part à la première ouverture de cette liste.
         sendPendingAfterVerification(userId);
-        requestRepository.expireOverdue(clock.instant());
+        closeOverdue(clock.instant());
         return requestRepository.findByAthleteAccountIdOrderByCreatedAtDesc(account.getId())
                 .stream().map(this::render).toList();
     }
@@ -264,7 +272,17 @@ public class CoachingRequestService {
                     "Vous avez déjà répondu. La discussion se poursuivra dans la messagerie si le "
                             + "coach accepte votre demande.");
         }
-        request.setAthleteAnswer(answer == null ? null : answer.trim());
+        if (!StringUtils.hasText(answer)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La réponse ne peut pas être vide.");
+        }
+        request.setAthleteAnswer(answer.trim());
+        // Une réponse donnée le treizième jour ne laissait qu'un jour au coach pour la lire.
+        Instant grace = Instant.now().plus(ANSWER_GRACE_DAYS, ChronoUnit.DAYS);
+        if (request.getExpiresAt().isBefore(grace)) {
+            request.setExpiresAt(grace);
+        }
+        notificationService.notifyCoachingRequestAnswered(request.getCoach(), athleteName(request),
+                request.getExpiresAt());
         return render(request);
     }
 
@@ -274,7 +292,7 @@ public class CoachingRequestService {
     // PostgreSQL refuse l'UPDATE et la liste répondait 500 (H2, en test, ne le refuse pas).
     @Transactional
     public List<CoachingRequestResponse> received(UUID coachId) {
-        requestRepository.expireOverdue(clock.instant());
+        closeOverdue(clock.instant());
         List<CoachingRequest> requests = requestRepository.findByCoachIdOrderByCreatedAtDesc(coachId);
         // Une fiche peut porter plusieurs demandes acceptées (l'athlète est parti puis revenu) :
         // seule la plus récente représente le suivi en cours, et seulement si la relation l'est.
@@ -293,7 +311,7 @@ public class CoachingRequestService {
     }
 
     public long pendingCount(UUID coachId) {
-        return requestRepository.countByCoachIdAndStatus(coachId, CoachingRequestStatus.PENDING);
+        return requestRepository.countAwaitingCoach(coachId, clock.instant());
     }
 
     /** L'unique question du coach avant de décider. */
@@ -311,7 +329,7 @@ public class CoachingRequestService {
         }
         request.setCoachQuestion(question.trim());
         notificationService.notifyCoachingRequestQuestion(request.getAthleteAccount().getUser(),
-                request.getCoach().getFullName());
+                request.getCoach().getFullName(), request.getExpiresAt());
         return render(request);
     }
 
@@ -366,6 +384,67 @@ public class CoachingRequestService {
         log.info("Demande de coaching {} acceptée (athlète {} créé, relation {})",
                 requestId, request.getCreatedAthleteId(), request.getCreatedRelationId());
         return render(request);
+    }
+
+    // ---------------------------------------------------------------- rappels et clôture
+
+    /**
+     * Relance, à trois puis dix jours, <b>celui que la demande attend</b> : le coach, ou l'athlète
+     * quand une question est restée sans réponse. Relancer le coach dans ce second cas lui
+     * demanderait une décision qu'il a justement suspendue.
+     *
+     * @return le nombre de rappels envoyés
+     */
+    @Transactional
+    public int remindDue(Instant now) {
+        int sent = 0;
+        // Le dernier rappel d'abord : une demande de onze jours jamais relancée n'en reçoit qu'un.
+        for (int stage = REMINDER_DAYS.length; stage >= 1; stage--) {
+            Instant createdBefore = now.minus(REMINDER_DAYS[stage - 1], ChronoUnit.DAYS);
+            for (UUID id : requestRepository.findDueForReminder(now, createdBefore, stage)) {
+                if (requestRepository.claimReminder(id, stage) == 0) {
+                    continue;
+                }
+                CoachingRequest r = requestRepository.findById(id).orElseThrow();
+                boolean last = stage == REMINDER_DAYS.length;
+                if (StringUtils.hasText(r.getCoachQuestion()) && !StringUtils.hasText(r.getAthleteAnswer())) {
+                    notificationService.notifyCoachingRequestAthleteReminder(
+                            r.getAthleteAccount().getUser(), r.getCoach().getFullName(), r.getExpiresAt());
+                } else {
+                    notificationService.notifyCoachingRequestCoachReminder(
+                            r.getCoach(), athleteName(r), r.getExpiresAt(), last);
+                }
+                sent++;
+            }
+        }
+        return sent;
+    }
+
+    /**
+     * Clôt les demandes échues et prévient l'athlète : il attendait une réponse qui ne viendra plus.
+     *
+     * @return le nombre de demandes closes
+     */
+    @Transactional
+    public int closeOverdue(Instant now) {
+        int closed = 0;
+        for (UUID id : requestRepository.findOverdueIds(now)) {
+            if (requestRepository.expire(id, now) == 0) {
+                continue;
+            }
+            CoachingRequest r = requestRepository.findById(id).orElseThrow();
+            r.setStatus(CoachingRequestStatus.EXPIRED);
+            notificationService.notifyCoachingRequestClosed(r.getAthleteAccount().getUser(),
+                    r.getCoach().getFullName(), StringUtils.hasText(r.getCoachQuestion())
+                            && !StringUtils.hasText(r.getAthleteAnswer()));
+            closed++;
+        }
+        return closed;
+    }
+
+    private static String athleteName(CoachingRequest r) {
+        AthleteAccount a = r.getAthleteAccount();
+        return a.getFirstName() + " " + a.getLastName();
     }
 
     // ---------------------------------------------------------------- interne

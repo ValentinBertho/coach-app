@@ -549,7 +549,13 @@ public class DemoSeedService {
         profile.setStatus(CoachProfileStatus.PUBLISHED);
         profile.setSubmittedAt(Instant.now().minus(30, ChronoUnit.DAYS));
         profile.setPublishedAt(Instant.now().minus(29, ChronoUnit.DAYS));
-        profile = coachProfileRepository.save(profile);
+        // La séance dessinée en couverture de sa page, et pourquoi elle l'aime.
+        templateRepository.findByClubIdAndNameContainingIgnoreCase(head.getClub().getId(),
+                "6 × 1000 m au seuil", org.springframework.data.domain.PageRequest.of(0, 1))
+                .forEach(t -> profileSignature(profile, t, "Je commence souvent par elle. Si les six "
+                        + "kilomètres sont réguliers, on sait tout de suite où vous en êtes, et on "
+                        + "construit la suite là-dessus."));
+        coachProfileRepository.save(profile);
         offer(profile, "Suivi mensuel", "Plan sur mesure, ajusté chaque semaine, messagerie.",
                 7500, OfferPeriodicity.MONTHLY, 0);
         offer(profile, "Objectif semi ou marathon", "12 à 16 semaines jusqu'au jour J.",
@@ -578,6 +584,9 @@ public class DemoSeedService {
                         CoachSpecialty.REPRISE_DU_SPORT),
                 Set.of(AthleteLevel.BEGINNER, AthleteLevel.INTERMEDIATE));
         antoine.setMedianResponseHours(6);
+        givenSession(antoine, "Course et marche", WorkoutType.INTERVALS,
+                "{\"id\":\"m\",\"type\":\"tempo\",\"reps\":8,\"durationS\":120,\"rpe\":5,"
+                        + "\"recovery\":{\"type\":\"walk\",\"durationS\":60}}");
         offer(antoine, "Premiers pas", "Plan de 8 semaines pour courir 30 minutes sans s'arrêter.",
                 4500, OfferPeriodicity.ONE_OFF, 0);
         offer(antoine, "Suivi mensuel", "Plan hebdomadaire et un appel par mois.",
@@ -593,6 +602,9 @@ public class DemoSeedService {
                 Set.of(AthleteLevel.INTERMEDIATE, AthleteLevel.ADVANCED));
         camille.setInPerson(true);
         camille.setMedianResponseHours(12);
+        givenSession(camille, "Côtes longues", WorkoutType.INTERVALS,
+                "{\"id\":\"m\",\"type\":\"threshold\",\"reps\":5,\"durationS\":360,\"rpe\":8,"
+                        + "\"recovery\":{\"type\":\"jog\",\"durationS\":240}}");
         offer(camille, "Prépa trail", "Plan, renforcement et stratégie de course.",
                 9500, OfferPeriodicity.MONTHLY, 0);
         certification(camille, "DE Accompagnateur en montagne", "Ministère des Sports", 2017);
@@ -605,6 +617,10 @@ public class DemoSeedService {
                 Set.of(CoachSpecialty.PISTE, CoachSpecialty.CROSS, CoachSpecialty.CINQ_DIX_KM),
                 Set.of(AthleteLevel.ADVANCED, AthleteLevel.ELITE));
         yanis.setMedianResponseHours(3);
+        givenSession(yanis, "Séries de 300 m", WorkoutType.INTERVALS,
+                "{\"id\":\"m\",\"type\":\"intervals\",\"sets\":3,\"reps\":5,\"distanceM\":300,\"rpe\":10,"
+                        + "\"recovery\":{\"type\":\"jog\",\"durationS\":45},"
+                        + "\"setRecovery\":{\"type\":\"jog\",\"durationS\":240}}");
         offer(yanis, "Suivi performance", "Plan individualisé, analyse des séances chaque semaine.",
                 12000, OfferPeriodicity.MONTHLY, 0);
         certification(yanis, "DESJEPS Athlétisme", "Ministère des Sports", 2012);
@@ -618,8 +634,31 @@ public class DemoSeedService {
                         CoachSpecialty.SEMI_MARATHON),
                 Set.of(AthleteLevel.BEGINNER, AthleteLevel.INTERMEDIATE, AthleteLevel.ADVANCED));
         elodie.setMedianResponseHours(24);
+        givenSession(elodie, "Tempo en trois blocs", WorkoutType.TEMPO,
+                "{\"id\":\"m\",\"type\":\"tempo\",\"reps\":3,\"durationS\":480,\"rpe\":6,"
+                        + "\"recovery\":{\"type\":\"jog\",\"durationS\":120}}");
         offer(elodie, "Reprise accompagnée", "Trois mois pour revenir à son niveau.",
                 8000, OfferPeriodicity.MONTHLY, 0);
+    }
+
+    private static void profileSignature(CoachProfile profile, WorkoutTemplate template, String note) {
+        profile.setSignatureTemplateId(template.getId());
+        profile.setSignatureNote(note);
+    }
+
+    /** Une séance déjà donnée par ce coach : sa page et l'annuaire en dessinent la silhouette. */
+    private void givenSession(CoachProfile profile, String name, WorkoutType type, String main) {
+        WorkoutTemplate t = new WorkoutTemplate();
+        t.setClub(profile.getCoach().getClub());
+        t.setName(name);
+        t.setTitle(name);
+        t.setType(type);
+        t.setUseCount(9);
+        t.setStructureJson("""
+                {"warmup":[{"id":"w","type":"warmup","durationS":1200,"rpe":3}],
+                 "main":[%s],
+                 "cooldown":[{"id":"c","type":"cooldown","durationS":600,"rpe":2}]}""".formatted(main));
+        templateRepository.save(t);
     }
 
     /** Une adresse du jeu de démonstration, transposée dans le domaine de l'essai en cours. */

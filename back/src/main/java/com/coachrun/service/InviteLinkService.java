@@ -244,7 +244,8 @@ public class InviteLinkService {
             log.info("Entrée directe par le lien {} (relation {})", link.getId(), request.getCreatedRelationId());
             return new InviteJoinResponse("JOINED", coach.getFullName());
         }
-        notificationService.notifyCoachingRequestReceived(coach, athleteName);
+        notificationService.notifyCoachingRequestReceived(coach, athleteName, request.getOfferLabel(),
+                request.getOfferAmountCents(), request.getExpiresAt());
         log.info("Demande {} déposée par le lien {}", request.getId(), link.getId());
         return new InviteJoinResponse("REQUESTED", coach.getFullName());
     }

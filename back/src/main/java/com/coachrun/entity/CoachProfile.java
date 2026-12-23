@@ -183,4 +183,19 @@ public class CoachProfile extends BaseEntity {
 
     @Column(name = "youtube_url", length = 300)
     private String youtubeUrl;
+
+    /**
+     * La séance dessinée en couverture de la page, choisie par le coach ; nulle, c'est celle qu'il
+     * donne le plus souvent (cf. {@code SignatureSessionService}).
+     */
+    @Column(name = "signature_template_id")
+    private UUID signatureTemplateId;
+
+    /** Pourquoi il aime cette séance, avec ses mots. Facultatif. */
+    @Column(name = "signature_note", length = 400)
+    private String signatureNote;
+
+    /** Le coach préfère une page sans séance. */
+    @Column(name = "signature_hidden", nullable = false)
+    private boolean signatureHidden = false;
 }

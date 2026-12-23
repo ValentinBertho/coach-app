@@ -37,10 +37,12 @@ public record PublicCoachSummaryResponse(
         String photoUrl,
         Integer medianResponseHours,
         /** Faux quand le coach a fermé sa fiche : elle se consulte, elle ne se sollicite plus. */
-        boolean acceptingAthletes) {
+        boolean acceptingAthletes,
+        /** La silhouette de sa séance ; {@code null} quand il n'y a rien à montrer. */
+        SignatureSessionResponse signatureSession) {
 
     public static PublicCoachSummaryResponse of(CoachProfile p, Integer fromMonthlyCents,
-                                                String photoUrl) {
+                                                String photoUrl, SignatureSessionResponse signatureSession) {
         return new PublicCoachSummaryResponse(
                 p.getSlug(),
                 p.getCoach() != null ? p.getCoach().getFullName() : null,
@@ -56,6 +58,7 @@ public record PublicCoachSummaryResponse(
                 fromMonthlyCents,
                 photoUrl,
                 p.getMedianResponseHours(),
-                p.getStatus().acceptsRequests());
+                p.getStatus().acceptsRequests(),
+                signatureSession);
     }
 }

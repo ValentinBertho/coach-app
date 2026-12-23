@@ -4,11 +4,13 @@ import com.coachrun.dto.CoachLinks;
 import com.coachrun.dto.request.CoachCertificationRequest;
 import com.coachrun.dto.request.CoachOfferRequest;
 import com.coachrun.dto.request.CoachProfileRequest;
+import com.coachrun.dto.request.SignatureSettingsRequest;
 import com.coachrun.dto.response.AdminCoachProfileResponse;
 import com.coachrun.dto.response.CoachCertificationResponse;
 import com.coachrun.dto.response.CoachOfferResponse;
 import com.coachrun.dto.response.CoachProfileResponse;
 import com.coachrun.dto.response.PageResponse;
+import com.coachrun.dto.response.SignatureSettingsResponse;
 import com.coachrun.entity.CoachCertification;
 import com.coachrun.entity.CoachOffer;
 import com.coachrun.entity.CoachProfile;
@@ -77,6 +79,7 @@ public class CoachProfileService {
     private final CoachPhotoRepository photoRepository;
     private final CoachPhotoService photoService;
     private final UserRepository userRepository;
+    private final SignatureSessionService signatureSessions;
 
     // ---------------------------------------------------------------- côté coach
 
@@ -169,6 +172,21 @@ public class CoachProfileService {
         }
         profile.setStatus(accepting ? CoachProfileStatus.PUBLISHED : CoachProfileStatus.CLOSED);
         return render(profile);
+    }
+
+    // ---------------------------------------------------------------- séance signature
+
+    /** La séance que montre la page publique, et celles que le coach peut choisir à la place. */
+    @Transactional
+    public SignatureSettingsResponse signature(UUID coachId) {
+        return signatureSessions.settings(getOrCreate(coachId));
+    }
+
+    @Transactional
+    public SignatureSettingsResponse updateSignature(UUID coachId, SignatureSettingsRequest request) {
+        CoachProfile profile = requireEditable(coachId);
+        signatureSessions.apply(profile, request);
+        return signatureSessions.settings(profile);
     }
 
     // ---------------------------------------------------------------- photo

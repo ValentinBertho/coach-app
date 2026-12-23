@@ -2,10 +2,11 @@ import { importProvidersFrom } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { ICONS } from '../../app.config';
 import { CoachDetail } from '../../core/services/coach-directory.service';
+import { readRequestDraft } from '../../core/utils/request-draft';
 import { CoachDetailComponent } from './coach-detail.component';
 
 /**
@@ -32,7 +33,6 @@ describe('fiche publique d’un coach', () => {
     remote: true,
     inPerson: false,
     experienceYears: 12,
-    fromMonthlyCents: 9000,
     photoUrl: null,
     medianResponseHours: null,
     acceptingAthletes: true,
@@ -47,7 +47,12 @@ describe('fiche publique d’un coach', () => {
     links: null,
   };
 
+  /** Les paramètres de l'adresse, lus à la création de l'écran. */
+  const query: Record<string, string> = {};
+
   beforeEach(() => {
+    sessionStorage.clear();
+    delete query['via'];
     TestBed.configureTestingModule({
       imports: [CoachDetailComponent],
       providers: [
@@ -57,7 +62,12 @@ describe('fiche publique d’un coach', () => {
         importProvidersFrom(LucideAngularModule.pick(ICONS)),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'marie-dupont' }) } },
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ slug: 'marie-dupont' }),
+              queryParamMap: convertToParamMap(query),
+            },
+          },
         },
       ],
     });
@@ -174,5 +184,72 @@ describe('fiche publique d’un coach', () => {
 
   it('ne montre aucun bloc de liens quand le coach n’en a pas', () => {
     expect(start().querySelector('.cd__links')).toBeNull();
+  });
+
+  const offers = [
+    { id: 'o1', name: 'Suivi mensuel', description: null, amountCents: 9000, currency: 'EUR',
+      periodicity: 'MONTHLY' as const, suffix: '/ mois', monthlyEquivalentCents: 9000, active: true, position: 0 },
+    { id: 'o2', name: 'Séance de groupe', description: null, amountCents: 1500, currency: 'EUR',
+      periodicity: 'PER_SESSION' as const, suffix: 'la séance', monthlyEquivalentCents: null, active: true, position: 1 },
+  ];
+
+  /** La couverture : la séance dessinée, sa durée, et le prix sans faire défiler. */
+  it('ouvre sur la séance signature et le prix', () => {
+    const host = start({
+      offers,
+      signatureSession: {
+        name: '6 × 1000 m', caption: 'La séance que Marie donne le plus souvent', note: null, durationS: 4080,
+        segments: [{ durationS: 1200, level: 2 }, { durationS: 240, level: 4 }],
+        parts: [{ label: '20 min', durationS: 1200 }, { label: '6 × 1000 m', durationS: 2880 }],
+      },
+    });
+    const cover = host.querySelector('.cd__cover')!;
+    expect(cover.querySelectorAll('rect').length).toBeGreaterThan(1);
+    expect(cover.textContent).toContain('1 h 08');
+    expect(cover.textContent).toContain('À distance, 90 € par mois');
+  });
+
+  /** Un coach qui débute n'a encore donné aucune séance : sa page tient sans le dessin. */
+  it('garde sa couverture sans séance à dessiner', () => {
+    const host = start({ signatureSession: null });
+    expect(host.querySelector('.cd__session')).toBeNull();
+    expect(host.querySelector('h1')!.textContent).toContain('Marie Dupont');
+  });
+
+  /** Le visiteur arrivé par le lien du coach n'est pas envoyé voir ses concurrents. */
+  it('ne propose les autres coachs qu’au visiteur venu de l’annuaire', () => {
+    expect(start().querySelector('a[href="/coachs"]')).not.toBeNull();
+    query['via'] = 'lien';
+    fixture = TestBed.createComponent(CoachDetailComponent);
+    expect(start().querySelector('a[href="/coachs"]')).toBeNull();
+  });
+
+  /** Ce qui est écrit sur la page suit le visiteur jusqu'à l'inscription, hors de l'adresse. */
+  it('emporte la formule et le message vers l’inscription', () => {
+    const go = spyOn(TestBed.inject(Router), 'navigate');
+    const host = start({ offers });
+    const form = host.querySelector('#demande form') as HTMLFormElement;
+    const field = host.querySelector('#cd-message') as HTMLTextAreaElement;
+
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(go).not.toHaveBeenCalled();
+    expect(host.querySelector('#cd-message-error')).withContext('le refus dit quoi faire').not.toBeNull();
+
+    (host.querySelectorAll('.cd__offer input')[1] as HTMLInputElement).click();
+    field.value = 'Un premier marathon en avril, 48 min sur 10 km.';
+    field.dispatchEvent(new Event('input'));
+    form.dispatchEvent(new Event('submit'));
+
+    expect(go).toHaveBeenCalledWith(['/inscription-athlete'], { queryParams: { coach: 'marie-dupont' } });
+    expect(readRequestDraft('marie-dupont')).toEqual({
+      slug: 'marie-dupont', offerId: 'o2', message: 'Un premier marathon en avril, 48 min sur 10 km.',
+    });
+  });
+
+  it('retire le formulaire quand le coach ne prend plus personne', () => {
+    const host = start({ acceptingAthletes: false, offers });
+    expect(host.querySelector('#demande')).toBeNull();
+    expect(host.textContent).toContain("Ne prend plus de nouveaux athlètes");
   });
 });

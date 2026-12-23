@@ -9,6 +9,7 @@ import {
 } from '@angular/router';
 import { filter } from 'rxjs';
 import { AppBadgeService } from '../../core/services/app-badge.service';
+import { CoachingRequestService } from '../../core/services/coaching-request.service';
 import { AuthService } from '../../core/services/auth.service';
 import { MyClub, MyClubsService } from '../../core/services/my-clubs.service';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
@@ -91,16 +92,20 @@ export class CoachLayoutComponent implements OnInit {
   /** Retours d'athlètes non traités (badge de l'entrée « Retours »). */
   readonly pendingReviews = this.dashboard.pendingReviews;
 
+  /** Demandes de coaching à trancher (badge de l'entrée « Demandes »). */
+  private readonly coachingRequests = inject(CoachingRequestService);
+  readonly awaitingRequests = this.coachingRequests.awaiting;
+
   /**
    * Pastille de l'icône de l'application : la somme de ce qui attend le coach.
    *
-   * <p>Un effet plutôt qu'un appel après chaque rafraîchissement — les deux compteurs sont déjà
+   * <p>Un effet plutôt qu'un appel après chaque rafraîchissement — les compteurs sont déjà
    * des signaux, et les recopier à la main quelque part finirait par oublier un chemin : un
    * retour traité depuis « Ma journée », un fil ouvert depuis une notification. Ici, la pastille
    * suit ce que la navigation affiche, par construction.</p>
    */
   private readonly badgeSync = effect(() => {
-    this.badge.set(this.unreadMessages() + this.pendingReviews());
+    this.badge.set(this.unreadMessages() + this.pendingReviews() + this.awaitingRequests());
   });
 
   /** Fil d'Ariane de la barre supérieure : « où suis-je » quand on est dans un contexte. */
@@ -235,6 +240,7 @@ export class CoachLayoutComponent implements OnInit {
     };
     this.messages.refreshUnread().subscribe(silent);
     this.dashboard.refreshPendingReviews().subscribe(silent);
+    this.coachingRequests.refreshAwaiting().subscribe(silent);
   }
 
   /** Renvoie l'e-mail de vérification (bandeau « e-mail non confirmé »). */

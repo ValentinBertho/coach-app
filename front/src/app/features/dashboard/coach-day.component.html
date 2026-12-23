@@ -73,6 +73,16 @@
     </div>
   }
 
+  <!-- Quelqu'un attend une réponse pour confier son entraînement : au-dessus de tout le reste, et
+       hors de la grille, pour qu'un nouveau coach la voie aussi. -->
+  @if (awaitingRequests(); as n) {
+    <a routerLink="/app/demandes" class="card cd-requests">
+      <span class="cd-requests__ic"><app-icon name="inbox" [size]="20" /></span>
+      <strong>{{ n === 1 ? "Une demande de coaching attend ta réponse" : n + ' demandes de coaching attendent ta réponse' }}</strong>
+      <app-icon name="chevron-right" [size]="18" />
+    </a>
+  }
+
   @if (guide(); as g) { <app-getting-started [g]="g" /> }
 
   @if (quiet() && !guide()) {

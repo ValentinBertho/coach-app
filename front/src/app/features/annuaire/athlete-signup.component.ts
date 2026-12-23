@@ -4,7 +4,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CoachDirectoryService } from '../../core/services/coach-directory.service';
 import { CoachingRequestService } from '../../core/services/coaching-request.service';
+import { CoachOffer } from '../../core/services/coach-profile.service';
 import { ToastService } from '../../core/services/toast.service';
+import { clearRequestDraft, readRequestDraft } from '../../core/utils/request-draft';
 import { authErrorMessage } from '../../core/utils/auth-error';
 import { FormTrap, FormTrapComponent } from '../../shared/forms/form-trap';
 import { LogoComponent } from '../../shared/components/logo/logo.component';
@@ -46,7 +48,7 @@ export class AthleteSignupComponent implements OnInit {
    * son e-mail, retrouver la fiche et tout recommencer. Elle part d'elle-même à la confirmation
    * de l'adresse.</p>
    */
-  readonly coach = signal<{ slug: string; name: string } | null>(null);
+  readonly coach = signal<{ slug: string; name: string; offers: CoachOffer[] } | null>(null);
 
   readonly trap = new FormTrap();
   readonly submitting = signal(false);
@@ -60,6 +62,8 @@ export class AthleteSignupComponent implements OnInit {
     birthDate: ['', [Validators.required]],
     goal: ['', [Validators.maxLength(1000)]],
     requestMessage: ['', [Validators.maxLength(2000)]],
+    /** Vide : à discuter avec le coach. */
+    requestOfferId: [''],
     termsAccepted: [false, [Validators.requiredTrue]],
     healthDataConsent: [false, [Validators.requiredTrue]],
   });
@@ -76,12 +80,21 @@ export class AthleteSignupComponent implements OnInit {
     this.directory.bySlug(slug).subscribe({
       next: (c) => {
         if (!c.acceptingAthletes) return;
-        this.coach.set({ slug: c.slug, name: c.name });
+        this.coach.set({ slug: c.slug, name: c.name, offers: c.offers ?? [] });
+        // Ce qu'il a déjà écrit sur la page du coach l'attend ici, encore modifiable.
+        const draft = readRequestDraft(c.slug);
+        if (draft) {
+          this.form.patchValue({ requestMessage: draft.message, requestOfferId: draft.offerId ?? '' });
+        }
         this.form.controls.requestMessage.addValidators([Validators.required, Validators.minLength(20)]);
         this.form.controls.requestMessage.updateValueAndValidity();
       },
       error: () => this.coach.set(null),
     });
+  }
+
+  price(o: CoachOffer): string {
+    return `${(o.amountCents / 100).toLocaleString('fr-FR')} € ${o.suffix}`;
   }
 
   submit(): void {
@@ -91,15 +104,17 @@ export class AthleteSignupComponent implements OnInit {
     }
     this.submitting.set(true);
     this.errorMessage.set(null);
-    const { requestMessage, ...v } = this.form.getRawValue();
+    const { requestMessage, requestOfferId, ...v } = this.form.getRawValue();
     const coach = this.coach();
     this.service.register({
       ...v,
       coachSlug: coach?.slug ?? null,
       requestMessage: coach ? requestMessage.trim() : null,
+      requestOfferId: coach ? requestOfferId || null : null,
       inviteToken: this.inviteToken,
     }, this.trap).subscribe({
       next: () => {
+        clearRequestDraft();
         // Le serveur rend déjà une session ; on se connecte pour la même raison qu'un coach après
         // inscription — renvoyer vers la page de connexion ferait retaper ce qu'on vient de saisir.
         this.auth.login({ email: v.email, password: v.password }).subscribe({
@@ -111,7 +126,7 @@ export class AthleteSignupComponent implements OnInit {
             }
             if (coach) {
               // L'écran des demandes dit ce qui reste à faire : confirmer l'e-mail.
-              this.toast.success(`Compte créé — confirmez votre e-mail pour que ${coach.name} reçoive votre demande`);
+              this.toast.success(`Compte créé. Confirmez votre e-mail pour que ${coach.name} reçoive votre demande`);
               this.router.navigate(['/athlete/demandes']);
             } else {
               this.toast.success('Bienvenue — trouvez le coach qui vous convient');

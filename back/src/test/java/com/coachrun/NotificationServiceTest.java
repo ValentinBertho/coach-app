@@ -937,4 +937,53 @@ class NotificationServiceTest {
                 : userRepository.findByAthleteId(athlete.getId()).orElse(null);
         return target == null ? List.of() : List.of(target);
     }
+
+    // ---------------------------------------------------------------- demandes de coaching
+
+    private User person(String name, String email) {
+        User u = new User();
+        u.setId(UUID.randomUUID());
+        u.setFullName(name);
+        u.setEmail(email);
+        u.setNotifyEmailEnabled(true);
+        return u;
+    }
+
+    /** La demande part par e-mail avec sa formule et son échéance : le coach décide s'il revient. */
+    @Test
+    void aCoachingRequestIsMailedToTheCoach() {
+        ReflectionTestUtils.setField(notificationService, "enabled", true);
+        ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
+
+        notificationService.notifyCoachingRequestReceived(person("Claire Vasseur", "claire@test.fr"),
+                "Nina Roy", "Suivi mensuel", 7500, java.time.Instant.parse("2026-07-15T10:00:00Z"));
+
+        verify(mailClient).send(eq("claire@test.fr"), contains("Nina Roy"), html.capture(), any(), any(), any());
+        assertThat(html.getValue()).contains("Suivi mensuel", "75 €", "mercredi 15 juillet", "/app/demandes");
+    }
+
+    /** Le motif d'un refus est un texte libre : il se lit dans l'application, pas dans l'e-mail. */
+    @Test
+    void aDeclineReasonStaysOutOfTheMail() {
+        ReflectionTestUtils.setField(notificationService, "enabled", true);
+        ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
+
+        notificationService.notifyCoachingRequestDeclined(person("Nina Roy", "nina@test.fr"),
+                "Claire Vasseur", "Votre tendinite demande d'abord un kiné");
+
+        verify(mailClient).send(eq("nina@test.fr"), any(), html.capture(), any(), any(), any());
+        assertThat(html.getValue()).doesNotContain("tendinite").contains("Un mot vous attend");
+    }
+
+    /** L'e-mail refusé dans les réglages reste refusé. */
+    @Test
+    void aCoachWhoTurnedMailsOffGetsNone() {
+        ReflectionTestUtils.setField(notificationService, "enabled", true);
+        User coach = person("Claire Vasseur", "claire@test.fr");
+        coach.setNotifyEmailEnabled(false);
+
+        notificationService.notifyCoachingRequestAnswered(coach, "Nina Roy", java.time.Instant.now());
+
+        verify(mailClient, never()).send(any(), any(), any(), any(), any(), any());
+    }
 }

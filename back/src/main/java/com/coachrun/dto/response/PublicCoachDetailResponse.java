@@ -55,14 +55,17 @@ public record PublicCoachDetailResponse(
         /** Site et réseaux : sur la fiche seulement, jamais dans la liste de résultats. */
         CoachLinks links,
         /** Les mots d'athlètes que le coach a choisi de publier (sans note, sans étoiles). */
-        List<com.coachrun.service.CoachTestimonialService.Published> testimonials) {
+        List<com.coachrun.service.CoachTestimonialService.Published> testimonials,
+        /** La séance dessinée en couverture ; {@code null} quand il n'y a rien à montrer. */
+        SignatureSessionResponse signatureSession) {
 
     public static PublicCoachDetailResponse of(CoachProfile p,
                                                String photoUrl,
                                                Integer responseRatePercent,
                                                List<CoachCertificationResponse> certifications,
                                                List<CoachOfferResponse> offers,
-                                               List<com.coachrun.service.CoachTestimonialService.Published> testimonials) {
+                                               List<com.coachrun.service.CoachTestimonialService.Published> testimonials,
+                                               SignatureSessionResponse signatureSession) {
         return new PublicCoachDetailResponse(
                 p.getSlug(),
                 p.getCoach() != null ? p.getCoach().getFullName() : null,
@@ -87,6 +90,7 @@ public record PublicCoachDetailResponse(
                 true,
                 offers,
                 CoachLinks.of(p),
-                testimonials);
+                testimonials,
+                signatureSession);
     }
 }

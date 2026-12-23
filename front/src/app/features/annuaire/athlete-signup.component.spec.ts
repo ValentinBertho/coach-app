@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { readRequestDraft, saveRequestDraft } from '../../core/utils/request-draft';
 import { AthleteSignupComponent } from './athlete-signup.component';
 
 /**
@@ -41,7 +42,10 @@ describe('inscription athlète — la demande s’écrit avec le compte', () => 
     });
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    sessionStorage.clear();
+    http.verify();
+  });
 
   it('sans coach choisi, reste une inscription simple', () => {
     const fixture = create(null);
@@ -82,5 +86,25 @@ describe('inscription athlète — la demande s’écrit avec le compte', () => 
       .flush({ slug: 'malik-fournier', name: 'Malik Fournier', acceptingAthletes: false });
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('#requestMessage')).toBeNull();
+  });
+
+  it('reprend la demande commencée sur la page du coach, puis l’oublie', () => {
+    saveRequestDraft({ slug: 'sarah-lemoine', offerId: 'o1', message: 'Un marathon en avril, 48 min sur 10 km.' });
+    const fixture = create('sarah-lemoine');
+    http.expectOne((r) => r.url.endsWith('/public/coaches/sarah-lemoine')).flush({
+      slug: 'sarah-lemoine', name: 'Sarah Lemoine', acceptingAthletes: true,
+      offers: [{ id: 'o1', name: 'Suivi mensuel', amountCents: 9000, suffix: '/ mois' }],
+    });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#requestOfferId')!.value).toBe('o1');
+
+    fill(fixture);
+    fixture.componentInstance.submit();
+    const req = http.expectOne((r) => r.url.endsWith('/public/athlete-registration'));
+    expect(req.request.body.requestOfferId).toBe('o1');
+    expect(req.request.body.requestMessage).toBe('Un marathon en avril, 48 min sur 10 km.');
+    req.flush({});
+    expect(readRequestDraft('sarah-lemoine')).toBeNull();
+    http.match(() => true);
   });
 });

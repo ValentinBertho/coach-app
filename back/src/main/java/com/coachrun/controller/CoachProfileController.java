@@ -3,9 +3,11 @@ package com.coachrun.controller;
 import com.coachrun.dto.request.CoachCertificationRequest;
 import com.coachrun.dto.request.CoachOfferRequest;
 import com.coachrun.dto.request.CoachProfileRequest;
+import com.coachrun.dto.request.SignatureSettingsRequest;
 import com.coachrun.dto.response.CoachCertificationResponse;
 import com.coachrun.dto.response.CoachOfferResponse;
 import com.coachrun.dto.response.CoachProfileResponse;
+import com.coachrun.dto.response.SignatureSettingsResponse;
 import com.coachrun.entity.enums.AthleteLevel;
 import com.coachrun.entity.enums.CoachSpecialty;
 import com.coachrun.entity.enums.Discipline;
@@ -74,6 +76,19 @@ public class CoachProfileController {
     public CoachProfileResponse setAccepting(@AuthenticationPrincipal AuthPrincipal principal,
                                              @RequestParam boolean accepting) {
         return service.setAcceptingAthletes(principal.userId(), accepting);
+    }
+
+    // --- Séance signature : le dessin en couverture de la page publique ---
+
+    @GetMapping("/signature")
+    public SignatureSettingsResponse signature(@AuthenticationPrincipal AuthPrincipal principal) {
+        return service.signature(principal.userId());
+    }
+
+    @PutMapping("/signature")
+    public SignatureSettingsResponse updateSignature(@AuthenticationPrincipal AuthPrincipal principal,
+                                                     @Valid @RequestBody SignatureSettingsRequest request) {
+        return service.updateSignature(principal.userId(), request);
     }
 
     // --- Photo ---

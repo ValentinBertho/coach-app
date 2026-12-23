@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,6 +19,9 @@ public interface WorkoutTemplateRepository extends JpaRepository<WorkoutTemplate
     Page<WorkoutTemplate> findByClubId(UUID clubId, Pageable pageable);
 
     Page<WorkoutTemplate> findByClubIdAndNameContainingIgnoreCase(UUID clubId, String name, Pageable pageable);
+
+    /** Les séances les plus données d'un espace, pour la page publique du coach. */
+    List<WorkoutTemplate> findTop40ByClubIdAndArchivedFalseOrderByUseCountDescNameAsc(UUID clubId);
 
     Optional<WorkoutTemplate> findByIdAndClubId(UUID id, UUID clubId);
 

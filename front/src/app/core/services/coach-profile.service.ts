@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { ProfileSegment } from '../../shared/components/session-profile/session-profile.model';
+import type { SignatureSession } from './coach-directory.service';
 import { environment } from '../../../environments/environment';
 
 export type CoachProfileStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'SUSPENDED' | 'CLOSED';
@@ -106,6 +108,17 @@ export interface CoachProfileForm {
   links: CoachLinks;
 }
 
+/** Le réglage de la séance en couverture : ce que la page montre, et ce qu'on peut choisir. */
+export interface SignatureSettings {
+  hidden: boolean;
+  /** Nul : la séance que le coach donne le plus souvent. */
+  templateId: string | null;
+  note: string | null;
+  /** Celle que la page montre quand le coach n'en a choisi aucune. */
+  automatic: SignatureSession | null;
+  choices: { id: string; name: string; useCount: number; durationS: number; segments: ProfileSegment[] }[];
+}
+
 export interface VocabularyEntry {
   value: string;
   label: string;
@@ -147,6 +160,14 @@ export class CoachProfileService {
     return this.http.post<CoachProfile>(`${this.base}/accepting`, {}, {
       params: new HttpParams().set('accepting', accepting),
     });
+  }
+
+  signature(): Observable<SignatureSettings> {
+    return this.http.get<SignatureSettings>(`${this.base}/signature`);
+  }
+
+  saveSignature(body: { templateId: string | null; note: string | null; hidden: boolean }): Observable<SignatureSettings> {
+    return this.http.put<SignatureSettings>(`${this.base}/signature`, body);
   }
 
   /**

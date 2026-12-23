@@ -42,6 +42,9 @@ class CoachingRequestFlowTest {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private com.coachrun.repository.UserRepository userRepository;
     @Autowired private com.coachrun.service.CoachingRelationService relationService;
+    @Autowired private com.coachrun.service.CoachingRequestService requestService;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     private MockMvc mvc;
     private String coachBearer;
@@ -590,19 +593,168 @@ class CoachingRequestFlowTest {
                 .header("Authorization", coachBearer)).andExpect(status().isOk());
     }
 
+    /** La formule choisie sur la page suit la demande, même écrite avant d'avoir un compte. */
+    @Test
+    void theOfferChosenAtSignupReachesTheCoach() throws Exception {
+        String offerId = json(mvc.perform(get("/public/coaches/{s}", slug)))
+                .get("offers").get(0).get("id").asText();
+        String email = "formule-" + java.util.UUID.randomUUID() + "@exemple.fr";
+        String body = signupBody(email, slug, "Je prépare mon premier marathon pour avril.")
+                .replace("\"termsAccepted\"", "\"requestOfferId\":\"" + offerId + "\",\"termsAccepted\"");
+        mvc.perform(post("/public/athlete-registration").contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding(StandardCharsets.UTF_8).content(body)).andExpect(status().isCreated());
+        mvc.perform(post("/public/verify-email/{token}",
+                userRepository.findByEmailIgnoreCase(email).orElseThrow().getVerifyToken()))
+                .andExpect(status().isOk());
+
+        JsonNode received = json(mvc.perform(get("/me/received-requests").header("Authorization", coachBearer)));
+        assertThat(received.get(0).get("offerLabel").asText()).isEqualTo("Suivi mensuel");
+        assertThat(received.get(0).get("offerAmountCents").asInt()).isEqualTo(9000);
+    }
+
+    /** Une formule d'un autre coach (ou inventée) est refusée avant de créer le compte. */
+    @Test
+    void anUnknownOfferIsRefusedAtSignup() throws Exception {
+        String email = "formule-" + java.util.UUID.randomUUID() + "@exemple.fr";
+        mvc.perform(post("/public/athlete-registration").contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding(StandardCharsets.UTF_8)
+                .content(signupBody(email, slug, "Je prépare mon premier marathon pour avril.")
+                        .replace("\"termsAccepted\"", "\"requestOfferId\":\""
+                                + java.util.UUID.randomUUID() + "\",\"termsAccepted\"")))
+                .andExpect(status().isNotFound());
+        assertThat(userRepository.findByEmailIgnoreCase(email)).isEmpty();
+    }
+
+    /**
+     * La réponse de l'athlète revient au coach. Elle n'était annoncée nulle part : la demande
+     * dormait jusqu'à sa péremption.
+     */
+    @Test
+    void theCoachIsToldWhenTheAthleteAnswers() throws Exception {
+        String athlete = registerAthlete("nina@exemple.fr");
+        String requestId = submitRequest(athlete);
+        assertThat(awaiting()).isEqualTo(1);
+
+        ask(requestId);
+        assertThat(awaiting()).as("il attend l'athlète : rien à faire pour le coach").isZero();
+
+        // Treizième jour : la réponse arrive la veille de l'échéance.
+        age(requestId, 13);
+        answer(athlete, requestId);
+
+        assertThat(titles(coachBearer)).contains("Nina Roy a répondu à votre question");
+        assertThat(awaiting()).isEqualTo(1);
+        JsonNode mine = json(mvc.perform(get("/me/coaching-requests").header("Authorization", athlete)));
+        assertThat(java.time.Instant.parse(mine.get(0).get("expiresAt").asText()))
+                .as("le coach garde le temps de lire")
+                .isAfter(java.time.Instant.now().plus(2, java.time.temporal.ChronoUnit.DAYS));
+    }
+
+    /** Trois jours, dix jours, et pas un rappel de plus. */
+    @Test
+    void aSilentCoachIsRemindedTwiceThenNeverAgain() throws Exception {
+        String requestId = submitRequest(registerAthlete("nina@exemple.fr"));
+        assertThat(remind()).as("le jour même").isZero();
+
+        age(requestId, 4);
+        assertThat(remind()).isEqualTo(1);
+        assertThat(remind()).as("déjà relancé").isZero();
+        assertThat(titles(coachBearer)).contains("Nina Roy attend votre réponse");
+
+        age(requestId, 11);
+        assertThat(remind()).isEqualTo(1);
+        assertThat(remind()).isZero();
+        assertThat(titles(coachBearer)).contains("Dernier rappel : Nina Roy attend votre réponse");
+    }
+
+    /** Quand une question est restée sans réponse, c'est l'athlète que la demande attend. */
+    @Test
+    void theReminderGoesToWhoeverIsAwaited() throws Exception {
+        String athlete = registerAthlete("nina@exemple.fr");
+        String requestId = submitRequest(athlete);
+        ask(requestId);
+        age(requestId, 11);
+
+        assertThat(remind()).as("un seul rappel, même à onze jours").isEqualTo(1);
+        assertThat(titles(athlete)).anyMatch(t -> t.endsWith("attend votre réponse"));
+        assertThat(titles(coachBearer)).noneMatch(t -> t.endsWith("attend votre réponse"));
+    }
+
+    /** À quatorze jours la demande se ferme, et l'athlète l'apprend, une fois. */
+    @Test
+    void closingARequestTellsTheAthleteOnce() throws Exception {
+        String athlete = registerAthlete("nina@exemple.fr");
+        String requestId = submitRequest(athlete);
+        age(requestId, 15);
+
+        assertThat(requestService.closeOverdue(java.time.Instant.now())).isEqualTo(1);
+        assertThat(requestService.closeOverdue(java.time.Instant.now())).isZero();
+
+        JsonNode mine = json(mvc.perform(get("/me/coaching-requests").header("Authorization", athlete)));
+        assertThat(mine.get(0).get("status").asText()).isEqualTo("EXPIRED");
+        assertThat(titles(athlete)).containsOnlyOnce("Votre demande s'est fermée");
+        assertThat(awaiting()).isZero();
+    }
+
     // ------------------------------------------------------------------ utilitaires
+
+    private int remind() {
+        return requestService.remindDue(java.time.Instant.now());
+    }
+
+    private long awaiting() throws Exception {
+        return json(mvc.perform(get("/me/received-requests/count").header("Authorization", coachBearer)))
+                .get("count").asLong();
+    }
+
+    /** Vieillit une demande : déposée il y a {@code days} jours, échéance comprise. */
+    private void age(String requestId, int days) {
+        entityManager.flush();
+        java.time.Instant created = java.time.Instant.now().minus(days, java.time.temporal.ChronoUnit.DAYS);
+        jdbc.update("update coaching_requests set created_at = ?, expires_at = ? where id = ?",
+                java.sql.Timestamp.from(created),
+                java.sql.Timestamp.from(created.plus(14, java.time.temporal.ChronoUnit.DAYS)),
+                java.util.UUID.fromString(requestId));
+        entityManager.clear();
+    }
+
+    private void ask(String requestId) throws Exception {
+        mvc.perform(post("/me/received-requests/{id}/ask", requestId).header("Authorization", coachBearer)
+                .contentType(MediaType.APPLICATION_JSON).characterEncoding(StandardCharsets.UTF_8)
+                .content("{\"note\":\"Combien de séances par semaine ?\"}")).andExpect(status().isOk());
+    }
+
+    private void answer(String athleteBearer, String requestId) throws Exception {
+        mvc.perform(post("/me/coaching-requests/{id}/answer", requestId).header("Authorization", athleteBearer)
+                .contentType(MediaType.APPLICATION_JSON).characterEncoding(StandardCharsets.UTF_8)
+                .content("{\"note\":\"Quatre.\"}")).andExpect(status().isOk());
+    }
+
+    private java.util.List<String> titles(String bearer) throws Exception {
+        entityManager.flush();
+        JsonNode page = json(mvc.perform(get("/notifications").header("Authorization", bearer))
+                .andExpect(status().isOk()));
+        java.util.List<String> titles = new java.util.ArrayList<>();
+        (page.has("content") ? page.get("content") : page).forEach(n -> titles.add(n.get("title").asText()));
+        return titles;
+    }
+
 
     private org.springframework.test.web.servlet.ResultActions registerWithRequest(
             String email, String coachSlug, String message) throws Exception {
         return mvc.perform(post("/public/athlete-registration")
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
-                .content("{\"email\":\"" + email + "\",\"password\":\"password1234\","
-                        + "\"firstName\":\"Nina\",\"lastName\":\"Roy\","
-                        + "\"birthDate\":\"" + LocalDate.now().minusYears(28) + "\","
-                        + "\"coachSlug\":\"" + coachSlug + "\","
-                        + "\"requestMessage\":\"" + message + "\","
-                        + "\"termsAccepted\":true,\"healthDataConsent\":true}"));
+                .content(signupBody(email, coachSlug, message)));
+    }
+
+    private static String signupBody(String email, String coachSlug, String message) {
+        return "{\"email\":\"" + email + "\",\"password\":\"password1234\","
+                + "\"firstName\":\"Nina\",\"lastName\":\"Roy\","
+                + "\"birthDate\":\"" + LocalDate.now().minusYears(28) + "\","
+                + "\"coachSlug\":\"" + coachSlug + "\","
+                + "\"requestMessage\":\"" + message + "\","
+                + "\"termsAccepted\":true,\"healthDataConsent\":true}";
     }
 
     /** Envoie une demande et la fait accepter : le point de départ des tests de sortie. */

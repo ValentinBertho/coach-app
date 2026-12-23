@@ -1,6 +1,7 @@
 package com.coachrun.service;
 
 import com.coachrun.dto.response.PublicCoachDetailResponse;
+import com.coachrun.dto.response.SignatureSessionResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,7 +15,6 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
@@ -59,8 +59,18 @@ public class CoachShareService {
     public static final int STORY_H = 1920;
 
     private static final Color PRIMARY = new Color(0x0e6e78);
-    private static final Color PRIMARY_DARK = new Color(0x0a4f58);
-    private static final Color WASH = new Color(0xc5e6e8);
+    private static final Color NIGHT = new Color(0x0a1518);
+    private static final Color NIGHT_2 = new Color(0x0f2125);
+    private static final Color NIGHT_INK = new Color(0xf1f5f4);
+    private static final Color NIGHT_INK_2 = new Color(0x9fb0b2);
+
+    /** Intensités 1 à 5 (l'indice 0 ne sert pas) : mêmes couleurs et hauteurs que la page. */
+    private static final Color[] ZONES = {null, new Color(0xaeb9cc), new Color(0x18b377),
+            new Color(0xf5cd3d), new Color(0xe0701c), new Color(0xa8231c)};
+    private static final double[] LEVEL_HEIGHT = {0, 0.28, 0.45, 0.62, 0.8, 1};
+
+    private static final Font TITLE = load("darilab-titre.ttf");
+    private static final Font TEXT = load("darilab-texte.ttf");
 
     private final CoachDirectoryService directory;
     private final CoachPhotoService photoService;
@@ -78,11 +88,14 @@ public class CoachShareService {
      *
      * <p>Le renvoi passe par {@code meta refresh}, pas par un script : la politique de sécurité du
      * site n'autorise aucun script en ligne, et les robots ignorent l'un comme l'autre.</p>
+     *
+     * <p>{@code via=lien} : le visiteur vient du lien de ce coach, la page ne lui propose pas d'aller
+     * voir les autres.</p>
      */
     public String previewHtml(String slug) {
         PublicCoachDetailResponse c = directory.bySlug(slug);
         String target = base() + "/coachs/" + c.slug();
-        String title = c.name() + " · Coach sur DARI Lab";
+        String title = c.name() + ", coach sur Darilab";
         String description = description(c);
         String image = base() + "/api/public/share/coach/" + c.slug() + "/card.png";
         return """
@@ -94,7 +107,7 @@ public class CoachShareService {
                 <title>%1$s</title>
                 <meta name="description" content="%2$s">
                 <meta property="og:type" content="profile">
-                <meta property="og:site_name" content="DARI Lab">
+                <meta property="og:site_name" content="Darilab">
                 <meta property="og:locale" content="fr_FR">
                 <meta property="og:title" content="%1$s">
                 <meta property="og:description" content="%2$s">
@@ -108,10 +121,10 @@ public class CoachShareService {
                 <meta name="twitter:description" content="%2$s">
                 <meta name="twitter:image" content="%4$s">
                 <link rel="canonical" href="%8$s">
-                <meta http-equiv="refresh" content="0; url=%8$s">
+                <meta http-equiv="refresh" content="0; url=%8$s?via=lien">
                 </head>
                 <body>
-                <p><a href="%8$s">Voir la fiche de %7$s sur DARI Lab</a></p>
+                <p><a href="%8$s?via=lien">Voir la fiche de %7$s sur Darilab</a></p>
                 </body>
                 </html>
                 """.formatted(esc(title), esc(description), esc(shortLink(c.slug())), esc(image),
@@ -125,8 +138,8 @@ public class CoachShareService {
     public String invitePreviewHtml(com.coachrun.dto.response.InvitePreviewResponse p, String token) {
         String target = base() + "/rejoindre/" + token;
         String title = p.independentCoach() || !p.clubMembership()
-                ? p.coachName() + " vous invite sur DARI Lab"
-                : p.clubName() + " vous invite sur DARI Lab";
+                ? p.coachName() + " vous invite sur Darilab"
+                : p.clubName() + " vous invite sur Darilab";
         String description = p.valid()
                 ? (p.directEntry() ? "Créez votre compte et rejoignez " : "Demandez à rejoindre ")
                         + (p.clubMembership() ? p.clubName() : p.coachName())
@@ -146,7 +159,7 @@ public class CoachShareService {
                 <meta name="description" content="%2$s">
                 <meta name="robots" content="noindex">
                 <meta property="og:type" content="website">
-                <meta property="og:site_name" content="DARI Lab">
+                <meta property="og:site_name" content="Darilab">
                 <meta property="og:locale" content="fr_FR">
                 <meta property="og:title" content="%1$s">
                 <meta property="og:description" content="%2$s">
@@ -177,83 +190,103 @@ public class CoachShareService {
             parts.add(String.join(", ", c.specialtyLabels().subList(0, Math.min(3, c.specialtyLabels().size()))));
         }
         String text = parts.isEmpty() ? "Coach course à pied et préparation physique." : String.join(" · ", parts);
-        return text + " Demandez à être coaché sur DARI Lab.";
+        return text + " Demandez-lui de vous accompagner sur Darilab.";
     }
 
-    /** L'image d'aperçu, 1200 × 630. */
+    /**
+     * L'image d'aperçu, 1200 × 630 : le nom du coach, et la silhouette de sa séance sur toute la
+     * largeur. La même forme que la page qu'ouvre le lien.
+     */
     public byte[] card(String slug) {
         PublicCoachDetailResponse c = directory.bySlug(slug);
         BufferedImage img = new BufferedImage(CARD_W, CARD_H, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = graphics(img);
         try {
-            g.setPaint(new GradientPaint(0, 0, PRIMARY, CARD_W, CARD_H, PRIMARY_DARK));
+            g.setColor(NIGHT);
             g.fillRect(0, 0, CARD_W, CARD_H);
-            drawRings(g, CARD_W - 140, CARD_H - 60, 9);
+            drawBrand(g, 64, 48, 44);
 
-            int photoSize = 300;
-            int px = 90;
-            int py = (CARD_H - photoSize) / 2;
-            drawPhoto(g, c, px, py, photoSize);
-
-            int tx = px + photoSize + 70;
-            int maxW = CARD_W - tx - 70;
-            g.setColor(WASH);
-            g.setFont(font(Font.BOLD, 26));
-            g.drawString("COACH SUR DARI LAB", tx, 175);
-
-            g.setColor(Color.WHITE);
-            int y = drawWrapped(g, c.name(), font(Font.BOLD, 64), tx, 255, maxW, 2, 72);
-            if (StringUtils.hasText(c.headline())) {
-                g.setColor(new Color(255, 255, 255, 225));
-                y = drawWrapped(g, c.headline(), font(Font.PLAIN, 32), tx, y + 56, maxW, 2, 42);
+            BufferedImage photo = loadPhoto(c);
+            int photoSize = 170;
+            int maxW = CARD_W - 128 - (photo == null ? 0 : photoSize + 40);
+            if (photo != null) {
+                drawPhoto(g, photo, CARD_W - 64 - photoSize, 48, photoSize);
             }
-            drawChips(g, chips(c), tx, y + 30, maxW);
-
-            g.setColor(new Color(255, 255, 255, 200));
-            g.setFont(font(Font.PLAIN, 24));
-            g.drawString(host() + "/c/" + c.slug(), tx, CARD_H - 60);
+            SignatureSessionResponse session = c.signatureSession();
+            int nameSize = session == null ? 124 : 104;
+            int y = session == null ? 270 : 206;
+            g.setColor(NIGHT_INK);
+            y = drawWrapped(g, c.name(), title(fitting(g, c.name(), nameSize, maxW)), 60, y, maxW, 1, 0);
+            g.setColor(NIGHT_INK_2);
+            String line = headline(c);
+            if (!line.isEmpty()) {
+                y = drawWrapped(g, line, text(34), 64, y + 58, CARD_W - 128, session == null ? 3 : 1, 46);
+            }
+            if (session == null) {
+                g.setColor(PRIMARY);
+                g.fillRect(0, CARD_H - 28, CARD_W, 28);
+            } else {
+                g.setColor(NIGHT_INK);
+                drawWrapped(g, session.name(), title(36), 64, CARD_H - 268, CARD_W - 128, 1, 0);
+                drawProfile(g, session, CARD_W, CARD_H - 48, 190, 6);
+                g.setColor(NIGHT_2);
+                g.fillRect(0, CARD_H - 48, CARD_W, 48);
+                g.setColor(NIGHT_INK_2);
+                g.setFont(text(24));
+                g.drawString(host() + "/c/" + c.slug(), 64, CARD_H - 16);
+            }
         } finally {
             g.dispose();
         }
         return png(img);
     }
 
-    /** Le format story, 1080 × 1920, à publier tel quel. */
+    /**
+     * Le format story, 1080 × 1920, à publier tel quel. Haut et bas restent sans texte utile : les
+     * boutons d'Instagram et de WhatsApp les recouvrent.
+     */
     public byte[] story(String slug) {
         PublicCoachDetailResponse c = directory.bySlug(slug);
         BufferedImage img = new BufferedImage(STORY_W, STORY_H, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = graphics(img);
         try {
-            g.setPaint(new GradientPaint(0, 0, PRIMARY, 0, STORY_H, PRIMARY_DARK));
+            g.setColor(NIGHT);
             g.fillRect(0, 0, STORY_W, STORY_H);
-            drawRings(g, STORY_W / 2, STORY_H - 200, 12);
+            int x = 80;
+            int maxW = STORY_W - 2 * x;
+            drawBrand(g, x, 250, 60);
 
-            int photoSize = 520;
-            drawPhoto(g, c, (STORY_W - photoSize) / 2, 330, photoSize);
-
-            g.setColor(WASH);
-            g.setFont(font(Font.BOLD, 36));
-            centered(g, "COACH SUR DARI LAB", 230);
-
-            g.setColor(Color.WHITE);
-            int y = drawCentered(g, c.name(), font(Font.BOLD, 84), 1000, STORY_W - 160, 2, 96);
-            if (StringUtils.hasText(c.headline())) {
-                g.setColor(new Color(255, 255, 255, 225));
-                y = drawCentered(g, c.headline(), font(Font.PLAIN, 44), y + 80, STORY_W - 180, 3, 58);
+            BufferedImage photo = loadPhoto(c);
+            if (photo != null) {
+                drawPhoto(g, photo, STORY_W - x - 200, 230, 200);
             }
-            List<String> chips = chips(c);
-            if (!chips.isEmpty()) {
-                g.setFont(font(Font.PLAIN, 38));
-                g.setColor(WASH);
-                centered(g, String.join(" · ", chips), y + 80);
+            g.setColor(NIGHT_INK);
+            // Prénom puis nom, l'un sous l'autre : c'est la couverture de la page.
+            String longest = java.util.Arrays.stream(c.name().trim().split("\\s+"))
+                    .max(java.util.Comparator.comparingInt(String::length)).orElse(c.name());
+            int size = fitting(g, longest, 168, maxW);
+            int y = drawWrapped(g, c.name(), title(size), x - 6, 400 + size, maxW, 3, (int) (size * 0.94));
+            g.setColor(NIGHT_INK_2);
+            String line = headline(c);
+            if (!line.isEmpty()) {
+                y = drawWrapped(g, line, text(44), x, y + 84, maxW, 3, 58);
             }
 
+            SignatureSessionResponse session = c.signatureSession();
+            int ground = STORY_H - 340;
+            if (session != null) {
+                drawProfile(g, session, STORY_W, ground, 400, 7);
+                g.setColor(NIGHT_INK);
+                drawWrapped(g, session.name(), title(56), x, ground - 460, maxW, 1, 0);
+                g.setColor(NIGHT_INK_2);
+                g.setFont(text(38));
+                g.drawString("Sa séance signature", x, ground - 532);
+            }
+            g.setColor(PRIMARY);
+            g.fillRect(0, ground, STORY_W, STORY_H - ground);
             g.setColor(Color.WHITE);
-            g.setFont(font(Font.BOLD, 46));
-            centered(g, "Demandez à être coaché", STORY_H - 330);
-            g.setFont(font(Font.PLAIN, 40));
-            g.setColor(new Color(255, 255, 255, 220));
-            centered(g, host() + "/c/" + c.slug(), STORY_H - 260);
+            String link = host() + "/c/" + c.slug();
+            drawWrapped(g, link, title(fitting(g, link, 50, maxW)), x, ground + 100, maxW, 1, 0);
         } finally {
             g.dispose();
         }
@@ -262,18 +295,63 @@ public class CoachShareService {
 
     // ---------------------------------------------------------------- dessin
 
-    private static List<String> chips(PublicCoachDetailResponse c) {
-        List<String> chips = new ArrayList<>();
-        if (StringUtils.hasText(c.city())) {
-            chips.add(c.city().trim());
+    /** « Coach route, du premier 10 km au marathon » ; à défaut, ville et spécialités. */
+    private static String headline(PublicCoachDetailResponse c) {
+        if (StringUtils.hasText(c.headline())) {
+            return c.headline().trim();
         }
+        List<String> parts = new ArrayList<>();
         if (c.specialtyLabels() != null) {
-            c.specialtyLabels().stream().limit(2).forEach(chips::add);
+            c.specialtyLabels().stream().limit(2).forEach(parts::add);
         }
-        if (c.experienceYears() != null && c.experienceYears() > 0) {
-            chips.add(c.experienceYears() + " ans d'expérience");
+        if (StringUtils.hasText(c.city())) {
+            parts.add(c.city().trim());
         }
-        return chips;
+        return String.join(", ", parts);
+    }
+
+    /** La silhouette, posée au sol sur toute la largeur : largeur = durée, hauteur = intensité. */
+    private static void drawProfile(Graphics2D g, SignatureSessionResponse session, int width, int ground,
+                                    int height, int gap) {
+        List<SignatureSessionResponse.Segment> segments = session.segments();
+        double usable = width - (double) gap * (segments.size() - 1);
+        double x = 0;
+        for (SignatureSessionResponse.Segment s : segments) {
+            double w = Math.max(3, usable * s.durationS() / session.durationS());
+            double h = height * LEVEL_HEIGHT[s.level()];
+            g.setColor(ZONES[s.level()]);
+            // Arrondi en haut seulement : le bas est coupé par le sol.
+            java.awt.geom.Area bar = new java.awt.geom.Area(
+                    new RoundRectangle2D.Double(x, ground - h, w, h + 12, 12, 12));
+            bar.intersect(new java.awt.geom.Area(new java.awt.geom.Rectangle2D.Double(x, ground - h, w, h)));
+            g.fill(bar);
+            x += w + gap;
+        }
+    }
+
+    /** Le logo et le nom de la marque. Mêmes tracés que {@code LogoComponent}, sur une grille de 1024. */
+    private static void drawBrand(Graphics2D g, int x, int y, int size) {
+        java.awt.geom.AffineTransform old = g.getTransform();
+        g.translate(x, y);
+        g.scale(size / 1024.0, size / 1024.0);
+        g.setColor(PRIMARY);
+        g.fill(new RoundRectangle2D.Double(0, 0, 1024, 1024, 464, 464));
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(76, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        java.awt.geom.Path2D path = new java.awt.geom.Path2D.Double();
+        path.moveTo(250, 720);
+        path.curveTo(420, 700, 540, 580, 770, 360);
+        g.draw(path);
+        Ellipse2D dot = new Ellipse2D.Double(788 - 86, 338 - 86, 172, 172);
+        g.setColor(new Color(0x16c47f));
+        g.fill(dot);
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(22));
+        g.draw(dot);
+        g.setTransform(old);
+        g.setColor(NIGHT_INK_2);
+        g.setFont(title(Math.round(size * 0.62f)));
+        g.drawString("Darilab", x + size + size / 3, y + Math.round(size * 0.72f));
     }
 
     private static Graphics2D graphics(BufferedImage img) {
@@ -285,40 +363,14 @@ public class CoachShareService {
         return g;
     }
 
-    /** Les cercles concentriques de la marque, en filigrane : une piste vue d'en haut. */
-    private static void drawRings(Graphics2D g, int cx, int cy, int count) {
-        g.setStroke(new BasicStroke(2f));
-        for (int i = 1; i <= count; i++) {
-            g.setColor(new Color(255, 255, 255, Math.max(8, 40 - i * 3)));
-            int r = i * 70;
-            g.draw(new Ellipse2D.Double(cx - r, cy - r, r * 2.0, r * 2.0));
-        }
-    }
-
-    /** La photo en médaillon ; à défaut, les initiales sur un disque clair. */
-    private void drawPhoto(Graphics2D g, PublicCoachDetailResponse c, int x, int y, int size) {
-        BufferedImage photo = loadPhoto(c);
-        Ellipse2D clip = new Ellipse2D.Double(x, y, size, size);
-        g.setColor(new Color(255, 255, 255, 60));
-        g.fill(new Ellipse2D.Double(x - 10, y - 10, size + 20.0, size + 20.0));
-        if (photo != null) {
-            java.awt.Shape old = g.getClip();
-            g.setClip(clip);
-            double scale = Math.max((double) size / photo.getWidth(), (double) size / photo.getHeight());
-            int w = (int) Math.round(photo.getWidth() * scale);
-            int h = (int) Math.round(photo.getHeight() * scale);
-            g.drawImage(photo, x + (size - w) / 2, y + (size - h) / 2, w, h, null);
-            g.setClip(old);
-        } else {
-            g.setColor(WASH);
-            g.fill(clip);
-            g.setColor(PRIMARY_DARK);
-            g.setFont(font(Font.BOLD, size / 3));
-            String initials = initials(c.name());
-            FontMetrics fm = g.getFontMetrics();
-            g.drawString(initials, x + (size - fm.stringWidth(initials)) / 2,
-                    y + (size - fm.getHeight()) / 2 + fm.getAscent());
-        }
+    private static void drawPhoto(Graphics2D g, BufferedImage photo, int x, int y, int size) {
+        java.awt.Shape old = g.getClip();
+        g.setClip(new Ellipse2D.Double(x, y, size, size));
+        double scale = Math.max((double) size / photo.getWidth(), (double) size / photo.getHeight());
+        int w = (int) Math.round(photo.getWidth() * scale);
+        int h = (int) Math.round(photo.getHeight() * scale);
+        g.drawImage(photo, x + (size - w) / 2, y + (size - h) / 2, w, h, null);
+        g.setClip(old);
     }
 
     private BufferedImage loadPhoto(PublicCoachDetailResponse c) {
@@ -335,33 +387,6 @@ public class CoachShareService {
         }
     }
 
-    static String initials(String name) {
-        StringBuilder sb = new StringBuilder();
-        for (String part : name.trim().split("\\s+")) {
-            if (!part.isEmpty() && sb.length() < 2) {
-                sb.append(Character.toUpperCase(part.charAt(0)));
-            }
-        }
-        return sb.toString();
-    }
-
-    private static void drawChips(Graphics2D g, List<String> chips, int x, int y, int maxW) {
-        g.setFont(font(Font.PLAIN, 24));
-        FontMetrics fm = g.getFontMetrics();
-        int cx = x;
-        for (String chip : chips) {
-            int w = fm.stringWidth(chip) + 36;
-            if (cx + w > x + maxW) {
-                break;
-            }
-            g.setColor(new Color(255, 255, 255, 40));
-            g.fill(new RoundRectangle2D.Double(cx, y, w, 44, 44, 44));
-            g.setColor(Color.WHITE);
-            g.drawString(chip, cx + 18, y + 30);
-            cx += w + 12;
-        }
-    }
-
     /** Écrit un texte sur au plus {@code maxLines} lignes, et rend la ligne de base de la dernière. */
     private static int drawWrapped(Graphics2D g, String text, Font font, int x, int y, int maxW,
                                    int maxLines, int lineHeight) {
@@ -372,22 +397,6 @@ public class CoachShareService {
             y += lineHeight;
         }
         return y - lineHeight;
-    }
-
-    private static int drawCentered(Graphics2D g, String text, Font font, int y, int maxW,
-                                    int maxLines, int lineHeight) {
-        g.setFont(font);
-        List<String> lines = wrap(g.getFontMetrics(), text, maxW, maxLines);
-        for (String line : lines) {
-            centered(g, line, y);
-            y += lineHeight;
-        }
-        return y - lineHeight;
-    }
-
-    private static void centered(Graphics2D g, String text, int y) {
-        int w = g.getFontMetrics().stringWidth(text);
-        g.drawString(text, (g.getClipBounds() == null ? STORY_W : g.getClipBounds().width) / 2 - w / 2, y);
     }
 
     static List<String> wrap(FontMetrics fm, String text, int maxW, int maxLines) {
@@ -417,8 +426,31 @@ public class CoachShareService {
         return lines;
     }
 
-    private static Font font(int style, int size) {
-        return new Font(Font.SANS_SERIF, style, size);
+    /** La plus grande taille, en partant de {@code max}, où le texte tient sur une ligne. */
+    private static int fitting(Graphics2D g, String text, int max, int maxW) {
+        int size = max;
+        while (size > 28 && g.getFontMetrics(title(size)).stringWidth(text) > maxW) {
+            size -= 4;
+        }
+        return size;
+    }
+
+    private static Font title(int size) {
+        return TITLE.deriveFont((float) size);
+    }
+
+    private static Font text(int size) {
+        return TEXT.deriveFont((float) size);
+    }
+
+    /** Les polices du site, embarquées : le serveur n'a que DejaVu, qui ne ressemble à rien d'ici. */
+    private static Font load(String file) {
+        try (java.io.InputStream in = CoachShareService.class.getResourceAsStream("/fonts/" + file)) {
+            return Font.createFont(Font.TRUETYPE_FONT, in);
+        } catch (Exception e) {
+            log.error("Police {} illisible : les images de partage prennent celle du système", file, e);
+            return new Font(Font.SANS_SERIF, Font.PLAIN, 12);
+        }
     }
 
     private static byte[] png(BufferedImage img) {
