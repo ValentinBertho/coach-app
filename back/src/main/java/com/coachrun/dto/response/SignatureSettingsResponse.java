@@ -4,15 +4,15 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Le réglage de la séance signature, vu par le coach : ce que sa page montre, et ce qu'il peut
- * choisir à la place.
+ * Le réglage de la séance signature, vu par le coach : ce que sa page montre d'elle-même, et ce qu'il
+ * peut choisir à la place.
  */
 public record SignatureSettingsResponse(
         boolean hidden,
         UUID templateId,
         String note,
-        /** Ce que la page affiche avec ces réglages ; {@code null} si rien ne s'affiche. */
-        SignatureSessionResponse shown,
+        /** La séance montrée quand aucune n'est choisie ; {@code null} si aucune n'a encore été donnée. */
+        SignatureSessionResponse automatic,
         List<Choice> choices) {
 
     public record Choice(UUID id, String name, int useCount, int durationS,

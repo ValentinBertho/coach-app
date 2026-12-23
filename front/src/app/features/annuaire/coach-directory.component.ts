@@ -14,6 +14,8 @@ import {
 } from '../../core/services/coach-directory.service';
 import { AuthService } from '../../core/services/auth.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { SessionProfileComponent } from '../../shared/components/session-profile/session-profile.component';
+import { profileDurationLabel } from '../../shared/components/session-profile/session-profile.model';
 import { LogoComponent } from '../../shared/components/logo/logo.component';
 
 /**
@@ -39,11 +41,11 @@ import { LogoComponent } from '../../shared/components/logo/logo.component';
   selector: 'app-coach-directory',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent, LogoComponent],
+  imports: [RouterLink, IconComponent, LogoComponent, SessionProfileComponent],
   template: `
-    <div class="dir">
+    <main class="dir">
       <header class="dir__head">
-        <a routerLink="/" class="dir__brand" aria-label="Accueil">
+        <a routerLink="/" class="dir__brand" aria-label="Darilab, accueil">
           <app-logo [size]="36" [showText]="true" />
         </a>
         <!-- Même logique que l'accueil : un utilisateur connecté retourne à son espace, on ne lui
@@ -172,6 +174,14 @@ import { LogoComponent } from '../../shared/components/logo/logo.component';
             @for (c of visible(); track c.slug) {
               <li class="card dir__card">
                 <a [routerLink]="['/coachs', c.slug]" class="dir__card-link">
+                  <!-- La même silhouette que sur sa page : on reconnaît un coach à ce qu'il fait courir. -->
+                  @if (c.signatureSession; as s) {
+                    <div class="dir__session">
+                      <p><strong>{{ s.name }}</strong><span>{{ duration(s.durationS) }}</span></p>
+                      <app-session-profile [segments]="s.segments" [compact]="true" />
+                    </div>
+                  }
+                  <div class="dir__who">
                   <div class="dir__avatar">
                     @if (photo(c); as src) {
                       <img [src]="src" [alt]="'Photo de ' + c.name" loading="lazy" />
@@ -202,6 +212,7 @@ import { LogoComponent } from '../../shared/components/logo/logo.component';
                       }
                     </p>
                   </div>
+                  </div>
                 </a>
               </li>
             }
@@ -224,7 +235,7 @@ import { LogoComponent } from '../../shared/components/logo/logo.component';
           </div>
         }
       }
-    </div>
+    </main>
   `,
   styles: [`
     .dir { max-width: 1040px; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-12); }
@@ -243,7 +254,7 @@ import { LogoComponent } from '../../shared/components/logo/logo.component';
     .dir__filters { display: flex; flex-direction: column; gap: var(--sp-4); margin-bottom: var(--sp-6); }
     .dir__legend { display: block; font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-3); margin-bottom: var(--sp-2); }
     .dir__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-    .dir__chip { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--hairline); border-radius: var(--radius-full); background: var(--paper); color: var(--ink-2); font-size: var(--text-sm); cursor: pointer; min-height: 36px; }
+    .dir__chip { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--hairline); border-radius: var(--radius-full); background: var(--paper); color: var(--ink-2); font: inherit; font-size: var(--text-sm); cursor: pointer; min-height: 36px; }
     .dir__chip:hover:not(:disabled) { border-color: var(--primary-light); }
     .dir__chip.selected { border-color: var(--primary); background: var(--primary-wash); color: var(--primary); font-weight: 600; }
     /* Grisé et non masqué : une facette qui disparaît laisse croire qu'elle n'existe pas. */
@@ -257,7 +268,12 @@ import { LogoComponent } from '../../shared/components/logo/logo.component';
     .dir__empty p { margin: var(--sp-1) 0 0; }
     .dir__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-3); }
     .dir__card { padding: 0; overflow: hidden; }
-    .dir__card-link { display: flex; gap: var(--sp-4); padding: var(--sp-4); text-decoration: none; color: inherit; }
+    .dir__card-link { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; }
+    .dir__who { display: flex; gap: var(--sp-4); padding: var(--sp-4); }
+    .dir__session { padding-top: var(--sp-3); background: var(--night); color: var(--night-text); --profile-h: 56px; }
+    .dir__session p { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-3); padding: 0 var(--sp-4); }
+    .dir__session strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .dir__session span { flex: none; color: var(--night-text-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
     .dir__card-link:hover { background: var(--primary-wash); }
     .dir__avatar { flex: 0 0 auto; width: 72px; height: 72px; border-radius: var(--radius-lg); background: var(--paper-sunk); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--ink-4); }
     .dir__avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -382,6 +398,10 @@ export class CoachDirectoryComponent implements OnInit {
 
   photo(c: CoachSummary): string | null {
     return this.service.photoSrc(c.photoUrl);
+  }
+
+  duration(seconds: number): string {
+    return profileDurationLabel(seconds);
   }
 
   price(c: CoachSummary): string | null {

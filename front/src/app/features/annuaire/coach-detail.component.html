@@ -1,0 +1,326 @@
+@if (coach(); as c) {
+  <main class="cd">
+    <!-- La couverture : qui, combien, en combien de temps, et ce que ce coach fait courir. Le tout
+         tient dans le premier écran d'un téléphone, bouton compris. -->
+    <header class="cd__cover" [class.cd__cover--plain]="!c.signatureSession">
+      <div class="cd__wrap cd__top">
+        <a routerLink="/" class="cd__brand" aria-label="Darilab, accueil">
+          <app-logo [size]="28" [showText]="true" />
+        </a>
+        <span class="cd__tools">
+          <!-- Venu par le lien du coach, le visiteur vient pour lui : on ne l'envoie pas voir les
+               autres. Venu de l'annuaire, il retrouve sa liste. -->
+          @if (!viaLink) {
+            <a routerLink="/coachs" class="cd__tool">Tous les coachs</a>
+          }
+          <button type="button" class="cd__tool" (click)="share(c)">
+            <app-icon name="share" [size]="16" /> Partager
+          </button>
+        </span>
+      </div>
+
+      <div class="cd__wrap cd__ident">
+        <div class="cd__id">
+          <h1 class="cd__name">{{ c.name }}</h1>
+          <div class="cd__who">
+            @if (photo(); as src) {
+              <img class="cd__avatar" [src]="src" [alt]="'Photo de ' + c.name" />
+            } @else {
+              <span class="cd__avatar" aria-hidden="true">{{ initials() }}</span>
+            }
+            <div>
+              @if (c.headline) { <p class="cd__headline">{{ c.headline }}</p> }
+              <p class="cd__meta">{{ placeAndPrice() }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="cd__ask">
+          @if (c.acceptingAthletes) {
+            <button type="button" class="btn btn-primary btn-lg" (click)="goToForm()">
+              Demander à {{ firstName() }}
+            </button>
+          } @else {
+            <p class="cd__closed">Ne prend plus de nouveaux athlètes</p>
+          }
+          <!-- Mesurés, non déclarés, et absents tant que l'échantillon ne les fonde pas : mieux vaut
+               ne rien dire qu'annoncer « très réactif » sur une seule demande. -->
+          @if (c.medianResponseHours !== null || c.responseRatePercent !== null) {
+            <p class="cd__signals">
+              @if (c.medianResponseHours !== null) {
+                <span>Répond en {{ responseDelay(c.medianResponseHours) }}</span>
+              }
+              @if (c.responseRatePercent !== null) {
+                <span>{{ c.responseRatePercent }} % de demandes traitées</span>
+              }
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (c.signatureSession; as s) {
+        <section class="cd__session" aria-labelledby="cd-session">
+          <div class="cd__wrap">
+            <p class="cd__label">Sa séance signature</p>
+            <h2 id="cd-session" class="cd__session-name">{{ s.name }}</h2>
+            <p class="cd__duration">{{ duration(s.durationS) }}</p>
+            @if (s.caption) { <p class="cd__caption">{{ s.caption }}</p> }
+          </div>
+          <app-session-profile class="cd__skyline" [segments]="s.segments" [compact]="true" />
+          @if (s.parts.length) {
+            <div class="cd__ground" [style.grid-template-columns]="columns(s.parts)">
+              @for (p of s.parts; track $index) {
+                <span>{{ p.label }}</span>
+              }
+            </div>
+          }
+        </section>
+      }
+    </header>
+
+    @if (c.signatureSession?.note; as note) {
+      <section class="cd__sec">
+        <div class="cd__wrap">
+          <blockquote class="cd__quote">« {{ note }} »</blockquote>
+          <p class="cd__by">{{ c.name }}</p>
+        </div>
+      </section>
+    }
+
+    @if (c.offers.length) {
+      <section class="cd__sec" aria-labelledby="cd-offers">
+        <div class="cd__wrap cd__duo">
+          <div>
+            <h2 id="cd-offers">Ses formules</h2>
+            <p class="cd__intro">
+              Le paiement se règle directement avec {{ firstName() }}, rien ne passe par Darilab.
+            </p>
+          </div>
+          <div class="cd__offers" [attr.role]="c.acceptingAthletes ? 'radiogroup' : null"
+               aria-labelledby="cd-offers">
+            @for (o of c.offers; track o.id) {
+              <label class="cd__offer" [class.cd__offer--plain]="!c.acceptingAthletes">
+                @if (c.acceptingAthletes) {
+                  <input type="radio" name="formule" [value]="o.id" [checked]="offerId() === o.id"
+                         (change)="offerId.set(o.id)" />
+                }
+                <span class="cd__offer-txt">
+                  <strong>{{ o.name }}</strong>
+                  @if (o.description) { <small>{{ o.description }}</small> }
+                </span>
+                <span class="cd__price">{{ euros(o.amountCents) }}<small>{{ o.suffix }}</small></span>
+              </label>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    <section class="cd__sec" aria-labelledby="cd-about">
+      <div class="cd__wrap cd__duo">
+        <div>
+          <h2 id="cd-about">Qui est {{ firstName() }}</h2>
+          @if (links().length) {
+            <!-- noopener noreferrer : la page d'en face n'a ni à tenir une référence sur celle-ci, ni
+                 à savoir d'où vient le visiteur. nofollow : la page ne prête pas son référencement à
+                 ce qu'un coach y déclare. -->
+            <ul class="cd__links" aria-label="Site et réseaux">
+              @for (l of links(); track l.label) {
+                <li>
+                  <a [href]="l.url" target="_blank" rel="noopener noreferrer nofollow" class="cd__link">
+                    {{ l.label }} <app-icon name="external-link" [size]="14" />
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+        <div>
+          @if (c.bio) { <p class="cd__bio">{{ c.bio }}</p> }
+          <dl class="cd__facts">
+            @if (c.specialtyLabels.length) {
+              <div><dt>Spécialités</dt><dd>{{ c.specialtyLabels.join(', ') }}</dd></div>
+            }
+            @if (c.experienceYears) {
+              <div><dt>Expérience</dt><dd>{{ c.experienceYears }} {{ c.experienceYears > 1 ? 'ans' : 'an' }}</dd></div>
+            }
+            @if (languages()) { <div><dt>Langues</dt><dd>{{ languages() }}</dd></div> }
+            @if (c.certifications.length) {
+              <div>
+                <dt>Diplômes</dt>
+                <dd>
+                  @for (cert of c.certifications; track cert.id) {
+                    <span class="cd__cert">{{ cert.label }}
+                      @if (certDetail(cert); as d) { <small>{{ d }}</small> }
+                    </span>
+                  }
+                  <!-- Écrit à côté des diplômes, pas dans des conditions générales : c'est ici que
+                       l'athlète se fait une opinion, c'est ici que la réserve doit se lire. -->
+                  <small class="cd__declared">
+                    Déclarés par le coach. Darilab ne les a pas vérifiés auprès des organismes qui les
+                    délivrent.
+                  </small>
+                </dd>
+              </div>
+            }
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    @if (c.testimonials?.length) {
+      <section class="cd__sec" aria-labelledby="cd-quotes">
+        <div class="cd__wrap cd__duo">
+          <h2 id="cd-quotes">Ses athlètes en parlent</h2>
+          <ul class="cd__quotes">
+            @for (t of c.testimonials; track $index) {
+              <li>
+                <blockquote>« {{ t.body }} »</blockquote>
+                <p class="cd__by">{{ t.authorName }}</p>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+
+    @if (c.acceptingAthletes) {
+      <section class="cd__sec" aria-labelledby="cd-next">
+        <div class="cd__wrap">
+          <h2 id="cd-next">Et après votre demande</h2>
+          <ol class="cd__steps">
+            <li>
+              <strong>{{ firstName() }} vous lit</strong>
+              <p>{{ answerPromise() }}</p>
+            </li>
+            <li>
+              <strong>Vous vous mettez d'accord</strong>
+              <p>Une question avant de décider ? Elle vous arrive par e‑mail. Rien n'est engagé d'ici là.</p>
+            </li>
+            <li>
+              <strong>Votre première semaine arrive</strong>
+              <p>{{ firstName() }} l'écrit, et vous la trouvez dans votre calendrier Darilab.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="cd__sec cd__sec--form" id="demande" #formSection aria-labelledby="cd-form">
+        <form class="cd__wrap cd__duo" (submit)="$event.preventDefault(); send(c)" novalidate>
+          <div>
+            <h2 id="cd-form">Demander à {{ firstName() }}</h2>
+            <p class="cd__intro">Trois lignes suffisent : c'est sur elles que {{ firstName() }} décidera.</p>
+          </div>
+          @if (wrongAccount()) {
+            <p class="cd__intro">
+              Vous êtes connecté avec un compte coach. Les athlètes voient ici le formulaire de demande.
+            </p>
+          } @else {
+            <div class="cd__form">
+              @if (c.offers.length) {
+                <div class="form-group">
+                  <label for="cd-offer">Formule</label>
+                  <select id="cd-offer" class="form-control" (change)="offerId.set($any($event.target).value || null)">
+                    @for (o of c.offers; track o.id) {
+                      <option [value]="o.id" [selected]="offerId() === o.id">{{ o.name }}, {{ price(o) }}</option>
+                    }
+                    <option value="" [selected]="offerId() === null">À discuter</option>
+                  </select>
+                </div>
+              }
+              <div class="form-group">
+                <label for="cd-message">Votre objectif, en quelques lignes</label>
+                <textarea #message id="cd-message" class="form-control" rows="4" maxlength="2000"
+                          placeholder="La course visée, votre temps sur 10 km, vos jours libres"
+                          [value]="text()" (input)="text.set($any($event.target).value)"
+                          [attr.aria-invalid]="tooShort()"
+                          [attr.aria-describedby]="tooShort() ? 'cd-message-error' : null"></textarea>
+                @if (tooShort()) {
+                  <span id="cd-message-error" class="error-message" role="alert">
+                    Quelques mots de plus : votre objectif, et où vous en êtes.
+                  </span>
+                }
+              </div>
+              @if (isAuthenticated()) {
+                <label class="consent-check">
+                  <input type="checkbox" [checked]="shareHistory()"
+                         (change)="shareHistory.set($any($event.target).checked)" />
+                  <span>
+                    Transmettre aussi mon calendrier passé et mes sorties. Montres, records et seuils
+                    suivent dans tous les cas : ils servent à calculer vos zones.
+                  </span>
+                </label>
+              }
+              <button type="submit" class="btn btn-primary btn-lg" [disabled]="sending()">
+                {{ sending() ? 'Envoi…' : (isAuthenticated() ? 'Envoyer à ' + firstName() : 'Continuer') }}
+              </button>
+              @if (!isAuthenticated()) {
+                <p class="field-hint">Il reste à créer votre compte, gratuit, pour recevoir la réponse.</p>
+              }
+            </div>
+          }
+        </form>
+      </section>
+
+      <!-- Sur téléphone, le prix et le bouton restent sous le pouce, jusqu'au formulaire. -->
+      <div class="cd__bar" [class.cd__bar--off]="formVisible()" [attr.inert]="formVisible() ? '' : null">
+        <div class="cd__bar-txt">
+          <strong>{{ barPrice() }}</strong>
+          @if (c.medianResponseHours !== null) {
+            <small>Répond en {{ responseDelay(c.medianResponseHours) }}</small>
+          }
+        </div>
+        <button type="button" class="btn btn-primary" (click)="goToForm()">Demander</button>
+      </div>
+    }
+
+    <!-- Discret, et en bas : c'est un recours, pas une invitation. Un bouton « signaler » mis en
+         évidence à côté du nom d'un coach jette un soupçon sur tous ceux qui n'ont rien fait. -->
+    <footer class="cd__foot"><div class="cd__wrap">
+      <details class="cd__report" [open]="reportOpen()">
+        <summary (click)="$event.preventDefault(); reportOpen.set(!reportOpen())">Signaler cette page</summary>
+        @if (reported()) {
+          <p class="field-hint cd__reported">
+            Signalement transmis. Il sera lu par l'équipe ; vous ne recevrez pas de réponse individuelle.
+          </p>
+        } @else {
+          <p class="field-hint">
+            Les diplômes affichés ici sont déclarés par le coach et ne sont pas vérifiés par la
+            plateforme. Si quelque chose vous paraît inexact ou déplacé, dites-le.
+          </p>
+          <app-form-trap [trap]="trap" />
+          <div class="form-group">
+            <label for="report-reason">Motif</label>
+            <select id="report-reason" class="form-control" [value]="reportReason()"
+                    (change)="reportReason.set($any($event.target).value)">
+              @for (r of reasons; track r.value) {
+                <option [value]="r.value">{{ r.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="report-details">Ce que vous avez constaté</label>
+            <textarea id="report-details" class="form-control" rows="3" [value]="reportDetails()"
+                      (input)="reportDetails.set($any($event.target).value)"
+                      [placeholder]="detailsPlaceholder"></textarea>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm"
+                  [disabled]="reporting() || reportDetails().trim().length < 20"
+                  (click)="submitReport(c)">
+            {{ reporting() ? 'Envoi…' : 'Envoyer le signalement' }}
+          </button>
+        }
+      </details>
+    </div></footer>
+  </main>
+} @else {
+  <div class="cd__wrap cd__none">
+    <a routerLink="/" class="cd__brand" aria-label="Darilab, accueil"><app-logo [size]="32" [showText]="true" /></a>
+    @if (loading()) {
+      <p class="cd__loading">Chargement…</p>
+    } @else {
+      <h1 class="display-md">Cette page n'existe pas ou n'est plus publiée.</h1>
+      <p class="cd__intro">Elle a peut-être été retirée par son coach.</p>
+      <a routerLink="/coachs" class="btn btn-secondary">Voir les autres coachs</a>
+    }
+  </div>
+}

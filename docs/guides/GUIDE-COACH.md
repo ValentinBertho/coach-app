@@ -114,7 +114,12 @@ L'athlète écrit depuis son téléphone ; vous recevez une notification.
 ![Ma fiche publique](../captures/ordinateur/21-ma-fiche-publique.jpg)
 
 Dans « Ma fiche publique », vous présentez votre approche, vos spécialités, vos tarifs et vos
-diplômes. Une fois relue par l'équipe DARI Lab, la fiche apparaît dans l'annuaire public.
+diplômes. Une fois relue par l'équipe Darilab, la fiche apparaît dans l'annuaire public.
+
+Votre page s'ouvre sur le dessin d'une de vos séances. Darilab prend celle que vous donnez le plus
+souvent ; dans « La séance en couverture », vous en choisissez une autre, vous y ajoutez un mot, ou
+vous la retirez. Seule sa forme est montrée, jamais les allures ni les athlètes. Le même dessin
+apparaît dans l'annuaire, dans l'aperçu WhatsApp de votre lien et sur l'image pour une story.
 
 | L'annuaire, vu par un visiteur | Votre fiche, vue par un visiteur |
 |---|---|
@@ -124,9 +129,12 @@ diplômes. Une fois relue par l'équipe DARI Lab, la fiche apparaît dans l'annu
 
 ![Demandes de coaching](../captures/ordinateur/20-demandes.jpg)
 
-Un athlète qui vous trouve dans l'annuaire vous envoie une demande avec son objectif et un
-message. Vous acceptez, vous refusez, ou vous posez d'abord une question. Une demande acceptée
-fait entrer l'athlète dans votre espace, prêt à être planifié. Vos coordonnées ne sont jamais
+Un athlète qui vous trouve dans l'annuaire vous envoie une demande avec son objectif et la
+formule qui l'intéresse. Vous acceptez, vous refusez, ou vous posez d'abord une question. Le menu
+« Demandes » et « Ma journée » disent combien attendent votre réponse, et chaque étape vous arrive
+aussi par e-mail. Sans réponse, un rappel part à 3 puis à 10 jours, et la demande se ferme au bout
+de 14 jours : l'athlète en est prévenu. Après une acceptation, « Préparer sa première semaine »
+ouvre directement son programme. Vos coordonnées ne sont jamais
 affichées : tout passe par la demande.
 
 ---

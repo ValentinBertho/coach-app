@@ -66,7 +66,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 <span class="cr__when">reçue le {{ r.createdAt | date: 'dd/MM/yyyy' }}</span>
               </div>
 
-              @if (r.athleteGoal) {
+              @if (r.athleteGoal && r.athleteGoal !== r.message) {
                 <p class="cr__goal"><strong>Son objectif :</strong> {{ r.athleteGoal }}</p>
               }
               @if (r.message) { <p class="cr__msg">« {{ r.message }} »</p> }
@@ -121,6 +121,14 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               <div class="cr__actions">
                 <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() === r.id"
                         (click)="endCoaching(r)">Mettre fin au coaching</button>
+                @if (r.createdAthleteId) {
+                  <!-- La suite d'une acceptation, c'est une première semaine : le bouton principal
+                       y mène au lieu de laisser le coach devant une fiche vide. -->
+                  <a class="btn btn-sm" [class.btn-primary]="isNew(r)" [class.btn-ghost]="!isNew(r)"
+                     [routerLink]="['/app/athletes', r.createdAthleteId, 'programme']">
+                    {{ isNew(r) ? 'Préparer sa première semaine' : 'Ouvrir son programme' }}
+                  </a>
+                }
               </div>
             </li>
           }
@@ -186,6 +194,11 @@ export class CoachRequestsComponent implements OnInit {
   readonly settled = computed(() =>
     this.requests().filter((r) => r.status !== 'PENDING' && !this.ongoing(r)));
 
+  /** Acceptée depuis moins de deux semaines : c'est encore le moment de la première semaine. */
+  isNew(r: CoachingRequest): boolean {
+    return !!r.decidedAt && Date.now() - new Date(r.decidedAt).getTime() < 14 * 86_400_000;
+  }
+
   private ongoing(r: CoachingRequest): boolean {
     return r.status === 'ACCEPTED' && r.coachingActive !== false;
   }
@@ -206,7 +219,7 @@ export class CoachRequestsComponent implements OnInit {
     const ok = await this.confirm.ask({
       title: `Accepter ${r.athleteName} ?`,
       message: 'Sa fiche et son espace d\'entraînement seront créés, et tu pourras commencer à '
-        + 'lui prescrire des séances. Il en sera prévenu.',
+        + 'lui prescrire des séances. L\'athlète reçoit ta réponse aussitôt.',
       confirmLabel: 'Accepter',
     });
     if (!ok) {
@@ -258,7 +271,7 @@ export class CoachRequestsComponent implements OnInit {
     }
     const note = await this.confirm.prompt({
       title: `Mettre fin au coaching de ${r.athleteName} ?`,
-      message: 'Tu ne pourras plus lui prescrire de séances, et il redeviendra libre de chercher '
+      message: 'Tu ne pourras plus lui prescrire de séances, et l\'athlète pourra chercher '
         + 'un autre coach. Sa fiche et son historique restent chez toi, en lecture.',
       confirmLabel: 'Mettre fin',
       promptLabel: 'Motif (facultatif)',

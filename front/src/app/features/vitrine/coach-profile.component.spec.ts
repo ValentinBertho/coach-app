@@ -70,6 +70,8 @@ describe('vitrine — l’éditeur montre l’état réel de la fiche', () => {
   afterEach(() => {
     // Les témoignages se chargent à part, sous l'éditeur : hors du sujet de ces tests.
     http.match((r) => r.url.endsWith('/me/testimonials')).forEach((r) => r.flush([]));
+    // La séance en couverture a son propre test.
+    http.match((r) => r.url.endsWith('/me/coach-profile/signature')).forEach((r) => r.flush(null, { status: 404, statusText: 'Not Found' }));
     http.verify();
   });
 

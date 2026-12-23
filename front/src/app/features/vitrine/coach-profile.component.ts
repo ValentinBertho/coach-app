@@ -13,6 +13,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { ShareKitComponent } from '../../shared/components/share-kit/share-kit.component';
+import { CoachSignatureComponent } from './coach-signature.component';
 import { CoachTestimonialsComponent } from './coach-testimonials.component';
 
 /**
@@ -33,7 +34,7 @@ import { CoachTestimonialsComponent } from './coach-testimonials.component';
   selector: 'app-coach-profile',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, IconComponent, ShareKitComponent, CoachTestimonialsComponent],
+  imports: [ReactiveFormsModule, IconComponent, ShareKitComponent, CoachTestimonialsComponent, CoachSignatureComponent],
   template: `
     <header class="page-head">
       <div>
@@ -294,6 +295,10 @@ import { CoachTestimonialsComponent } from './coach-testimonials.component';
         }
       </section>
 
+      @if (!frozen()) {
+        <app-coach-signature [slug]="p.status === 'PUBLISHED' || p.status === 'CLOSED' ? p.slug : null" />
+      }
+
       <!-- Diplômes : déclaratifs, et l'écran le dit. La plateforme ne se porte pas garante de ce
            qu'elle n'a pas vérifié auprès de l'organisme émetteur. -->
       <section class="card cp-block">
@@ -344,7 +349,7 @@ import { CoachTestimonialsComponent } from './coach-testimonials.component';
           <h2>Partager ma fiche</h2>
           <p class="field-hint">
             Colle ce lien dans ta bio Instagram, ta signature ou un groupe WhatsApp :
-            l'aperçu affiche ta photo, ton nom et tes spécialités.
+            l'aperçu affiche ton nom et le dessin de ta séance.
           </p>
           <app-share-kit [url]="shareUrl(p.slug)"
                          [title]="(p.coachName ?? 'Mon coaching') + ' sur Darilab'"

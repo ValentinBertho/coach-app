@@ -35,7 +35,9 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
           vos progrès sont déjà à vous.
         </p>
       </div>
-      <a routerLink="/coachs" class="btn btn-primary btn-sm">Trouver un coach</a>
+      <!-- Secondaire tant qu'une demande est en route : le geste attendu est ailleurs sur l'écran. -->
+      <a routerLink="/coachs" class="btn btn-sm" [class.btn-primary]="!waiting()"
+         [class.btn-ghost]="waiting()">{{ waiting() ? 'Voir les coachs' : 'Trouver un coach' }}</a>
     </header>
 
     <!-- Les fils des coachs passés : lisibles, en lecture seule. Sans ce lien, un athlète revenu
@@ -55,7 +57,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
         <div>
           <strong>Vous êtes suivi par un coach.</strong>
           <p class="field-hint">
-            Si vous mettez fin à votre collaboration, votre historique reste chez lui et vous
+            Si vous mettez fin à votre collaboration, votre coach garde votre historique et vous
             redevenez libre de chercher quelqu'un d'autre. Rien n'est supprimé.
           </p>
         </div>
@@ -194,6 +196,9 @@ export class MyRequestsComponent implements OnInit {
   readonly busy = signal<string | null>(null);
   readonly pending = signal<AthleteAccount['pendingRequest']>(null);
   readonly resent = signal(false);
+  /** Une demande est en route, ou n'attend que la confirmation de l'e-mail. */
+  readonly waiting = computed(() =>
+    !!this.pending() || this.requests().some((r) => r.status === 'PENDING'));
 
   /** L'athlète a un coach dès lors qu'il a une fiche : elle naît de l'acceptation. */
   readonly hasCoach = computed(() => this.auth.hasCoach());
@@ -223,7 +228,7 @@ export class MyRequestsComponent implements OnInit {
     const note = await this.confirm.prompt({
       title: 'Mettre fin à votre coaching ?',
       message: 'Votre coach n\'aura plus accès à votre suivi et ne pourra plus vous prescrire de '
-        + 'séances. Votre historique reste chez lui ; vous pourrez chercher un autre coach.',
+        + 'séances. Il garde votre historique ; vous pourrez chercher un autre coach.',
       confirmLabel: 'Mettre fin',
       promptLabel: 'Motif (facultatif)',
       promptOptional: true,

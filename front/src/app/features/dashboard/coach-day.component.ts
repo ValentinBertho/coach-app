@@ -18,6 +18,7 @@ import {
   WorkoutType,
 } from '../../core/models/workout.model';
 import { WorkoutTemplate } from '../../core/models/workout-template.model';
+import { CoachingRequestService } from '../../core/services/coaching-request.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AthleteService } from '../../core/services/athlete.service';
 import {
@@ -189,6 +190,10 @@ export class CoachDayComponent implements OnInit {
     Math.max(0, this.unread().length - CoachDayComponent.SHOWN),
   );
 
+  private readonly requests = inject(CoachingRequestService);
+  /** Demandes de coaching à trancher : le même chiffre que la pastille du menu. */
+  readonly awaitingRequests = this.requests.awaiting;
+
   ngOnInit(): void {
     this.load();
   }
@@ -269,6 +274,7 @@ export class CoachDayComponent implements OnInit {
       next: (d) => this.guide.set(d.gettingStarted),
       error: () => this.guide.set(null),
     });
+    this.requests.refreshAwaiting().subscribe({ error: () => undefined });
     this.loadProposals();
     this.loadDay();
   }
@@ -629,6 +635,7 @@ export class CoachDayComponent implements OnInit {
       !this.failed() &&
       !this.alerts().length &&
       !this.reviewCount() &&
+      !this.awaitingRequests() &&
       !this.unread().length,
   );
 

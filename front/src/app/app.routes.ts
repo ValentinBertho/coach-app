@@ -71,7 +71,7 @@ export const routes: Routes = [
   // Le lien court d'un coach. En production, le serveur web le sert lui-même (page d'aperçu pour
   // les robots de partage) ; cette route ne sert que lorsque l'application l'intercepte — service
   // worker installé, ou développement local — et mène alors directement à la fiche.
-  { path: 'c/:slug', redirectTo: 'coachs/:slug' },
+  { path: 'c/:slug', redirectTo: '/coachs/:slug?via=lien' },
   // Le lien court d'une invitation : même principe que /c/ (aperçu servi par le serveur web).
   { path: 'j/:token', redirectTo: 'rejoindre/:token' },
   {

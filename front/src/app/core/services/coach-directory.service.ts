@@ -3,7 +3,20 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ProfileSegment } from '../../shared/components/session-profile/session-profile.model';
 import { CoachCertification, CoachLinks, CoachOffer } from './coach-profile.service';
+
+/** La séance dessinée en couverture : une forme et ses légendes, jamais une prescription. */
+export interface SignatureSession {
+  /** Le nom que le coach lui a donné, ou ses efforts (« 6 × 1000 m ») quand elle est automatique. */
+  name: string;
+  /** Absente pour une séance choisie : la page ne dit pas qu'elle est la plus donnée. */
+  caption: string | null;
+  note: string | null;
+  durationS: number;
+  segments: ProfileSegment[];
+  parts: { label: string; durationS: number }[];
+}
 
 export interface CoachSummary {
   slug: string;
@@ -23,9 +36,12 @@ export interface CoachSummary {
   medianResponseHours: number | null;
   /** Faux quand le coach a fermé sa fiche : elle se consulte, elle ne se sollicite plus. */
   acceptingAthletes: boolean;
+  /** Absente si le coach l'a masquée, ou s'il n'a encore donné aucune séance dessinable. */
+  signatureSession?: SignatureSession | null;
 }
 
-export interface CoachDetail extends CoachSummary {
+/** Le prix d'appel n'y est pas : la page porte les formules, elle le lit chez elles. */
+export interface CoachDetail extends Omit<CoachSummary, 'fromMonthlyCents'> {
   bio: string | null;
   /**
    * Part des demandes auxquelles ce coach a répondu, en pourcentage.

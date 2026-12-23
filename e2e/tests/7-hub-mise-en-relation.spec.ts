@@ -21,7 +21,7 @@ test('un visiteur trouve une coach dans l\'annuaire public, sans compte', async 
   await expect(page.getByRole('heading', { level: 1, name: 'Sarah Lemoine' })).toBeVisible();
   // Aucune coordonnée n'est publiée : la seule porte est la demande de coaching.
   await expect(page.getByText('sarah@coachrun.fr')).toHaveCount(0);
-  await expect(page.getByText('Demander à être coaché').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Demander à Sarah' }).first()).toBeVisible();
 });
 
 test('la recherche libre et le tri de l\'annuaire répondent', async ({ page }) => {
@@ -60,6 +60,8 @@ test('la coach accepte la demande, et l\'athlète entre dans son espace d\'entra
   await page.getByRole('button', { name: 'Accepter' }).first().click();
   await page.locator('.dialog').getByRole('button', { name: 'Accepter' }).click();
   await expect(page.getByText(/Tom Bertrand fait maintenant partie de tes athlètes/)).toBeVisible();
+  // La suite d'une acceptation est au bout du bouton : la première semaine.
+  await expect(page.getByRole('link', { name: 'Préparer sa première semaine' }).first()).toBeVisible();
 
   // Après : nouvelle connexion, la messagerie avec sa coach remplace l'onglet « Coach ».
   const after = await (await browser.newContext()).newPage();

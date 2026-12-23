@@ -1,7 +1,7 @@
 import { FormTrap } from '../../shared/forms/form-trap';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export type CoachingRequestStatus =
@@ -68,6 +68,8 @@ export interface AthleteRegistration {
   /** Le coach que le visiteur venait de choisir ; la demande part à la confirmation de l'e-mail. */
   coachSlug?: string | null;
   requestMessage?: string | null;
+  /** La formule choisie sur la page du coach ; nulle quand elle reste à discuter. */
+  requestOfferId?: string | null;
   /** Lien d'invitation depuis lequel le visiteur s'inscrit : rejoint à la confirmation de l'e-mail. */
   inviteToken?: string | null;
   termsAccepted: boolean;
@@ -193,8 +195,24 @@ export class CoachingRequestService {
 
   // --- Côté coach ---
 
+  /**
+   * Les demandes qui attendent une décision du coach, partagées par le menu et « Ma journée ».
+   * Une demande suspendue à une question sans réponse n'en est pas : c'est l'athlète qu'elle attend.
+   */
+  readonly awaiting = signal(0);
+
   received(): Observable<CoachingRequest[]> {
-    return this.http.get<CoachingRequest[]>(`${this.base}/me/received-requests`);
+    return this.http.get<CoachingRequest[]>(`${this.base}/me/received-requests`).pipe(
+      tap((list) => this.awaiting.set(list.filter((r) => r.status === 'PENDING'
+        && (!r.coachQuestion || !!r.athleteAnswer)).length)),
+    );
+  }
+
+  refreshAwaiting(): Observable<number> {
+    return this.http.get<{ count: number }>(`${this.base}/me/received-requests/count`).pipe(
+      map((r) => r?.count ?? 0),
+      tap((n) => this.awaiting.set(n)),
+    );
   }
 
   accept(id: string): Observable<CoachingRequest> {

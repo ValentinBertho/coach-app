@@ -61,6 +61,11 @@ public class SignatureSessionService {
                 return chosen.get();
             }
         }
+        return mostGiven(p, club);
+    }
+
+    /** La séance que la page montre quand le coach n'en a choisi aucune. */
+    private SignatureSessionResponse mostGiven(CoachProfile p, Club club) {
         List<SessionShape> given = templates
                 .findTop40ByClubIdAndArchivedFalseOrderByUseCountDescNameAsc(club.getId()).stream()
                 .filter(t -> t.getUseCount() > 0)
@@ -89,7 +94,7 @@ public class SignatureSessionService {
                         s.template().getUseCount(), s.shape().durationS(), s.shape().segments()))
                 .toList();
         return new SignatureSettingsResponse(p.isSignatureHidden(), p.getSignatureTemplateId(),
-                p.getSignatureNote(), forProfile(p), choices);
+                p.getSignatureNote(), club == null ? null : mostGiven(p, club), choices);
     }
 
     /** Écrit le choix sur la fiche. L'appelant a vérifié qu'elle est modifiable. */

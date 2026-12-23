@@ -18,6 +18,30 @@
       }
     </header>
 
+    @if (coach(); as c) {
+      <!-- La demande d'abord : c'est ce qu'il est venu faire, et il l'a souvent déjà écrite sur la
+           page du coach. Le message remplace l'objectif : c'est la même chose dite une fois, et le serveur
+           s'en sert comme objectif du compte si aucun n'est saisi. -->
+      @if (c.offers.length) {
+        <div class="form-group">
+          <label for="requestOfferId">Formule</label>
+          <select id="requestOfferId" class="form-control" formControlName="requestOfferId">
+            @for (o of c.offers; track o.id) { <option [value]="o.id">{{ o.name }}, {{ price(o) }}</option> }
+            <option value="">À discuter</option>
+          </select>
+        </div>
+      }
+      <div class="form-group">
+        <label for="requestMessage">Votre message à {{ c.name }}</label>
+        <textarea id="requestMessage" class="form-control" formControlName="requestMessage" rows="4"
+                  placeholder="Mon objectif, mon niveau, mes disponibilités, une blessure récente…"></textarea>
+        <span class="field-hint">Quelques lignes : c'est sur ce mot que {{ c.name }} décidera.</span>
+        @if (form.controls.requestMessage.touched && form.controls.requestMessage.invalid) {
+          <span class="error-message">Quelques lignes au moins (20 caractères).</span>
+        }
+      </div>
+    }
+
     <div class="form-group">
       <label for="firstName">Prénom</label>
       <input id="firstName" type="text" class="form-control" formControlName="firstName"
@@ -68,19 +92,7 @@
       }
     </div>
 
-    @if (coach(); as c) {
-      <!-- Le message remplace l'objectif : c'est la même chose dite une fois, et le serveur
-           s'en sert comme objectif du compte si aucun n'est saisi. -->
-      <div class="form-group">
-        <label for="requestMessage">Votre message à {{ c.name }}</label>
-        <textarea id="requestMessage" class="form-control" formControlName="requestMessage" rows="4"
-                  placeholder="Mon objectif, mon niveau, mes disponibilités, une blessure récente…"></textarea>
-        <span class="field-hint">Quelques lignes : c'est sur ce mot que {{ c.name }} décidera.</span>
-        @if (form.controls.requestMessage.touched && form.controls.requestMessage.invalid) {
-          <span class="error-message">Quelques lignes au moins (20 caractères).</span>
-        }
-      </div>
-    } @else {
+    @if (!coach()) {
       <div class="form-group">
         <label for="goal">Votre objectif <span class="reg-optional">(facultatif)</span></label>
         <textarea id="goal" class="form-control" formControlName="goal" rows="3"
@@ -125,7 +137,7 @@
     }
 
     <button type="submit" class="btn btn-primary btn-lg" [disabled]="submitting()">
-      {{ submitting() ? 'Création…' : (coach() ? 'Créer mon compte et envoyer ma demande' : 'Créer mon compte') }}
+      {{ submitting() ? 'Création…' : (coach() ? 'Envoyer ma demande' : 'Créer mon compte') }}
     </button>
 
     <p class="auth-switch">

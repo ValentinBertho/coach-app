@@ -88,6 +88,9 @@ public class CoachShareService {
      *
      * <p>Le renvoi passe par {@code meta refresh}, pas par un script : la politique de sécurité du
      * site n'autorise aucun script en ligne, et les robots ignorent l'un comme l'autre.</p>
+     *
+     * <p>{@code via=lien} : le visiteur vient du lien de ce coach, la page ne lui propose pas d'aller
+     * voir les autres.</p>
      */
     public String previewHtml(String slug) {
         PublicCoachDetailResponse c = directory.bySlug(slug);
@@ -118,10 +121,10 @@ public class CoachShareService {
                 <meta name="twitter:description" content="%2$s">
                 <meta name="twitter:image" content="%4$s">
                 <link rel="canonical" href="%8$s">
-                <meta http-equiv="refresh" content="0; url=%8$s">
+                <meta http-equiv="refresh" content="0; url=%8$s?via=lien">
                 </head>
                 <body>
-                <p><a href="%8$s">Voir la fiche de %7$s sur Darilab</a></p>
+                <p><a href="%8$s?via=lien">Voir la fiche de %7$s sur Darilab</a></p>
                 </body>
                 </html>
                 """.formatted(esc(title), esc(description), esc(shortLink(c.slug())), esc(image),
