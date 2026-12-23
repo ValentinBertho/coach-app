@@ -1,3 +1,4 @@
+import { themeZoneColor } from '../../shared/components/session-profile/session-profile.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -117,7 +118,7 @@ export class AnalyticsComponent implements OnInit {
       count,
       pct: Math.round((count / max) * 100),
       num: this.zoneNum(zone),
-      color: d.zoneColors?.[zone] ?? null,
+      color: d.zoneColors?.[zone] ?? themeZoneColor(zone),
     }));
   });
 

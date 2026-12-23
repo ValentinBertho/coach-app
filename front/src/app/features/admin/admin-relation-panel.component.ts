@@ -165,7 +165,7 @@ export function fillTemplate(text: string, fullName: string | null | undefined):
     .arp__notes li:last-child { border-bottom: 0; }
     .arp__notes p { margin: 2px 0 0; white-space: pre-wrap; font-size: var(--text-sm); color: var(--ink); }
     .arp__note-hd { display: flex; align-items: center; gap: var(--sp-1); flex-wrap: wrap; }
-    .arp__note--mail { border-left: 3px solid var(--primary); padding-left: var(--sp-2) !important; }
+    .arp__note--mail { background: var(--paper-sunk); border-radius: var(--radius-sm); padding-left: var(--sp-2) !important; }
     .arp__convs li { display: flex; gap: var(--sp-2); align-items: center; font-size: var(--text-sm); }
     .arp__convs a { display: inline-flex; gap: 4px; align-items: center; }
     .arp__unread { font-size: var(--text-xs, 12px); font-weight: 700; color: var(--primary); }

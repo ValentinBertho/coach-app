@@ -1,3 +1,4 @@
+import { themeZoneColor } from '../../shared/components/session-profile/session-profile.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -438,7 +439,7 @@ const SOURCE_LABEL: Record<string, string> = {
                         <polyline
                           [attr.points]="sp.points"
                           fill="none"
-                          stroke="var(--dari-violet)"
+                          stroke="var(--primary)"
                           stroke-width="2"
                         />
                       </svg>
@@ -776,7 +777,7 @@ const SOURCE_LABEL: Record<string, string> = {
         background: var(--ink-4);
       }
       .sw.realized {
-        background: var(--dari-violet);
+        background: var(--primary);
       }
       .bars {
         display: flex;
@@ -830,7 +831,7 @@ const SOURCE_LABEL: Record<string, string> = {
         background: var(--ink-4);
       }
       .bar.realized {
-        background: var(--dari-violet);
+        background: var(--primary);
       }
       .blab {
         font-size: var(--text-2xs);
@@ -900,7 +901,7 @@ const SOURCE_LABEL: Record<string, string> = {
       .zfill {
         display: block;
         height: 100%;
-        background: var(--dari-violet);
+        background: var(--ink-4);
         border-radius: var(--radius-full);
       }
       .zval {
@@ -1065,7 +1066,9 @@ export class AthleteProgressComponent implements OnInit {
       zone,
       count,
       pct: Math.round((count / max) * 100),
-      color: a.zoneColors?.[zone] ?? null,
+      // Couleur de la zone telle que le coach l'a définie, sinon celle du thème (Z1…Z5) : la
+      // répartition était toute violette quand le modèle de zones ne portait pas de couleur.
+      color: a.zoneColors?.[zone] ?? themeZoneColor(zone),
     }));
   });
 

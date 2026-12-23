@@ -270,7 +270,8 @@ const STATUS_BADGES: Record<FeedbackStatus, string> = {
       .fb__reply {
         margin-top: var(--sp-3);
         padding: var(--sp-3);
-        border-left: 3px solid var(--primary);
+        border: 1px solid var(--hairline);
+        border-radius: var(--radius-md);
         background: var(--surface-2, transparent);
       }
       .fb__reply p {

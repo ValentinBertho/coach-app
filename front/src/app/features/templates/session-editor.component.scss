@@ -22,7 +22,7 @@
 /* --- Bloc (carte aérée) ---------------------------------------------------- */
 .block { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg, 14px); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); box-shadow: var(--shadow-xs, 0 1px 2px rgba(0,0,0,0.04)); }
 /* Groupe de répétitions ×N : rail teal + fond léger, la récup y est visuellement imbriquée. */
-.block--group { border-left: 3px solid var(--dari-teal); background: color-mix(in srgb, var(--dari-teal) 4%, var(--paper)); }
+.block--group { border: 1px solid var(--dari-teal); background: color-mix(in srgb, var(--dari-teal) 4%, var(--paper)); }
 
 .block-row { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-3); align-items: center; padding-top: 12px; }
 /* Étiquettes courtes au-dessus des champs d'un bloc : « 1 », « libre », « % » seuls ne disaient

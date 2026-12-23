@@ -19,12 +19,13 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5);
   padding: var(--sp-3) var(--sp-4);
   margin-bottom: var(--sp-6);
-  border-left: 4px solid var(--ink-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
   font-size: var(--text-sm);
 }
-.ck-health[data-state='ok'] { border-left-color: var(--success); }
-.ck-health[data-state='warn'] { border-left-color: var(--warning); }
-.ck-health[data-state='bad'] { border-left-color: var(--danger); }
+.ck-health[data-state='ok'] .ck-health__state { color: var(--success); }
+.ck-health[data-state='warn'] .ck-health__state { color: var(--warning); }
+.ck-health[data-state='bad'] .ck-health__state { color: var(--danger); }
 .ck-health__state { display: inline-flex; align-items: center; gap: var(--sp-1); font-weight: 600; color: var(--ink); }
 .ck-health[data-state='ok'] .ck-health__state { color: var(--success); }
 .ck-health[data-state='warn'] .ck-health__state { color: var(--warning); }
@@ -81,10 +82,10 @@ a.ck-health__item:hover { color: var(--primary); }
 .ck-two > div { min-width: 0; }
 
 .ck-signals { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
-.ck-signal { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--ink-4); }
-.ck-signal[data-sev='CRITICAL'] { border-left-color: var(--danger); }
-.ck-signal[data-sev='WARNING'] { border-left-color: var(--warning); }
-.ck-signal[data-sev='INFO'] { border-left-color: var(--info); }
+.ck-signal { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--hairline); }
+.ck-signal[data-sev='CRITICAL'] .ck-signal__icon { color: var(--danger); }
+.ck-signal[data-sev='WARNING'] .ck-signal__icon { color: var(--warning); }
+.ck-signal[data-sev='INFO'] .ck-signal__icon { color: var(--info); }
 .ck-signal__icon { color: var(--ink-3); display: inline-flex; padding-top: 2px; }
 .ck-signal[data-sev='CRITICAL'] .ck-signal__icon { color: var(--danger); }
 .ck-signal[data-sev='WARNING'] .ck-signal__icon { color: var(--warning); }

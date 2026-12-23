@@ -20,7 +20,7 @@
 
 .ae-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .ae { padding: var(--sp-4); }
-.ae--reopened { border-left: 3px solid var(--danger); }
+.ae--reopened { border-color: var(--danger); }
 .ae__head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-2); }
 .ae__count { font-weight: 800; color: var(--ink); }
 .ae__when { color: var(--ink-3); font-size: var(--text-sm); margin-left: auto; }

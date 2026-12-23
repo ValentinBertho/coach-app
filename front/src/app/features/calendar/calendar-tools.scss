@@ -135,7 +135,7 @@
   background: var(--ink, #1c1c1c); color: var(--paper, #fff);
   border: 0; border-radius: var(--radius-md); font: inherit; font-size: var(--text-xs); cursor: pointer;
 }
-.obj-chip--a { box-shadow: inset 3px 0 0 var(--warning, #f5b301); }
+.obj-chip--a { box-shadow: inset 0 0 0 1px var(--warning, #f5b301); }
 .obj-chip__d { font-weight: 800; font-size: var(--text-sm); }
 .obj-chip__n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .obj-chip__date { opacity: 0.7; white-space: nowrap; }
