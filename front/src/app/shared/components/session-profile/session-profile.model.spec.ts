@@ -1,4 +1,4 @@
-import { profileDurationLabel, profileFromCalculated, profileFromSteps } from './session-profile.model';
+import { profileDurationLabel, profileFromCalculated, profileFromSteps, themeZoneColor } from './session-profile.model';
 import { CalculatedSession } from '../../../core/models/course.model';
 import { WorkoutStep } from '../../../core/models/workout.model';
 
@@ -43,5 +43,14 @@ describe('session profile', () => {
   it('writes durations the French way', () => {
     expect(profileDurationLabel(52 * 60)).toBe('52 min');
     expect(profileDurationLabel(65 * 60)).toBe('1 h 05');
+  });
+});
+
+describe('themeZoneColor', () => {
+  it('maps a zone key to its theme colour, and anything else to neutral grey', () => {
+    expect(themeZoneColor('Z3')).toBe('var(--zone-3)');
+    expect(themeZoneColor('Zone 5')).toBe('var(--zone-5)');
+    expect(themeZoneColor('Seuil')).toBe('var(--ink-4)');
+    expect(themeZoneColor('Z9')).toBe('var(--ink-4)');
   });
 });

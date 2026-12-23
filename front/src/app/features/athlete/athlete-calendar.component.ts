@@ -920,7 +920,7 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
         margin: 0 0 var(--sp-3);
         padding: var(--sp-2) var(--sp-3);
         border-radius: var(--radius-sm);
-        border-left: 3px solid currentColor;
+        border: 1px solid currentColor;
         font-size: var(--text-sm);
         font-weight: 600;
         background: rgba(255, 255, 255, 0.04);
@@ -1044,10 +1044,9 @@ const REASON_ICON: Record<UnavailabilityReason, string> = {
         padding: var(--sp-2) var(--sp-3);
         border-radius: var(--radius-md);
         background: var(--paper-sunk);
-        border-left: 3px solid var(--ink-4);
       }
       .dnote--mine {
-        border-left-color: var(--primary);
+        background: var(--primary-wash);
       }
       .dnote-txt {
         flex: 1;

@@ -391,8 +391,12 @@ a { color: var(--primary); text-decoration: none; }
 }
 .mesh-bg { background-color: var(--night); background-image: var(--mesh); }
 
-/* --- Métriques (mono tabulaire) ------------------------------------------- */
-.metric { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+/* --- Métriques ---------------------------------------------------------------
+   Chiffres en IBM Plex Sans à chasse fixe (tnum) : ils s'alignent sans la machine à écrire.
+   Le mono (--font-data) reste aux colonnes d'allures, axes et heures alignées, écrits
+   explicitement ; `.metric-mono` pour les rares chiffres qui doivent l'être. */
+.metric { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+.metric-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
 .display-sm { font-family: var(--font-display); font-size: 24px; line-height: 1.2; letter-spacing: -0.03em; }
 .display-md { font-family: var(--font-display); font-size: 34px; line-height: 1.1; letter-spacing: -0.03em; }
 .display-lg { font-family: var(--font-display); font-size: clamp(40px, 7vw, 64px); line-height: 1.02; letter-spacing: -0.04em; }
@@ -455,14 +459,16 @@ textarea.form-control { min-height: 80px; padding: var(--sp-3) var(--sp-4); line
 /* --- Badges ---------------------------------------------------------------- */
 .badge {
   display: inline-flex; align-items: center; gap: var(--sp-1);
-  padding: var(--sp-1) var(--sp-3); border-radius: var(--radius-full);
-  font-size: var(--text-xs); font-weight: 700; line-height: 1.4; letter-spacing: 0.01em;
+  /* Étiquette, pas gélule : petits coins (--radius-sm), et le neutre n'a pas de fond. Seuls les statuts
+     (succès, alerte, danger, info) gardent une teinte : ~180 pastilles faisaient bruit de fond. */
+  padding: 1px var(--sp-2); border-radius: var(--radius-sm);
+  font-size: var(--text-xs); font-weight: 600; line-height: 1.4; letter-spacing: 0.01em;
 }
 .badge-success { background: var(--success-bg); color: var(--success-text); }
 .badge-info { background: var(--info-bg); color: var(--info-text); }
 .badge-warning { background: var(--warning-bg); color: var(--warning-text); }
 .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
-.badge-neutral { background: var(--paper-sunk); color: var(--ink-3); }
+.badge-neutral { background: none; color: var(--ink-3); padding-inline: 0; }
 
 /* --- Zones d'intensité ----------------------------------------------------- */
 .zone-tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 700; color: var(--zone-ink); }

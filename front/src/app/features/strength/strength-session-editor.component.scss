@@ -358,7 +358,7 @@
 .ex-card__add { border-color: var(--hairline); color: var(--primary); }
 
 /* Section visée par « + » : un liseré suffit à la retrouver. */
-.compose--wide .block-card { cursor: default; border-left: 3px solid transparent; }
+.compose--wide .block-card { cursor: default; }
 .compose--wide .block-card.is-target { border-left-color: var(--warning, #f5b301); }
 
 .ex-drop { min-height: 40px; }
@@ -373,8 +373,7 @@
 .drag-handle--ex { padding-right: var(--sp-1); }
 
 /* --- Supersets, consignes, modèles de départ ------------------------------ */
-.block-card--superset { border-left: 3px solid var(--warning, #f5b301); }
-.compose--wide .block-card--superset:not(.is-target) { border-left-color: color-mix(in srgb, var(--warning, #f5b301) 45%, transparent); }
+.block-card--superset { border-color: var(--warning, #f5b301); }
 .superset-tag {
   display: inline-flex; align-items: center; gap: var(--sp-2); flex: none;
   font-weight: 800; font-size: var(--text-sm); letter-spacing: 0.04em; text-transform: uppercase;

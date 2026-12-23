@@ -17,17 +17,15 @@ const PLANS = {
   // Le matin de la coach : qui a besoin d'elle.
   async 'coach-journee'(b) {
     const p = await newStage(b); await login(p, COACH);
-    await p.goto(BASE + '/app'); await pause(p, 1500);
+    // Ma journée est l'accueil du coach : un panneau d'alertes, puis les retours à lire.
+    await p.goto(BASE + '/app/journee'); await pause(p, 1800);
     await film(p, OUT + '/coach-journee.mp4', async (p) => {
-      await moveTo(p, p.getByText('À surveiller aujourd\'hui'), { ms: 900 });
-      await pause(p, 500);
-      await moveTo(p, p.locator('text=Julie Durand').first(), { ms: 700 });
-      await pause(p, 700);
-      await click(p, p.getByRole('link', { name: /Ma journée/ }).first(), { after: 1400 });
+      await moveTo(p, p.locator('.cd-list--panel').first(), { ms: 900 });
+      await pause(p, 900);
       const first = p.getByRole('listitem').filter({ hasText: 'RPE' }).first();
       await moveTo(p, first, { ms: 700 });
       await pause(p, 600);
-      await click(p, first.getByRole('button', { name: /Vu/ }), { after: 1200 });
+      await click(p, first.getByRole('button', { name: /Vu/ }).first(), { after: 1200 });
     });
     await p.context().close();
   },
@@ -59,7 +57,7 @@ const PLANS = {
       const card = p.locator('.card.tpl').filter({ hasText: '10 × 400 m VMA' }).first();
       await moveTo(p, card, { ms: 800 });
       await pause(p, 400);
-      const edit = card.locator('a[title="Modifier"]');
+      const edit = card.locator('a[title="Modifier la structure"]');
       await click(p, edit, { after: 2000 });
       await moveTo(p, { x: 900, y: 500, width: 1, height: 1 }, { ms: 900 });
       await scroll(p, 350, { ms: 1400 });
@@ -75,7 +73,7 @@ const PLANS = {
     await p.getByText('Chloé Dubois').first().click();
     await p.waitForURL(/resume/); await pause(p, 1500);
     await film(p, OUT + '/coach-charge.mp4', async (p) => {
-      await moveTo(p, p.getByText('Profil physiologique').first(), { ms: 900 });
+      await moveTo(p, p.getByText('Profil physio, records et allures').first(), { ms: 900 });
       await pause(p, 1200);
       await click(p, p.getByRole('link', { name: 'Charge', exact: true }).first(), { after: 1800 });
       const chart = p.locator('svg, canvas').filter({ has: p.locator('*') }).nth(2);
@@ -135,8 +133,13 @@ const PLANS = {
     const p = await newStage(b, { mobile: true }); await login(p, ATHLETE);
     await p.goto(BASE + '/athlete/today'); await pause(p, 1800);
     await film(p, OUT + '/athlete-matin.mp4', async (p) => {
+      // Le check-in est replié en une ligne : on l'ouvre d'abord.
+      await click(p, p.locator('.ci__invite'), { after: 700 });
       for (const [i, v] of [[0, 0.75], [1, 0.3], [2, 0.08]]) {
         const s = p.locator('input[type=range]').nth(i);
+        // Les curseurs dépliés passent sous le pli du Pixel 7 : un tap hors écran tombait sur la
+        // barre du bas (Progrès).
+        await s.evaluate((el) => el.scrollIntoView({ block: 'center' })); await pause(p, 300);
         const box = await s.boundingBox();
         await p.touchscreen.tap(box.x + box.width * v, box.y + box.height / 2);
         await pause(p, 450);

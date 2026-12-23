@@ -1,6 +1,6 @@
 .ai-alert { margin-bottom: var(--sp-4); }
 
-.ai-row--expired td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.ai-row--expired td:first-child { color: var(--danger); font-weight: 600; }
 
 .ai-row--link td { background: var(--paper-sunk); }
 .ai-link { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }

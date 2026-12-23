@@ -42,23 +42,24 @@ const athlete = (prepare, action) => plan(ATHLETE, prepare, action, { mobile: tr
 const PLANS = {
   // ------------------------------------------------------------------ coach
   'tc-tableau': coach(async (p) => { await p.goto(BASE + '/app'); await pause(p, 1800); }, async (p) => {
-    await moveTo(p, p.getByText('À surveiller aujourd\'hui'), { ms: 900 });
-    await pause(p, 600);
-    await moveTo(p, p.locator('text=Julie Durand').first(), { ms: 700 });
-    await pause(p, 900);
-    await moveTo(p, p.getByText('Vue d\'ensemble').first(), { ms: 800 });
+    // Le tableau de bord est le cockpit (KPI, groupes, courses) ; les alertes sont sur Ma journée.
+    await moveTo(p, p.getByText('Vue d\'ensemble').first(), { ms: 900 });
     await pause(p, 700);
-    await moveTo(p, p.getByText(/retours à traiter/i).first(), { ms: 700 });
+    await moveTo(p, p.getByText(/Athlètes actifs/).first(), { ms: 700 });
+    await pause(p, 800);
+    await moveTo(p, p.getByText(/Groupes · 4 dernières semaines/).first(), { ms: 800 });
+    await pause(p, 800);
+    await moveTo(p, p.getByText('Prochaines courses').first(), { ms: 700 });
     await pause(p, 1200);
   }),
 
   'tc-journee': coach(async (p) => { await p.goto(BASE + '/app/journee'); await pause(p, 1800); }, async (p) => {
-    await moveTo(p, p.getByText('À traiter maintenant').first(), { ms: 800 });
+    await moveTo(p, p.getByText('À voir ce matin').first(), { ms: 800 });
     await pause(p, 900);
     const first = p.getByRole('listitem').filter({ hasText: 'RPE' }).first();
     await moveTo(p, first, { ms: 700 });
     await pause(p, 900);
-    await click(p, first.getByRole('button', { name: /Vu/ }), { after: 1500 });
+    await click(p, first.getByRole('button', { name: /Vu/ }).first(), { after: 1500 });
   }),
 
   'tc-athletes': coach(async (p) => { await p.goto(BASE + '/app/athletes'); await pause(p, 1800); }, async (p) => {
@@ -67,16 +68,16 @@ const PLANS = {
     await click(p, p.getByRole('link', { name: /Nouvel athlète/ }).or(p.getByRole('button', { name: /Nouvel athlète/ })).first(), { after: 1300 });
     await type(p, p.getByLabel(/Prénom/).first(), 'Lucas', { delay: 60 });
     await type(p, p.getByLabel(/^Nom/).first(), 'Martin', { delay: 60 });
-    await type(p, p.getByLabel(/^Email/).first(), 'lucas.martin@exemple.fr', { delay: 35 });
+    await type(p, p.getByLabel(/^E-mail/).first(), 'lucas.martin@exemple.fr', { delay: 35 });
     await pause(p, 400);
-    await moveTo(p, p.getByText('Données physiologiques').first(), { ms: 800 });
+    await moveTo(p, p.getByText('Données physiologiques chiffrées').first(), { ms: 800 });
     await pause(p, 1200);
   }),
 
   'tc-fiche': coach(async (p) => { await ficheChloe(p); await pause(p, 1800); }, async (p) => {
-    await moveTo(p, p.getByText('Profil physiologique').first(), { ms: 900 });
+    await moveTo(p, p.getByText('7 derniers jours').first(), { ms: 900 });
     await pause(p, 900);
-    await moveTo(p, p.getByText('VDOT').first(), { ms: 600 });
+    await moveTo(p, p.getByText('Profil physio, records et allures').first(), { ms: 700 });
     await pause(p, 700);
     await scroll(p, 420, { ms: 1400 });
     await moveTo(p, { x: 1100, y: 560, width: 1, height: 1 }, { ms: 800 });
@@ -84,9 +85,9 @@ const PLANS = {
   }),
 
   'tc-zones': coach(async (p) => { const u = await ficheChloe(p); await p.goto(u + '/zones'); await pause(p, 1800); }, async (p) => {
-    await moveTo(p, p.getByText('Records & allures').first(), { ms: 900 });
+    await moveTo(p, p.getByText('Modèle de zones').first(), { ms: 900 });
     await pause(p, 800);
-    await moveTo(p, p.getByText('10 km', { exact: true }).first(), { ms: 700 });
+    await moveTo(p, p.getByText(/Allure 10 km/).first(), { ms: 700 });
     await pause(p, 700);
     await scroll(p, 380, { ms: 1300 });
     await pause(p, 900);
@@ -98,7 +99,7 @@ const PLANS = {
     const card = p.locator('.card.tpl').filter({ hasText: '6 × 1000 m au seuil' }).first();
     await moveTo(p, card, { ms: 800 });
     await pause(p, 500);
-    await click(p, card.locator('a[title="Modifier"]'), { after: 2200 });
+    await click(p, card.locator('a[title="Modifier la structure"]'), { after: 2200 });
     await moveTo(p, { x: 900, y: 520, width: 1, height: 1 }, { ms: 900 });
     await scroll(p, 380, { ms: 1400 });
     await pause(p, 1600);
@@ -106,10 +107,10 @@ const PLANS = {
 
   'tc-prepa': coach(async (p) => { await p.goto(BASE + '/app/library/course'); await pause(p, 1800); }, async (p) => {
     await click(p, p.getByRole('link', { name: /Prépa physique/ }).first(), { after: 1800 });
-    await moveTo(p, p.locator('.card').nth(1), { ms: 800 });
+    await moveTo(p, p.locator('.lib-card, .card').first(), { ms: 800 });
     await pause(p, 900);
     await click(p, p.getByRole('link', { name: /Éducatifs/ }).first(), { after: 1800 });
-    await moveTo(p, p.locator('.card').nth(1), { ms: 800 });
+    await moveTo(p, p.locator('.lib-card, .card').nth(1), { ms: 800 });
     await pause(p, 900);
   }),
 
@@ -147,8 +148,7 @@ const PLANS = {
 
   'tc-groupe': coach(async (p) => {
     await p.goto(BASE + '/app/calendar'); await pause(p, 1500);
-    await p.getByRole('button', { name: /^Vue/ }).click(); await pause(p, 400);
-    await p.locator('.ctx-item', { hasText: 'Groupe' }).click(); await pause(p, 800);
+    await p.getByRole('button', { name: 'Groupe', exact: true }).first().click(); await pause(p, 800);
     await p.locator('select[aria-label=Groupe]').selectOption({ index: 1 });
     await pause(p, 2200);
   }, async (p) => {
@@ -186,7 +186,7 @@ const PLANS = {
   }),
 
   'tc-vitrine': coach(async (p) => { await p.goto(BASE + '/app/vitrine'); await pause(p, 1800); }, async (p) => {
-    await moveTo(p, p.getByText('Votre accroche').first(), { ms: 900 });
+    await moveTo(p, p.getByText('Ton accroche').first(), { ms: 900 });
     await pause(p, 600);
     await scroll(p, 600, { ms: 1600 });
     await moveTo(p, { x: 1100, y: 600, width: 1, height: 1 }, { ms: 800 });
@@ -204,8 +204,11 @@ const PLANS = {
   // ---------------------------------------------------------------- athlète
   'ta-matin': athlete(async (p) => { await p.goto(BASE + '/athlete/today'); await pause(p, 1800); }, async (p) => {
     await pause(p, 600);
+    // Le check-in est replié en une ligne ; ses curseurs passent sous le pli du Pixel 7.
+    await click(p, p.locator('.ci__invite'), { after: 700 });
     for (const [i, v] of [[0, 0.75], [1, 0.3], [2, 0.08]]) {
       const s = p.locator('input[type=range]').nth(i);
+      await s.evaluate((el) => el.scrollIntoView({ block: 'center' })); await pause(p, 300);
       const box = await s.boundingBox();
       await p.touchscreen.tap(box.x + box.width * v, box.y + box.height / 2);
       await pause(p, 500);
@@ -240,7 +243,7 @@ const PLANS = {
     await click(p, p.getByText('19', { exact: true }).first(), { after: 1500 });
     await moveTo(p, p.getByText('déplacer').first(), { ms: 300 });
     await pause(p, 1000);
-    await click(p, p.locator('.sheet, [role=dialog]').getByText(/Tempo/).first(), { after: 2400 });
+    await click(p, p.locator('.bs__panel, .sheet, [role=dialog]').getByText(/Sortie longue/).first(), { after: 2400 });
   }),
 
   'ta-messages': athlete(async (p) => { await p.goto(BASE + '/athlete/messages'); await pause(p, 1800); }, async (p) => {

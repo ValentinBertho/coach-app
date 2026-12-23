@@ -133,3 +133,12 @@ export function profileDurationLabel(totalS: number): string {
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 }
+
+/**
+ * Couleur du thème pour une clé de zone (« Z3 », « 3 », « Zone 3 ») ; gris neutre pour une clé
+ * qui ne dit pas son rang. Sert de repli quand le modèle de zones du coach n'a pas de couleur.
+ */
+export function themeZoneColor(zone: string | null | undefined): string {
+  const n = Number(/(\d)/.exec(zone ?? '')?.[1]);
+  return n >= 1 && n <= 5 ? `var(--zone-${n})` : 'var(--ink-4)';
+}

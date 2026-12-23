@@ -85,7 +85,13 @@ Les anciennes teintes `--dari-*` sont ramenées dans cette palette ; ne pas en a
 
 Polices auto-hébergées (`assets/fonts`, OFL). Tailles : `--text-2xs` 11 px (minimum, y compris
 axes) à `--text-3xl` 32 px. Chiffres toujours en `tabular-nums`. Le mono ne sert pas au texte
-courant ni aux chiffres héros.
+courant ni aux chiffres héros. La classe `.metric` met un chiffre en Plex Sans à chasse fixe ;
+`.metric-mono` existe pour les rares chiffres qui doivent rester en machine à écrire.
+
+**Étiquettes** (`.badge`) : petits coins (`--radius-sm`), jamais en gélule. Seuls les statuts
+(succès, alerte, danger, info) ont un fond teinté ; `.badge-neutral` est un simple texte gris.
+**Répartition par zone** (Progrès, analyses) : chaque zone garde sa couleur `--zone-n`, même
+quand le modèle de zones du coach n'en définit pas (`themeZoneColor`).
 
 ## 4. Formes, espaces, mouvement
 

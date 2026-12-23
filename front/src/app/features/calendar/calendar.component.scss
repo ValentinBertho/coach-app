@@ -73,7 +73,7 @@
 /* --- Pastille d'activité réalisée (façon Nolio) -------------------------- */
 .activity-card {
   display: flex; flex-direction: column; gap: 2px; width: 100%;
-  padding: var(--sp-2); border: 1px solid var(--dari-teal); border-left: 3px solid var(--dari-teal);
+  padding: var(--sp-2); border: 1px solid var(--dari-teal);
   border-radius: var(--radius-sm); background: color-mix(in srgb, var(--dari-teal) 8%, var(--paper));
   cursor: pointer; text-align: left; color: var(--ink);
 }
@@ -360,7 +360,7 @@
 }
 
 /* Chip de force : rail coloré cohérent avec les types. */
-.strength-chip { border-left: 3px solid var(--type-color, var(--dari-violet)); }
+.strength-chip { box-shadow: inset 0 0 0 1px var(--hairline); }
 
 
 /* Sortie importée qu'aucune séance ne porte : l'état se voit, et le clic mène au rapprochement. */
@@ -408,7 +408,7 @@
 .event-chip .ec-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-chip--objective {
   background: color-mix(in srgb, var(--energy) 16%, var(--paper));
-  border-left: 3px solid var(--energy); color: var(--ink);
+  color: var(--ink);
 }
 .event-chip--objective .ec-prio {
   font-family: var(--font-data); background: var(--energy); color: #fff;
@@ -416,7 +416,7 @@
 }
 .event-chip--test {
   background: color-mix(in srgb, var(--accent-2) 14%, var(--paper));
-  border-left: 3px solid var(--accent-2); color: var(--ink);
+  color: var(--ink);
 }
 
 /* --- Mésocycle (périodisation assistée) ----------------------------------- */
