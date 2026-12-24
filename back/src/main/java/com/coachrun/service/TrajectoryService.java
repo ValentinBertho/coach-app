@@ -146,11 +146,15 @@ public class TrajectoryService {
      * <p>C'est <b>sa</b> pente, jamais une table générique : un débutant gagne trois points en un
      * mois là où un coureur installé en gagne un en six. Prédire avec la moyenne des autres serait
      * la meilleure façon de décourager le premier et de bercer le second.</p>
+     *
+     * <p>La date d'un chrono est facultative : sans elle, il compte dans le VDOT mais ne dit rien
+     * d'une progression, il est donc écarté ici.</p>
      */
     private Double weeklyProgress(UUID athleteId) {
         List<AthletePerformance> perfs = performanceRepository
                 .findByAthleteIdOrderByDateSetDescCreatedAtDesc(athleteId).stream()
                 .filter(p -> p.getDistance().hasFixedDistance() && p.getTimeSeconds() > 0)
+                .filter(p -> p.getDateSet() != null)
                 .sorted(Comparator.comparing(AthletePerformance::getDateSet))
                 .toList();
         if (perfs.size() < 2) {
