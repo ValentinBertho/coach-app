@@ -26,7 +26,11 @@ describe('inscription — le formulaire suit le régime du serveur', () => {
     fixture = TestBed.createComponent(RegisterComponent);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // Une inscription réussie ouvre une session : la laisser connecterait les tests suivants.
+    localStorage.clear();
+    http.verify();
+  });
 
   /** Démarre l'écran avec le régime annoncé par le serveur. */
   function start(mode: RegistrationMode): HTMLElement {

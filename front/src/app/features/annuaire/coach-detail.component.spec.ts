@@ -51,6 +51,8 @@ describe('fiche publique d’un coach', () => {
   const query: Record<string, string> = {};
 
   beforeEach(() => {
+    // La page change selon qu'on est connecté : partir d'un visiteur sans session.
+    localStorage.clear();
     sessionStorage.clear();
     delete query['via'];
     TestBed.configureTestingModule({
